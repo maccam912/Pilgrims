@@ -119,12 +119,16 @@ function E.recipe(s,b)
     local d=D.building[b.type]
     if not d.recipes then return end
     local r=d.recipes[b.recipe]
-    if b.type=="smith" and b.recipe==3 and s.stock.coal>=2 then r=d.recipes[2] end
-    if b.type=="smoke" and b.recipe==1 and s.stock.meat>s.stock.fish then r=d.recipes[3] end
+    if b.type=="smith" and b.recipe==3 and C.spare(s,"coal")>=2 then r=d.recipes[2] end
+    if b.type=="smoke" and b.recipe==1 and C.spare(s,"meat")>C.spare(s,"fish") then r=d.recipes[3] end
     if b.type=="fold" and C.season(s)==4 and V.power(s,b.k,"grange",2)==0 then
         return {label="Winter feed",need={grain=1},out=r.out,days=r.days}
     end
     return r
+end
+function E.progress(s,b)
+    local r=E.recipe(s,b)
+    return min(1,(b.batch or 0)/(r and r.days or 1.65))
 end
 function E.cycle(s,b)
     local d=D.building[b.type]
@@ -217,7 +221,14 @@ function E.block(s,b)
     if not r then return end
     local limited=next(r.out)~=nil
     for key in pairs(r.out) do if not outputfull(s,key) then limited=false end end
-    if limited then return "Stock target met" end
+    if limited then
+        for key in pairs(r.out) do
+            if D.item[key].rot and s.stock[key]+(s.map.cargo[key] or 0)<C.target(s,key)-.01 then
+                return "Food storage full"
+            end
+        end
+        return "Stock target met"
+    end
     if id=="forester" then
         local trees,empty=tree_options(s,b)
         if b.recipe==2 and #empty==0 then return "No planting space" end
@@ -280,6 +291,15 @@ function E.assign(s)
     local m=s.map
     m.cargo={}
     for _,p in ipairs(s.people) do
+        -- Bring unfinished work in earlier saves to the worker's site once.
+        if (p.progress or 0)>0 then
+            local b=m.build[p.job]
+            if b and b.done then
+                local r=E.recipe(s,b)
+                b.batch=(b.batch or 0)+p.progress*(r and r.days or 1.65)
+            end
+            p.progress=0
+        end
         if p.load then
             for key,n in pairs(p.load) do m.cargo[key]=(m.cargo[key] or 0)+n end
         end
@@ -398,7 +418,8 @@ local function cut(s,b)
     return n>0 and {log=n} or {}
 end
 local function process(s,p,b)
-    if E.block(s,b) then s.reassign=true; return end
+    local wait=E.block(s,b)
+    if wait then b.wait=wait;s.reassign=true;return false end
     local d=D.building[b.type]
     local r=E.recipe(s,b)
     local load={}
@@ -451,6 +472,7 @@ local function process(s,p,b)
     end
     b.cycle=b.cycle+1
     haul(s,p,b.k,load)
+    return true
 end
 local function farm(s,p,b,work)
     if E.field_status(s,b) then return end
@@ -462,7 +484,10 @@ local function farm(s,p,b,work)
         if b.care==9 then s.reassign=true end
     else
         local id=b.type=="orchard" and "apple" or b.crop
-        if outputfull(s,id) then b.wait="Stock target met"; return end
+        if outputfull(s,id) then
+            b.wait=D.item[id].rot and C.food(s)>=C.foodcap(s) and "Food storage full" or "Stock target met"
+            return
+        end
         if not b.yield then
             local base=({roots=111,grain=65,flax=39,apple=145})[id]
             if id=="apple" then
@@ -582,10 +607,13 @@ function E.tick(s)
                             if b.type=="field" or b.type=="orchard" then farm(s,p,b,work)
                             else
                                 local r=E.recipe(s,b)
-                                p.progress=p.progress+work/(r and r.days or 1.65)
-                                if p.progress>=1 then
-                                    p.progress=p.progress-1
-                                    process(s,p,b)
+                                -- Work belongs to the site. Keep worker-days when storage
+                                -- fills, a shift changes, or another worker finishes a load.
+                                local duration=r and r.days or 1.65
+                                b.batch=(b.batch or 0)+work
+                                if b.batch>=duration then
+                                    if process(s,p,b) then b.batch=b.batch-duration
+                                    else b.batch=max(duration,b.batch-work) end
                                 end
                             end
                             local skill=D.roles[b.type]

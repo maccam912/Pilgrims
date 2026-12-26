@@ -256,6 +256,7 @@ local function inspector(a)
         u:text(b.want.." / "..d.jobs.." assigned",cx,base+6,24,B.text,"bold",nil,w-184)
         u:text(b.staff.." working",cx,base+34,19,B.sub)
         local r=E.recipe(s,b)
+        if r then B.progress(u,cx,base+60,w-56,9,E.progress(s,b),B.gold) end
         if d.ward then
             local _,why=V.survey(s,k,b.type,W)
             u:text(why,cx,base+78,21,B.gold,"bold",nil,w-39)
