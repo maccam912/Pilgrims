@@ -1,0 +1,82 @@
+-- Headless and Defold use this same fixed-timestep simulation.
+local D=require("sim.data")
+local W=require("sim.world")
+local C=require("sim.core")
+local E=require("sim.work")
+local L=require("sim.life")
+local S=require("sim.story")
+local G={data=D,core=C,world=W,work=E,life=L,story=S,version=1}
+local names={"Alderwick","Kestrel Ford","Briarhill","Greenweir","Loam","Westmere","Alder Falls","Kingswood","Mistwood",
+    "Finch Hollow","Whitewater","Bellstone","Hearthglen","Ironwood","Larkspur","Driftwood","Stonehaven","Foxmere","Rook Hill","Greymill"}
+function G.name(seed) return names[seed%#names+1] end
+function G.new(seed,region,mode)
+    seed=math.floor(seed or 7346)%1000000
+    region=region or 1
+    mode=mode or 2
+    local s={schema=G.version,seed=seed,name=G.name(seed),region=region,mode=mode,rng=seed+21373,
+        roads={},buildings={},orders={},changes={},people={},next_person=1,stock={},limits={},made={},used={},spoiled=0,wear=0,
+        day=0,tick=0,tick_count=0,history={},journal={},memorial={},notice=0,totals={},high=0,
+        chapter=1,ideas=1,study=0,tech={},buff={tavern=0,bath=0,clinic=0},boons={},requests=0,
+        winters=0,relics=0,ruins=0,deaths=0,births=0,built=0,harvested=0,mood=64,cheer=0,grief=0,despair=0,
+        fed=1,warm=1,variety=2,fuel=0,
+        policy={ration=2,heat=2,shift=2,reserve=30,builders=1,arrivals=true,family=true,quiet=false}}
+    for _,id in ipairs(D.stock_order) do s.stock[id]=0 end
+    local start={log=74,stone=31,firewood=49,ore=6,tools=8,herbs=5,hide=2,berries=18,roots=52,bread=40,smoked=32,coin=36}
+    for id,n in pairs(start) do s.stock[id]=math.floor(n*D.modes[mode].stock*D.climates[region].start) end
+    W.restore(s)
+    E.place(s,"hall",W.center,true)
+    E.place(s,"cabin",W.key(-2,0),true)
+    E.place(s,"shed",W.key(0,-2),true)
+    E.place(s,"gather",W.key(-3,1),true)
+    E.place(s,"well",W.key(1,1),true)
+    for x=-3,2 do s.roads[W.key(x,-1)]=true end
+    for y=-2,2 do s.roads[W.key(-1,y)]=true end
+    W.index(s)
+    for i,age in ipairs({31,28,25,24,36,43,23,21,19,17,10,7}) do
+        local p=C.add_person(s,age,i>10 and s.people[i-10].kin or nil)
+        p.k=W.key((i%4)-2,math.floor((i-1)/4)-1)
+        if i<=4 then p.coat=96+21*i end
+    end
+    s.temp,s.sky,s.weather=C.weather(s)
+    C.house(s); E.assign(s); L.morale(s); S.offers(s)
+    C.log(s,"Twelve settlers have reached "..s.name..". Four still need shelter.","people",W.center)
+    return s
+end
+function G.pack(s)
+    local out={}
+    for k,v in pairs(s) do if k~="map" then out[k]=v end end
+    return out
+end
+function G.restore(s)
+    assert(s.schema==G.version,"Unknown village format")
+    assert(s.people and s.buildings and s.stock,"Missing village records")
+    W.restore(s); C.house(s); E.assign(s)
+    return s
+end
+function G.step(s)
+    if s.over or s.event then return false end
+    E.tick(s)
+    s.tick=s.tick+1; s.tick_count=s.tick_count+1
+    if s.tick>=D.ticks then
+        s.tick=0
+        L.advance(s)
+        if not s.over then S.day(s) end
+        if s.reassign then E.assign(s) end
+    end
+    return true
+end
+function G.warnings(s)
+    local a={}
+    local function add(id,note,action) a[#a+1]={icon=id,text=note,action=action} end
+    local m=C.summary(s)
+    if s.fed<.99 then add("food","People are hungry","stores") end
+    if s.warm<.99 then add("heat","Hearths are cold","stores") end
+    if C.beds(s)<#s.people then add("cabin",(#s.people-C.beds(s)).." need beds","build") end
+    if C.days(s)<10 then add("food",math.floor(C.days(s)).." days of food","stores") end
+    if s.stock.firewood<C.forecast(s,12) then add("heat","Short on firewood","stores") end
+    if s.stock.tools<1 then add("tools","Out of tools","stores") end
+    if m.sick>0 then add("heart",m.sick.." sick","people") end
+    if s.mood<35 then add("heart","Morale is low","mood") end
+    return a
+end
+return G

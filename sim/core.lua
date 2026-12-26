@@ -1,0 +1,201 @@
+local D=require("sim.data")
+local W=require("sim.world")
+local C={}
+local min,max,floor=math.min,math.max,math.floor
+function C.clamp(n,a,b) return min(b,max(a,n)) end
+function C.year(s) return floor(s.day/D.year_length)+1 end
+function C.season(s) return floor(s.day/D.season_length)%4+1 end
+function C.date(s) return D.seasons[C.season(s)].." "..(s.day%24+1)..", Year "..C.year(s) end
+function C.log(s,text,kind,k)
+    table.insert(s.journal,1,{day=s.day,text=text,kind=kind,k=k})
+    if #s.journal>64 then table.remove(s.journal) end
+    s.notice=s.notice+1
+end
+function C.fx(s,k,id,n)
+    local a=s.map.effects
+    if #a<12 then a[#a+1]={k=k,id=id,n=n} end
+end
+function C.food(s)
+    local n=0
+    for _,id in ipairs(D.food) do n=n+s.stock[id] end
+    return n
+end
+function C.age(s,p) return floor((s.day-p.born)/96) end
+function C.adult(s,p) return (s.day-p.born)>=12*96 end
+function C.needs(s,p)
+    local a=C.adult(s,p) and .693 or (s.tech.midwives and .326 or .407)
+    return a*(p.trait==4 and .85 or 1)*(s.policy.ration==1 and .8 or s.policy.ration==3 and 1.19 or 1)*D.modes[s.mode].needs
+end
+function C.consumption(s)
+    local n=0
+    for _,p in ipairs(s.people) do if not p.away then n=n+C.needs(s,p) end end
+    return n
+end
+function C.days(s) return C.food(s)/max(.1,C.consumption(s)) end
+function C.beds(s) return 4+4*W.count(s,"cabin")+6*W.count(s,"house") end
+function C.foodcap(s)
+    return 245+W.count(s,"barn")*(s.tech.icehouse and 650 or 450)+W.count(s,"market")*90+W.count(s,"shed")*65
+end
+function C.limit(s,id)
+    if id=="coin" then return 1e8 end
+    if D.item[id].rot then return C.foodcap(s) end
+    return (id=="firewood" and 170 or 120)+W.count(s,"shed")*110+W.count(s,"market")*40
+end
+function C.target(s,id)
+    local n=s.limits[id]
+    if n then return min(C.limit(s,id),n) end
+    return min(C.limit(s,id),D.item[id].limit*max(1,math.ceil(#s.people/18)))
+end
+function C.adjust(s,id,n,flow)
+    local old=s.stock[id]
+    s.stock[id]=max(0,old+n)
+    local inc=s.stock[id]-old
+    if inc~=0 then
+        local book=inc>0 and s.made or s.used
+        book[id]=(book[id] or 0)+math.abs(inc)
+        if flow=="production" and inc>0 then s.totals[id]=(s.totals[id] or 0)+inc end
+    end
+    return inc
+end
+function C.give(s,items,flow)
+    for id,n in pairs(items) do C.adjust(s,id,n,flow) end
+end
+function C.can(s,cost)
+    for _,id in ipairs(D.stock_order) do
+        if cost[id] and s.stock[id]+1e-6<cost[id] then return false,id,math.ceil(cost[id]-s.stock[id]-1e-6) end
+    end
+    return true
+end
+function C.pay(s,cost)
+    if not C.can(s,cost) then return false end
+    for id,n in pairs(cost) do C.adjust(s,id,-n) end
+    return true
+end
+function C.items(items,separator)
+    local a={}
+    for _,id in ipairs(D.stock_order) do
+        if items[id] and items[id]>0 then a[#a+1]=string.format("%g %s",items[id],D.item[id].name:lower()) end
+    end
+    return table.concat(a,separator or ", ")
+end
+function C.eat(s,need)
+    -- Eat perishables first. The most durable provisions remain available for travel.
+    local fed=0
+    for _,id in ipairs(D.food) do
+        local amt=min(s.stock[id],need-fed)
+        if amt>0 then C.adjust(s,id,-amt); fed=fed+amt end
+        if fed>=need-.00001 then break end
+    end
+    return fed
+end
+local initials={"Alda","Cas","Pella","Lio","Tove","Marek","Zia","Bo","Aster","Flint","Jori","Runa","Nell","Kitt","Asa","Otto","Roe","Leif","Dara","Kit","Orrin","Nika","Sella","Alba","Eider","Irma","Adrien","Pearl","Lark","Eben","Nora","Bram","Olive","Rain","Edda","Rafe","Cora","Luz","Sage","Sabin","Bryn","Tam","Fen","Una","Moss","Kaya","Leonie","Ari","Ina","Milo"}
+local families={"Reed","Grove","Stone","Pike","Barrow","Bell","West","Cairn","Frost","Baker","Pond","Cartwright","Finch","Thorn","Wells","Ash","Hawke","Larch","Page","Fox","Wood","Dale","Hill","Ford","Birch","Wick","Grey","Heath"}
+function C.add_person(s,age,kin)
+    local id=s.next_person; s.next_person=id+1
+    local surname=kin or families[W.rand(s,#families)]
+    local first=initials[(id*13+s.seed)%#initials+1]
+    local p={id=id,born=s.day-age*96-(age==0 and 0 or W.rand(s,94)),name=first.." "..surname,kin=surname,
+        k=W.center,trait=W.rand(s,#D.traits),outfit=W.rand(s,6)-1,skill=D.skills[W.rand(s,#D.skills)],
+        practice=age>=12 and 24+W.rand(s,26) or 0,health=100,hunger=0,cold=0,sick=0,coat=0,progress=0,
+        lifespan=(58+W.rand(s,18))*96,home=0}
+    s.people[#s.people+1]=p
+    s.high=max(s.high,#s.people)
+    return p
+end
+function C.getperson(s,id)
+    for _,p in ipairs(s.people) do if p.id==id then return p end end
+end
+function C.house(s)
+    local homes={}
+    for _,id in ipairs({"house","cabin","hall"}) do
+        for _,b in ipairs(s.map.bytype[id] or {}) do
+            b.residents=0
+            for i=1,D.building[id].beds do homes[#homes+1]=b end
+        end
+    end
+    for i,p in ipairs(s.people) do
+        local h=homes[i]
+        if h then p.home=h.k; h.residents=h.residents+1 else p.home=0 end
+    end
+end
+function C.lowest(s,key)
+    local n=100
+    for _,p in ipairs(s.people) do n=min(n,p[key]) end
+    return n
+end
+function C.summary(s)
+    local m={adults=0,idle=0,young=0,sick=0,away=0,workers=0,builders=0,freezing=0,hungry=0,clothed=0,hp=0}
+    for _,p in ipairs(s.people) do
+        if p.away then m.away=m.away+1
+        elseif not C.adult(s,p) then m.young=m.young+1
+        else
+            m.adults=m.adults+1
+            if not p.job then m.idle=m.idle+1
+            elseif p.job<0 or s.map.build[p.job] and not s.map.build[p.job].done then m.builders=m.builders+1
+            else m.workers=m.workers+1 end
+        end
+        if p.cold>.16 then m.freezing=m.freezing+1 end
+        if p.hunger>.16 then m.hungry=m.hungry+1 end
+        if p.coat>0 then m.clothed=m.clothed+1 end
+        if p.sick>0 then m.sick=m.sick+1 end
+        m.hp=m.hp+p.health
+    end
+    m.hp=m.hp/max(1,#s.people)
+    return m
+end
+local weather={"Soft rain","Clear","Fair","Breezy","Misty","Dry spell","Gale","Snow","Blizzard","Hard frost"}
+function C.weather(s,day)
+    day=day or s.day
+    local season=floor(day/24)%4+1
+    local d=day%96
+    local w=W.noise(s.seed,floor(day/4),39,11)
+    local year=floor(day/96)
+    local base=7.9+14.45*math.sin((d-10)*math.pi/48)+D.climates[s.region].cold
+    local temp=base+(w-.51)*7.6+(W.noise(s.seed,year,91,22)-.5)*3.2
+    if day<6 then temp=max(temp,5.4) end
+    local ix=w<.19 and 1 or w<.43 and 5 or w<.59 and 4 or w<.76 and 3 or 2
+    if season==4 or temp<0 then
+        ix=w<.17 and 9 or w<.59 and 8 or temp<0 and 10 or 3
+        if ix==9 then temp=temp-5 end
+    elseif season==2 and w>.78 then ix=6; temp=temp+4
+    elseif w<.079 then ix=7 end
+    return floor(temp+.5),weather[ix],ix
+end
+function C.heat(s,p,temp)
+    local cold=C.clamp((9-(temp or s.temp))/17,0,1.75)
+    local h=s.map.build[p.home]
+    local home=not h and 1.67 or h.type=="house" and .54 or h.type=="hall" and 1.12 or 1
+    return .611*cold*home*(p.coat>0 and .71 or 1)*(p.trait==2 and .75 or 1)
+        *(s.tech.stoves and .8 or 1)*(s.policy.heat==1 and .8 or s.policy.heat==3 and 1.16 or 1)
+        *D.modes[s.mode].needs
+end
+function C.forecast(s,days)
+    local f=0
+    for i=0,days-1 do
+        local temp=C.weather(s,s.day+i)
+        for _,p in ipairs(s.people) do if not p.away then f=f+C.heat(s,p,temp) end end
+    end
+    return f
+end
+function C.knowledge(s,n)
+    s.study=s.study+n
+    local whole=floor(s.study)
+    s.study=s.study-whole
+    s.ideas=s.ideas+whole
+end
+function C.learn(s,id)
+    local t=D.tech[id]
+    if not t or s.tech[id] then return false,"Already learned" end
+    if t.need and not s.tech[t.need] then return false,"Learn "..D.tech[t.need].name.." first" end
+    if s.ideas<t.cost then return false,"Need "..(t.cost-s.ideas).." more knowledge" end
+    s.tech[id]=true; s.ideas=s.ideas-t.cost
+    if id=="roads" then W.index(s) end
+    C.log(s,"Learned "..t.name..". "..t.desc,"book")
+    return true,t.name.." learned"
+end
+function C.techs(s)
+    local n=0
+    for _ in pairs(s.tech) do n=n+1 end
+    return n
+end
+return C

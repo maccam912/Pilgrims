@@ -1,0 +1,308 @@
+-- Terrain is regenerated from the charter seed. Only changes to it are saved.
+local D=require("sim.data")
+local W={R=23,N=47,center=1105}
+local floor,abs,min,max,sin,cos=math.floor,math.abs,math.min,math.max,math.sin,math.cos
+function W.key(x,y)
+    if x < -23 or x>23 or y < -23 or y>23 then return 0 end
+    return (y+23)*47+x+24
+end
+function W.xy(k) return (k-1)%47-23, floor((k-1)/47)-23 end
+function W.distance(a,b)
+    local x,y=W.xy(a); local xx,yy=W.xy(b)
+    return abs(x-xx)+abs(y-yy)
+end
+function W.within(a,b,radius)
+    local x,y=W.xy(a); local xx,yy=W.xy(b)
+    return (x-xx)^2+(y-yy)^2 <= radius*radius
+end
+function W.rand(s,n)
+    s.rng=(s.rng*48271)%2147483647
+    return n and floor(s.rng/2147483647*n)+1 or s.rng/2147483647
+end
+function W.noise(seed,x,y,i)
+    -- 31 bit Park-Miller steps stay exact in Lua doubles.
+    local v=(seed*7919+(x+101)*103993+(y+101)*57899+i*1299709)%2147483647
+    v=(v*48271)%2147483647
+    v=(v*16807)%2147483647
+    v=(v*(v%36943+3019))%2147483647
+    return v/2147483647
+end
+function W.river(s,y)
+    local p=s.phase
+    local center=5.42+1.42*sin(y*.284+p)+.67*sin(y*.571+p*.5)
+    local width=s.width+.132*cos(y*.473+p)
+    return center,width
+end
+local function tile(s,x,y,region)
+    local k=W.key(x,y)
+    local center,width=W.river(s,y)
+    local shore=abs(x-center)-width
+    local dist=x*x+y*y
+    local n=W.noise(s.seed,x,y,1)
+    local r=W.noise(s.seed,x,y,2)
+    local t={k=k,x=x,y=y,far=x>center+width,bank=shore>=0 and shore<=1.04,
+        wet=shore<0,flavor=n,alt=r,shore=shore}
+    local richness=sin(x*.62+s.phase)+cos(y*.4)+cos(x*.237-y*.324)
+    t.fert=floor(max(.68,min(1.24,.95+richness*.1+(.5-n)*.18+(shore<3 and .131 or 0)))*100+.5)
+    if t.wet then t.base="water"
+    elseif abs(x)==23 or abs(y)==23 then t.base="ridge"
+    elseif not t.bank and dist>13 then
+        local high=sin((x+y)*.292+s.phase)+cos(x*.46-y*.34)+r*.75
+        if dist>113 and high>2.075 or dist>30 and high>2.456 then t.base="ridge"
+        elseif r<.058+max(0,high)*.018 then t.base="stone"
+        elseif r<.09+max(0,high)*.018+(s.region==2 and .038 or 0) and (t.far or s.region~=4) then t.base="ore"
+        elseif n<.43+richness*.116+region.wood then t.base="tree"
+        end
+    end
+    if not t.wet and not t.bank then
+        if (x==-4 and y==0) or (x==-4 and y==1) or (x==-3 and y==3) or
+            (y==-4 and (x==-1 or x==1)) or (x==-5 and y>=-3 and y<=3) then t.base="tree" end
+        if x==-2 and y==-4 or x==-1 and y==4 then t.base="stone" end
+        if s.region~=4 and x==3 and y==-4 then t.base="ore" end
+        if x==-5 and y==-4 or x==13 and y==-2 or x==9 and y==12 or x==-13 and y==5 then t.base="ruin" end
+    end
+    return t
+end
+local function rebuild(s,t)
+    local change=s.changes[t.k]
+    t.kind=t.base
+    t.grows=nil
+    if change~=nil then
+        if change==0 then t.kind=nil
+        elseif change<0 then t.kind="tree"
+        elseif change>s.day then t.kind="sapling"; t.grows=change
+        else t.kind="tree" end
+    end
+    if s.roads[t.k] then t.kind=nil; t.grows=nil end
+end
+function W.change(s,k,new)
+    s.changes[k]=new
+    rebuild(s,s.map.tiles[k])
+    s.map.revision=s.map.revision+1
+end
+function W.index(s)
+    local m=s.map
+    m.build={}; m.stores={}; m.bytype={}; m.bridges={}; m.queue={}
+    m.count={}; m.far=false
+    for _,b in ipairs(s.buildings) do
+        m.build[b.k]=b
+        local d=D.building[b.type]
+        if b.type=="bridge" then
+            local t=m.tiles[b.k]
+            for x=-22,22 do
+                local k=W.key(x,t.y)
+                if m.tiles[k].wet then
+                    m.build[k]=b
+                    if b.done then m.bridges[k]=true end
+                end
+            end
+            if b.done then m.far=true end
+        end
+        if b.done then
+            local list=m.bytype[b.type] or {}
+            list[#list+1]=b; m.bytype[b.type]=list; m.count[b.type]=#list
+            if d.store then m.stores[#m.stores+1]=b.k end
+        end
+    end
+    for _,v in ipairs(s.orders) do m.queue[v.k]=v end
+    m.revision=m.revision+1
+    m.paths={}; m.depots={}
+end
+function W.restore(s)
+    local region=D.climates[s.region]
+    s.phase=region.phase+(s.seed%71)*.081
+    s.width=(s.region==4 and 1.515 or 1.056)
+    s.map={tiles={},revision=0,frame={},effects={}}
+    for y=-23,23 do for x=-23,23 do
+        local t=tile(s,x,y,region)
+        rebuild(s,t)
+        s.map.tiles[t.k]=t
+    end end
+    W.index(s)
+end
+function W.near(s,k,r,visit)
+    local x,y=W.xy(k)
+    for dy=-r,r do for dx=-r,r do
+        if dx*dx+dy*dy<=r*r then
+            local t=s.map.tiles[W.key(x+dx,y+dy)]
+            if t then visit(t,dx*dx+dy*dy) end
+        end
+    end end
+end
+function W.count(s,id) return s.map.count[id] or 0 end
+function W.service(s,k,id,r)
+    for _,b in ipairs(s.map.bytype[id] or {}) do
+        if b.k~=k and W.within(k,b.k,r or D.building[id].radius) then return true end
+    end
+    return false
+end
+function W.survey(s,k,id)
+    local d=D.building[id]
+    local t=s.map.tiles[k]
+    if not t then return 0,"Outside the valley" end
+    if id=="field" or id=="orchard" then
+        local f=t.fert*D.climates[s.region].farm
+        if W.service(s,k,"hives",4) then f=f*1.18 end
+        return f/100,"Fertility "..floor(f+.5).."%"
+    end
+    if id=="fish" then
+        local f=W.service(s,k,"fish",4) and .62 or 1
+        if s.region==4 then f=f*1.22 end
+        return f,f<1 and "Crowded fishing water" or "Open fishing water"
+    end
+    if d.terrain=="wood" or id=="mine" or id=="quarry" then
+        local n,q=0,0
+        W.near(s,k,d.radius,function(a)
+            if a.k~=k and a.far==t.far and not s.map.build[a.k] then
+                if a.kind=="tree" then n=n+1 end
+                if id=="quarry" and (a.kind=="stone" or a.kind=="ridge") or id=="mine" and a.kind=="ore" then q=q+1 end
+            end
+        end)
+        if d.terrain~="wood" then
+            return min(1.25,q>0 and .91+.09*q or 0),q>0 and q.." nearby outcrop"..(q>1 and "s" or "") or "Needs nearby "..(id=="mine" and "iron" or "stone")
+        end
+        local cap=id=="hunt" and 21 or 13
+        local rating=min(1.2,.24+.76*n/cap)
+        if W.service(s,k,id,id=="forester" and 2 or 4) then rating=rating*.71 end
+        return rating,n.." trees · "..floor(rating*100+.5).."% yield"
+    end
+    return 1,""
+end
+function W.allowed(s,id,k)
+    local t=s.map.tiles[k]
+    local b=D.building[id]
+    if not t or abs(t.x)>=23 or abs(t.y)>=23 then return false,"Beyond the valley" end
+    if s.map.build[k] then return false,"Already occupied" end
+    if s.map.queue[k] then return false,"Work already ordered" end
+    if id=="bridge" then
+        if not t.wet then return false,"Tap a river tile" end
+        return true,"Spans the full river"
+    end
+    if t.wet then return false,"Choose dry land" end
+    if t.far and not s.map.far then return false,"Build a bridge to cross" end
+    if t.kind=="ridge" then return false,"Steep ridge" end
+    if t.kind=="ruin" then return false,"Search the ruin first" end
+    if t.kind=="stone" or t.kind=="ore" then return false,"Gather the rocks first" end
+    if b and b.terrain=="bank" and not t.bank then return false,"Choose the riverbank" end
+    if b and b.terrain=="far" and not t.far then return false,"Choose the far bank" end
+    if id=="road" then
+        if t.kind then return false,"Clear this tile first" end
+        return true,s.roads[k] and "Lift the path" or "Lay a path"
+    end
+    local quality,note=W.survey(s,k,id)
+    if quality==0 then return false,note end
+    if t.kind=="tree" then note=(note~="" and note.." · " or "").."Clear tree" end
+    return true,note~="" and note or "Open ground"
+end
+
+-- Cardinal movement uses a weighted A* search. Roads change actual travel time.
+local delta={1,-1,47,-47}
+local function stepcost(s,k,target)
+    local m=s.map
+    if s.roads[k] or m.bridges[k] then return s.tech.roads and .409 or .55 end
+    if m.build[k] and k~=target then return 2.9 end
+    local kind=m.tiles[k].kind
+    return kind=="tree" and 1.44 or kind=="ridge" and 4.4 or kind=="ore" and 1.6 or 1
+end
+local function search(s,from,to)
+    if from==to then return {},0 end
+    local m=s.map
+    local dist,prior,seen={[from]=0},{},{}
+    local heap={from}; local score={0}
+    local function put(k,d)
+        local i=#heap+1
+        while i>1 do
+            local j=floor(i/2)
+            if d>=score[j] then break end
+            heap[i],score[i]=heap[j],score[j]; i=j
+        end
+        heap[i],score[i]=k,d
+    end
+    local function pop()
+        local k=heap[1]; local n=#heap
+        local val,f=heap[n],score[n]
+        heap[n],score[n]=nil,nil
+        if n>1 then
+            local i=1
+            while i*2<n do
+                local j=i*2
+                if j+1<n and score[j+1]<score[j] then j=j+1 end
+                if f<=score[j] then break end
+                heap[i],score[i]=heap[j],score[j]; i=j
+            end
+            heap[i],score[i]=val,f
+        end
+        return k
+    end
+    while #heap>0 do
+        local k=pop()
+        if k==to then
+            local result={}
+            while k~=from do table.insert(result,1,k); k=prior[k] end
+            return result,dist[to]
+        end
+        if not seen[k] then
+            seen[k]=true
+            for i=1,4 do
+                local q=k+delta[i]
+                local t=m.tiles[q]
+                if t and not seen[q] and abs(t.x)<23 and abs(t.y)<23 and (not t.wet or m.bridges[q] or q==to) then
+                    local cost=dist[k]+stepcost(s,q,to)
+                    if not dist[q] or cost<dist[q] then
+                        dist[q]=cost; prior[q]=k
+                        put(q,cost+W.distance(q,to)*.409)
+                    end
+                end
+            end
+        end
+    end
+    return nil,1e6
+end
+function W.path(s,from,to)
+    local key=from*2401+to
+    local cache=s.map.paths[key]
+    if cache then return cache.path,cache.length end
+    local path,length=search(s,from,to)
+    s.map.paths[key]={path=path,length=length}
+    return path,length
+end
+function W.depot(s,k)
+    local prior=s.map.depots[k]
+    if prior then return prior.k,prior.cost end
+    local goal,cost=W.center,1e6
+    for _,a in ipairs(s.map.stores) do
+        if W.distance(k,a)*.409<cost then
+            local _,length=W.path(s,k,a)
+            if length<cost then cost=length; goal=a end
+        end
+    end
+    s.map.depots[k]={k=goal,cost=cost}
+    return goal,cost
+end
+function W.walk(s,p,goal)
+    if p.k==goal then p.path=nil; p.to=nil; p.pace=0; return true end
+    if p.to~=goal or not p.path then
+        p.path=W.path(s,p.k,goal)
+        p.at=1; p.to=goal; p.pace=0
+    end
+    if not p.path then return false end
+    p.pace=(p.pace or 0)+(p.trait==1 and 1.2 or 1)*(p.sick>0 and .71 or 1)
+    while p.path[p.at] do
+        local k=p.path[p.at]
+        local cost=stepcost(s,k,goal)
+        if p.pace<cost then break end
+        p.pace=p.pace-cost; p.k=k; p.at=p.at+1
+    end
+    return p.k==goal
+end
+function W.position(s,p)
+    local x,y=W.xy(p.k)
+    if p.path and p.path[p.at] then
+        local k=p.path[p.at]
+        local dx,dy=W.xy(k)
+        local f=min(1,p.pace/stepcost(s,k,p.to))
+        x=x+(dx-x)*f; y=y+(dy-y)*f
+    end
+    return x,y
+end
+return W

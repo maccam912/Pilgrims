@@ -1,0 +1,491 @@
+local D=require("sim.data")
+local C=require("sim.core")
+local W=require("sim.world")
+local E={}
+local floor,min,max,abs=math.floor,math.min,math.max,math.abs
+local function countopen(s,id)
+    local n=0
+    for _,b in ipairs(s.buildings) do if b.type==id then n=n+1 end end
+    return n
+end
+function E.available(s,id)
+    local d=D.building[id]
+    if not d or id=="hall" then return false,"Choose another structure" end
+    if d.tech and not s.tech[d.tech] then return false,"Learn "..D.tech[d.tech].name end
+    if d.unique and countopen(s,id)>0 then return false,"Already in the village" end
+    if id=="beacon" and s.relics<3 then return false,"Bring back three relics" end
+    local ok,missing,n=C.can(s,d.cost)
+    if not ok then return false,"Need "..n.." more "..D.item[missing].name:lower() end
+    return true
+end
+function E.place(s,id,k,starter)
+    local d=D.building[id]
+    if not starter then
+        local ok,note=E.available(s,id)
+        if not ok then return false,note end
+        ok,note=W.allowed(s,id,k)
+        if not ok then return false,note end
+        C.pay(s,d.cost)
+    end
+    local t=s.map.tiles[k]
+    if id=="bridge" then k=W.key(floor(W.river(s,t.y)+.5),t.y); t=s.map.tiles[k] end
+    local b={type=id,k=k,staff=0,want=min(1,d.jobs),priority=false,recipe=1,done=starter or false,
+        remaining=d.labor,work=d.labor,since=s.day,delivered=0,produced={},cycle=0}
+    if id=="field" then b.crop="roots"; b.next_crop="roots"; b.sown=0; b.growth=0; b.harvest=0 end
+    if id=="orchard" then b.care=0; b.harvest=0 end
+    if t.kind=="tree" or t.kind=="sapling" then
+        b.clearing=t.kind
+        b.work=b.work+1; b.remaining=b.work
+    end
+    b.had_road=s.roads[k]
+    s.roads[k]=nil
+    if not t.wet then W.change(s,k,0) end
+    s.buildings[#s.buildings+1]=b
+    W.index(s); s.reassign=true
+    if not starter then
+        C.log(s,d.name.." staked out.","build",k)
+        C.fx(s,k,"build",0)
+    end
+    return true,starter and "Built" or "Builders will start work",b
+end
+function E.remove(s,k)
+    local b=s.map.build[k]
+    if not b or b.type=="hall" or b.type=="beacon" and b.done then return false,"This landmark must stay" end
+    if b.type=="bridge" and b.done then return false,"Travellers rely on this crossing" end
+    if b.type=="camp" and s.trip then return false,"Scouts are still away" end
+    local d=D.building[b.type]
+    for i,v in ipairs(s.buildings) do if v==b then table.remove(s.buildings,i); break end end
+    for id,n in pairs(d.cost) do C.adjust(s,id,b.done and floor(n*.5) or n) end
+    if not b.done and b.clearing then W.change(s,k,-1) end
+    if b.had_road then s.roads[k]=true end
+    for _,p in ipairs(s.people) do
+        if p.job==b.k then p.job=nil; p.progress=0 end
+        if p.drop==k then p.drop=W.center; p.path=nil end
+    end
+    W.index(s); C.house(s); s.reassign=true
+    C.log(s,(b.done and "Dismantled " or "Cancelled ")..d.name..".","build",k)
+    return true,b.done and "Recovered half the materials" or "Materials returned"
+end
+function E.road(s,k,lay)
+    if not not s.roads[k]==lay then return false,"Unchanged" end
+    local ok,note=W.allowed(s,"road",k)
+    if not ok then return false,note end
+    if lay then s.roads[k]=true else s.roads[k]=nil end
+    W.index(s); s.reassign=true
+    return true,lay and "Path laid" or "Path lifted"
+end
+local yields={tree={log=7},stone={stone=6},ore={ore=5},ruin={coin=18,tools=3}}
+local function unmark(s,k)
+    for i,o in ipairs(s.orders) do if o.k==k then table.remove(s.orders,i); break end end
+    s.map.queue[k]=nil
+    s.reassign=true
+end
+function E.mark(s,k,on)
+    local t=s.map.tiles[k]
+    if not t or not yields[t.kind] or s.map.build[k] then return false,"Mark a tree, rock or ruin" end
+    if t.far and not s.map.far then return false,"Build a bridge to cross" end
+    if s.map.queue[k] then
+        if on then return false,"Already marked" end
+        unmark(s,k); return true,"Order cancelled"
+    elseif on==false then return false,"No order" end
+    local o={k=k,kind=t.kind,remaining=t.kind=="tree" and 1.25 or t.kind=="ruin" and 3.5 or 1.86}
+    s.orders[#s.orders+1]=o
+    s.map.queue[k]=o; s.reassign=true
+    return true,t.kind=="ruin" and "Search ordered" or "Harvest marked"
+end
+function E.staff(s,b,delta)
+    if not b or not b.done then return false end
+    b.want=C.clamp(b.want+delta,0,D.building[b.type].jobs)
+    s.reassign=true
+    return true
+end
+function E.recipe(s,b)
+    local d=D.building[b.type]
+    if not d.recipes then return end
+    local r=d.recipes[b.recipe]
+    if b.type=="smoke" and b.recipe==1 and s.stock.meat>s.stock.fish then r=d.recipes[3] end
+    if b.type=="fold" and C.season(s)==4 then
+        return {label="Winter feed",need={grain=1},out=r.out,days=r.days}
+    end
+    return r
+end
+function E.cycle(s,b)
+    local d=D.building[b.type]
+    if b.type=="field" then
+        local selected=b.next_crop
+        b.next_crop=selected=="roots" and "grain" or selected=="grain" and "flax" or "roots"
+        if b.sown==0 then b.crop=b.next_crop end
+        return true,b.sown>0 and "Next sowing will use "..D.item[b.next_crop].name:lower() or D.item[b.crop].name.." selected"
+    end
+    if not d.recipes or #d.recipes<2 then return false end
+    b.recipe=(b.recipe%#d.recipes)+1
+    s.reassign=true
+    return true,d.recipes[b.recipe].label
+end
+local function outputfull(s,id)
+    local n=s.stock[id]+(s.map.cargo[id] or 0)
+    if n>=C.target(s,id)-.01 then return true end
+    if D.item[id].rot~=nil and C.food(s)>=C.foodcap(s) then return true end
+    return false
+end
+local function tree_options(s,b)
+    local trees,empty={},{}
+    local t=s.map.tiles[b.k]
+    W.near(s,b.k,4,function(q)
+        if q.far==t.far and not q.wet and not s.map.build[q.k] and not s.map.queue[q.k] and not s.roads[q.k] then
+            if q.kind=="tree" then trees[#trees+1]=q.k
+            elseif not q.kind then empty[#empty+1]=q.k end
+        end
+    end)
+    return trees,empty
+end
+function E.field_status(s,b)
+    local day=s.day%96
+    if day>=72 then return "Winter rest" end
+    if b.harvest>=1 then return "Harvest complete" end
+    if b.type=="orchard" then
+        if day<24 then return "Tend in summer" end
+        if day<48 and b.care>=9 then return "Ripens in autumn" end
+        return nil
+    end
+    if b.sown<1 and day>=36 then return "Missed sowing season" end
+    if b.growth<1 and b.sown>=1 then return "Growing" end
+end
+function E.block(s,b)
+    if not b.done then return end
+    local id=b.type
+    local d=D.building[id]
+    if d.jobs==0 then return end
+    if b.want==0 then return "Paused" end
+    if id=="field" or id=="orchard" then return E.field_status(s,b) end
+    local season=C.season(s)
+    if season==4 and (id=="gather" or id=="hives" or id=="healer") then return "Winter rest" end
+    if id=="hives" and s.temp<6 then return "Bees are resting" end
+    if id=="bath" or id=="tavern" then
+        local need=id=="bath" and "firewood" or "ale"
+        if s.buff[id]>3 then return "Serving the village" end
+        if s.stock[need]<2 then return "Needs "..D.item[need].name:lower() end
+    end
+    if id=="clinic" then
+        if s.stock.herbs<1 then return "Needs herbs" end
+        if s.buff.clinic>3 then return "Patients resting" end
+    end
+    if d.terrain=="ore" or d.terrain=="stone" then
+        if b.quality==0 then return "Rock exhausted" end
+    end
+    local r=E.recipe(s,b)
+    if not r then return end
+    local limited=next(r.out)~=nil
+    for key in pairs(r.out) do if not outputfull(s,key) then limited=false end end
+    if limited then return "Stock target met" end
+    if id=="forester" then
+        local trees,empty=tree_options(s,b)
+        if b.recipe==2 and #empty==0 then return "No planting space" end
+        if b.recipe~=2 and #trees==0 and (b.recipe==3 or #empty==0) then return "Waiting for trees" end
+    end
+    if r.need.firewood and s.stock.firewood-r.need.firewood<s.policy.reserve and s.temp<9 then return "Home fuel reserved" end
+    local ok,missing=C.can(s,r.need)
+    if not ok then return "Needs "..D.item[missing].name:lower() end
+end
+function E.rate(s,b,p)
+    local speed=(s.stock.tools>=1 and 1 or .61)*(s.mood<27 and .83 or s.mood>82 and 1.09 or 1)
+    if p then
+        if p.trait==6 then speed=speed*1.12 end
+        if p.sick>0 then speed=speed*.54 end
+        if p.skill==D.roles[b.type] then speed=speed*(1+p.practice*.0031) end
+        if p.health<52 then speed=speed*.74 end
+    end
+    if b.done then
+        if b.type=="gather" or b.type=="hunt" or b.type=="fish" or b.type=="healer" or b.type=="quarry" or b.type=="mine" then
+            speed=speed*(b.quality or 1)
+        end
+        if b.type=="fish" and C.season(s)==4 then speed=speed*(s.weather==9 and .26 or .59) end
+        if b.type=="hunt" and C.season(s)==4 then speed=speed*1.19 end
+        if b.type=="gather" and s.weather==6 then speed=speed*.61 end
+        if s.tech.looms and (b.type=="tailor" or b.type=="weave") then speed=speed*1.45 end
+        if b.type=="hives" and W.service(s,b.k,"orchard",4) then speed=speed*1.19 end
+        if b.type=="mill" and s.weather==4 then speed=speed*1.38 end
+        if s.boons.stream and b.type=="fish" then speed=speed*1.22 end
+        if s.boons.anvil and (b.type=="smith" or b.type=="mine") then speed=speed*1.25 end
+    end
+    if s.weather==9 then speed=speed*.86 end
+    return speed*(s.policy.shift==1 and .84 or s.policy.shift==3 and 1.19 or 1)
+end
+function E.assign(s)
+    local free={}
+    local m=s.map
+    m.cargo={}
+    for _,p in ipairs(s.people) do
+        if p.load then
+            for key,n in pairs(p.load) do m.cargo[key]=(m.cargo[key] or 0)+n end
+        end
+        if not p.away and C.adult(s,p) then free[#free+1]=p end
+    end
+    local function enlist(job,skill)
+        if #free==0 then return false end
+        local index,best=1,-1e6
+        for i,p in ipairs(free) do
+            local score=(p.job==job and 88 or 0)+(skill and p.skill==skill and 44+p.practice*.24 or 0)
+                -W.distance(p.k,abs(job))*.53-(p.sick>0 and 25 or 0)
+            if score>best then best=score; index=i end
+        end
+        local p=table.remove(free,index)
+        if p.job~=job then p.progress=0 end
+        p.job=job
+        return true
+    end
+    local sites,priority,regular={},{},{}
+    for _,b in ipairs(s.buildings) do
+        b.staff=0
+        if not b.done then
+            sites[#sites+1]=b
+        elseif D.building[b.type].jobs>0 then
+            b.quality=W.survey(s,b.k,b.type)
+            b.wait=E.block(s,b)
+            if not b.wait then
+                local list=b.priority and priority or regular
+                list[#list+1]=b
+            end
+        end
+    end
+    table.sort(sites,function(a,b)
+        if a.priority~=b.priority then return a.priority end
+        return a.since<b.since or a.since==b.since and a.k<b.k
+    end)
+    local function fill(list)
+        for n=1,3 do
+            for _,b in ipairs(list) do
+                if b.want>=n and enlist(b.k,D.roles[b.type]) then b.staff=b.staff+1 end
+            end
+        end
+    end
+    fill(priority)
+    local function builder()
+        for _,b in ipairs(sites) do
+            if b.staff<(b.type=="beacon" and 6 or 3) and enlist(b.k) then b.staff=b.staff+1;return true end
+        end
+        for _,o in ipairs(s.orders) do
+            if not o.worker and enlist(-o.k) then o.worker=true;return true end
+        end
+    end
+    for _,o in ipairs(s.orders) do o.worker=nil end
+    if #sites>0 or #s.orders>0 then
+        for _=1,s.policy.builders do
+            if not builder() then break end
+        end
+    end
+    fill(regular)
+    while #free>0 and builder() do end
+    for _,p in ipairs(free) do p.job=nil; p.progress=0 end
+    s.reassign=false
+end
+
+local function finish_build(s,b)
+    b.done=true; b.remaining=0; b.since=s.day; b.staff=0
+    if b.clearing=="tree" then C.adjust(s,"log",3,"production") end
+    b.clearing=nil
+    W.index(s); C.house(s); s.reassign=true
+    C.log(s,D.building[b.type].name.." finished.","build",b.k)
+    C.fx(s,b.k,"ready",1)
+    s.built=s.built+1
+    if b.type=="beacon" then s.victory=true end
+end
+local function haul(s,p,k,load)
+    p.drop=W.depot(s,k); p.load=load; p.from=k
+    for id,n in pairs(load) do
+        s.map.cargo[id]=(s.map.cargo[id] or 0)+n
+        local b=s.map.build[k]
+        if b then b.produced[id]=(b.produced[id] or 0)+n end
+        C.fx(s,k,id,n)
+    end
+end
+local function deliver(s,p)
+    C.give(s,p.load,"production")
+    local b=s.map.build[p.from]
+    if b then b.delivered=b.delivered+1 end
+    for id,n in pairs(p.load) do s.map.cargo[id]=max(0,(s.map.cargo[id] or 0)-n) end
+    p.drop=nil; p.load=nil; p.from=nil
+end
+local function cut(s,b)
+    local trees,empty=tree_options(s,b)
+    local n=0
+    if b.recipe~=2 and #trees>0 then
+        local k=trees[W.rand(s,#trees)]
+        W.change(s,k,b.recipe==1 and s.day+(s.boons.cedar and 21 or 28) or 0)
+        n=b.recipe==1 and 6 or 8
+    end
+    if b.recipe~=3 and #empty>0 and (b.recipe==2 or n==0 or #trees<12) then
+        for i=1,min(#empty,b.recipe==2 and 3 or 1) do
+            local k=table.remove(empty,W.rand(s,#empty))
+            W.change(s,k,s.day+(s.boons.cedar and 15 or 22))
+        end
+    end
+    return n>0 and {log=n} or {}
+end
+local function process(s,p,b)
+    if E.block(s,b) then s.reassign=true; return end
+    local d=D.building[b.type]
+    local r=E.recipe(s,b)
+    local load={}
+    if r then
+        C.pay(s,r.need)
+        if b.type=="forester" then load=cut(s,b)
+        else
+            for id,n in pairs(r.out) do
+                if id~="hide" and id~="wool" or not outputfull(s,id) then load[id]=n end
+            end
+        end
+    elseif d.service=="study" then
+        C.knowledge(s,.19)
+        C.fx(s,b.k,"book",1)
+        for _,q in ipairs(s.people) do
+            if not C.adult(s,q) then q.practice=min(75,q.practice+1.2) end
+        end
+    elseif d.service=="ale" then
+        C.adjust(s,"ale",-2); s.buff.tavern=s.buff.tavern+6
+        C.fx(s,b.k,"heart",1)
+    elseif d.service=="bath" then
+        C.adjust(s,"firewood",-2); s.buff.bath=s.buff.bath+6
+        C.fx(s,b.k,"heart",1)
+    elseif d.service=="heal" then
+        C.adjust(s,"herbs",-1); s.buff.clinic=s.buff.clinic+6
+        for _,q in ipairs(s.people) do if q.sick>0 then q.sick=max(0,q.sick-3);q.health=min(100,q.health+8) end end
+        C.fx(s,b.k,"heart",1)
+    end
+    b.cycle=b.cycle+1
+    haul(s,p,b.k,load)
+end
+local function farm(s,p,b,work)
+    if E.field_status(s,b) then return end
+    if b.type=="field" and b.sown<1 then
+        b.sown=min(1,b.sown+work/6.5)
+        if b.sown==1 then s.reassign=true; C.fx(s,b.k,b.crop,0) end
+    elseif b.type=="orchard" and s.day%96<48 then
+        b.care=min(9,b.care+work)
+        if b.care==9 then s.reassign=true end
+    else
+        local id=b.type=="orchard" and "apple" or b.crop
+        if outputfull(s,id) then b.wait="Stock target met"; return end
+        if not b.yield then
+            local base=({roots=111,grain=65,flax=39,apple=145})[id]
+            if id=="apple" then
+                base=base*(.28+.72*b.care/9)*min(1,.35+(s.day-b.since)/215)
+            else
+                if s.tech.rotation then base=base*1.25 end
+                base=base*(1-min(.39,(b.dry or 0)*(s.tech.rotation and .009 or .026)))
+            end
+            b.yield=max(4,floor(base*(b.quality or 1)))
+        end
+        local batch=floor(b.harvest*5+.0001)
+        b.harvest=min(1,b.harvest+work/7.2)
+        local n=floor(b.harvest*5+.0001)
+        if n>batch then
+            haul(s,p,b.k,{[id]=floor(b.yield*n/5)-floor(b.yield*batch/5)})
+            if n==5 then b.harvest=1; s.reassign=true; C.log(s,D.item[id].name.." harvest complete. "..b.yield.." gathered.","food",b.k) end
+        end
+    end
+end
+function E.fields(s)
+    for _,b in ipairs(s.buildings) do
+        if b.done and (b.type=="field" or b.type=="orchard") then
+            if s.day%96==0 then
+                b.sown=0; b.harvest=0; b.yield=nil; b.care=0; b.dry=0
+                b.crop=b.next_crop; b.growth=0
+            elseif s.day%96==72 then
+                if b.harvest<1 and (b.sown or b.care or 0)>0 then C.log(s,"Frost took the unpicked crop.","cold",b.k) end
+            elseif b.type=="field" and b.sown==1 and b.growth<1 and s.day%96<72 then
+                local rate=s.temp<0 and 0 or s.temp<5 and .56 or 1
+                if s.weather==6 then b.dry=(b.dry or 0)+1; rate=.86 end
+                if s.weather==1 then rate=1.17 end
+                local days=b.crop=="roots" and 28 or b.crop=="grain" and 35 or 31
+                b.growth=min(1,b.growth+rate/days)
+                if b.growth>=1 then C.log(s,D.item[b.crop].name.." ready to harvest.","food",b.k) end
+            end
+        end
+    end
+end
+local function relax(s,p)
+    if not p.wander or s.day*12+s.tick>=p.pause_until then
+        local home=p.home>0 and p.home or W.center
+        local x,y=W.xy(home)
+        local k=W.key(x+W.rand(s,7)-4,y+W.rand(s,7)-4)
+        local t=s.map.tiles[k]
+        if not t or t.wet or t.far~=s.map.tiles[home].far or t.kind then k=home end
+        if not C.adult(s,p) and W.count(s,"school")>0 and s.day%3==0 then k=s.map.bytype.school[1].k end
+        p.wander=k; p.pause_until=s.day*12+s.tick+W.rand(s,13)+6
+    end
+    W.walk(s,p,p.wander)
+end
+local function gather_resource(s,p,o)
+    if W.walk(s,p,o.k) then
+        o.remaining=o.remaining-E.rate(s,o,p)/12
+        if o.remaining<=0 and s.map.queue[o.k]==o then
+            local k=o.k
+            unmark(s,k)
+            W.change(s,k,0)
+            if o.kind=="ruin" then
+                C.knowledge(s,3);s.ruins=s.ruins+1
+                C.log(s,"An old trail marker concealed a cache. Gained tools, silver and 3 knowledge.","book",k)
+            end
+            haul(s,p,k,yields[o.kind])
+            s.harvested=s.harvested+1
+        end
+        return true
+    end
+end
+function E.tick(s)
+    if s.reassign then E.assign(s) end
+    for _,p in ipairs(s.people) do
+        if not p.away then
+            p.px,p.py=W.position(s,p)
+            local working=false
+            if p.drop then
+                if W.walk(s,p,p.drop) then deliver(s,p) end
+            elseif not p.job then
+                relax(s,p)
+            elseif p.job<0 then
+                local o=s.map.queue[-p.job]
+                if o then working=gather_resource(s,p,o) else s.reassign=true end
+            else
+                local b=s.map.build[p.job]
+                if not b then s.reassign=true
+                else
+                    local dest=b.k
+                    if b.type=="bridge" then
+                        local t=s.map.tiles[b.k]
+                        local left=t.x
+                        while s.map.tiles[W.key(left,t.y)].wet do left=left-1 end
+                        dest=W.key(left,t.y)
+                    end
+                    if W.walk(s,p,dest) then
+                        local work=E.rate(s,b,p)/12
+                        if not b.done then
+                            working=true
+                            b.remaining=b.remaining-work
+                            if b.remaining<=0 then finish_build(s,b) end
+                        elseif not b.wait and b.staff>0 then
+                            working=true
+                            if b.type=="field" or b.type=="orchard" then farm(s,p,b,work)
+                            else
+                                local r=E.recipe(s,b)
+                                p.progress=p.progress+work/(r and r.days or 1.65)
+                                if p.progress>=1 then
+                                    p.progress=p.progress-1
+                                    process(s,p,b)
+                                end
+                            end
+                            local skill=D.roles[b.type]
+                            if p.skill~=skill then
+                                if p.apprentice~=skill then p.learning=0;p.apprentice=skill end
+                                p.learning=p.learning+work
+                                if p.learning>12 then p.skill=skill; p.practice=14; p.apprentice=nil end
+                            else p.practice=min(100,p.practice+work*.65*(s.tech.guilds and 2 or 1)*(p.trait==3 and 1.6 or 1)) end
+                        end
+                    end
+                end
+            end
+            if working then s.wear=s.wear+1 end
+        end
+    end
+end
+return E
