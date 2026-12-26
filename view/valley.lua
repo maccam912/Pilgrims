@@ -5,6 +5,7 @@ local masks=require("view.shapes")
 local V=require("sim.wards")
 local Survey=require("view.survey")
 local ridge=require("view.ridges")
+local Wildlife=require("view.wildlife")
 local G=require("sim.game")
 local C,W,E,D=G.core,G.world,G.work,G.data
 local F={}
@@ -284,7 +285,10 @@ local function live(a,s,u,c)
             end
         end
     end
-    if not street then people(a,s,rows,u) end
+    if not street then
+        Wildlife.draw(a,rows,F.view)
+        people(a,s,rows,u)
+    end
     for i=low,high do
         for _,v in ipairs(objects[i]) do
             local id,x,y,sz,alpha,b,k,t=unpack(v,1,8)
@@ -311,9 +315,11 @@ local function live(a,s,u,c)
             end
         end
         for _,v in ipairs(rows[i]) do
-            local x,y,id,sz,flip,load=unpack(v)
-            if not lite then shadow(u,x-1*sz,y,23,sz,.47) end
-            image(u,id,x,y,sz,flip)
+            local x,y,id,sz,flip,load=unpack(v,1,6)
+            if v[9] then
+                if not lite then Wildlife.wake(u,x,y,sz,v[8],v[9],v[10]) end
+            elseif not lite then shadow(u,x-1*sz,y,v[8] or 23,sz,.47) end
+            image(u,id,x,y,sz,flip,nil,v[10])
             if not lite and load and next(load) then u:icon(next(load),x+(flip and 6 or -6)*sz,y-20*sz,14*sz) end
         end
     end

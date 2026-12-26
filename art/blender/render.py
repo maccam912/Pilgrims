@@ -4,6 +4,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from buildings import *
 from wilds import WILDS
+from reeds import CREATURES
 from industry import WORKS,SITES
 from districts import DISTRICTS
 from monuments import LANDMARKS
@@ -12,14 +13,15 @@ BUILDINGS.update(DISTRICTS)
 BUILDINGS.update(WORKS)
 BUILDINGS.update(SITES)
 BUILDINGS.update(WILDS)
+BUILDINGS.update(CREATURES)
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 names=[x for x in args if not x.startswith('--')] or list(BUILDINGS)
 if '--save' in args and not any(not x.startswith('--') for x in args):
-    names=[x for x in BUILDINGS if x not in WILDS and x not in SITES and not (x.startswith('mill') and len(x)>4) and x not in ('greenplot','rootsplot','flaxplot','furrows')]+['fir1','birch','deer']
+    names=[x for x in BUILDINGS if x not in WILDS and x not in CREATURES and x not in SITES and not (x.startswith('mill') and len(x)>4) and x not in ('greenplot','rootsplot','flaxplot','furrows')]+['fir1','birch','deer']
 scene=studio(int(os.environ.get('SAMPLES','12')))
 objects=[]
 for name in names:
-    for snow in ([False,True] if '--winter' in args and not name.startswith('walker') else [False]):
+    for snow in ([False,True] if '--winter' in args and name not in CREATURES and not name.startswith('walker') else [False]):
         key=name+('_snow' if snow else '')
         walking=name.startswith("walker")
         if walking: set_camera(scene,96,128,17,37)

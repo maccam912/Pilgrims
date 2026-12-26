@@ -186,6 +186,7 @@ function App:update(dt)
     if not wasPaused then
         self.part=self.part+dt*self.speed*D.ticks/D.day_seconds
         self.walktime=self.walktime+dt*self.speed
+        if not self.settings.still then self.scenery=(self.scenery or 0)+dt*(self.speed>1 and 1.38 or 1) end
         while self.part>=1 and not self.page do
             self.part=self.part-1
             G.step(s)
