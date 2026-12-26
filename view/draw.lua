@@ -57,7 +57,7 @@ function Pool:begin()
     self.w=ww/density; self.h=hh/density
     self.sx=1280/self.w; self.sy=720/self.h
     self.n=0;self.hits={};self.dx=0;self.dy=0;self.opacity=1
-    self.underlay=true
+    self.underlay=true;self.capped=nil
     local safe=window.get_safe_area() or {}
     self.pad=max(17,(safe.inset_left or 0)/density+7,(safe.inset_right or 0)/density+7)
     self.top=max(12,(safe.inset_top or 0)/density+5)
@@ -115,8 +115,11 @@ end
 local function tint(self,q,c,a)
     c=c or white
     a=(a or 1)*self.opacity
-    if c~=q.col or a~=q.alpha then
-        gui.set_color(q.node,color(c,a));q.col=c;q.alpha=a
+    local light=self.daylight
+    if c~=q.col or a~=q.alpha or light~=q.light then
+        local v=color(c,a)
+        if light then v.x,v.y,v.z=v.x*light.r,v.y*light.g,v.z*light.b end
+        gui.set_color(q.node,v);q.col=c;q.alpha=a;q.light=light
     end
 end
 local function scale(q,x,y)
@@ -124,7 +127,14 @@ local function scale(q,x,y)
 end
 function Pool:box(id,x,y,w,h,col,alpha,slice,angle)
     if w==0 or h<=0 or alpha==0 then return end
-    if self.underlay and self.n>=4930 then self.capped=true;return end
+    if self.underlay then
+        -- A visible roof can have its foundation, road, shadow and smoke
+        -- outside the screen. Cull the quads independently of the ground grid.
+        local rx,ry=math.abs(w)*.5,h*.5
+        if angle then rx,ry=rx+ry,rx+ry end
+        if x+self.dx+rx< -1 or y+self.dy+ry< -1 or x+self.dx-rx>self.w+1 or y+self.dy-ry>self.h+1 then return end
+        if self.n>=4930 then self.capped=true;return end
+    end
     local q=take(self,"box")
     local n=q.node
     position(self,q,x,y)

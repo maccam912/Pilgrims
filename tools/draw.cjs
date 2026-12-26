@@ -8,6 +8,10 @@ function svg(name,w,h,body) {
 }
 const stroke='fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"'
 const glyph={
+ moon:'<path d="M49 49C29 66 2 45 10 23Q15 10 30 8C13 30 30 50 52 44Z"/><path d="M45 9V29M35 19H55M31 36H36M33.5 33V39"/>',
+ cycle:'<path d="M32 8A24 24 0 1 1 8 32M8 32L4 44M8 32L18 39M32 8L22 5M32 8L26 16"/><path d="M32 20A12 12 0 1 0 32 44Z" fill="#fff"/><path d="M32 20A12 12 0 1 1 32 44"/>',
+ notes:'<path d="M22 18L54 10V41M22 18V48M22 26L54 18"/><path d="M22 20L54 12V16L22 24Z" fill="#fff"/><ellipse cx="14" cy="49" rx="8" ry="6" transform="rotate(-25 14 49)" fill="#fff"/><ellipse cx="46" cy="42" rx="8" ry="6" transform="rotate(-25 46 42)" fill="#fff"/>',
+ skip:'<path d="M15 12L44 32 15 52Z" fill="#fff"/><path d="M51 11V53" stroke-width="6"/>',
  pause:'<rect x="15" y="10" width="12" height="44" rx="3"/><rect x="37" y="10" width="12" height="44" rx="3"/>',
  play:'<path d="M17 9Q17 6 21 8L56 29Q60 32 56 35L21 56Q17 58 17 53Z"/>',
  fast:'<path d="M6 13L31 30V13L59 32 31 51V34L6 51Z"/>',
@@ -102,5 +106,17 @@ async function draw(){
         pix[3*i+2]=Math.max(0,Math.min(255,128+values[2][i]*94))
     }
     await sharp(pix,{raw:{width:size,height:size,channels:3}}).png().toFile('assets/art/terrain.png')
+    // A cloud with a ragged edge, or a bank of low mist at a shallower aspect.
+    const cloud=Buffer.alloc(384*192*4,255)
+    for(let y=0;y<192;y++)for(let x=0;x<384;x++){
+        const i=y*3*size+x*2+128+size*71
+        const ellipse=Math.hypot((x-192)/192,(y-96)/96)
+        const noise=.32*values[0][i]+.39*values[2][i]
+        const f=Math.max(0,Math.min(1,(1-ellipse)*1.3))
+        cloud[(x+y*384)*4+3]=Math.round(Math.min(1,Math.max(0,.12+f+noise))*f*255)
+    }
+    await sharp(cloud,{raw:{width:384,height:192,channels:4}}).blur(3.4).png().toFile(destination+'vapour.png')
+    await svg('drift',64,48,'<path d="M6 37Q15 4 56 11Q50 47 6 37" fill="#fff"/><path d="M3 42Q22 26 47 18" fill="none" stroke="#ae663a" stroke-width="4" stroke-linecap="round"/>')
+    await svg('flake',48,48,'<rect width="48" height="48" fill="none"/><path d="M9 27L14 10 29 8 40 22 32 38 15 39Z" fill="#fff" fill-opacity=".88"/>')
 }
 draw()

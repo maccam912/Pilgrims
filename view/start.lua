@@ -96,24 +96,50 @@ function M.slots(a)
     end
     B.done(a)
 end
+local function meter(a,id,name,x,y)
+    local u=a.ui
+    local level=a.settings[id] and a.settings[id.."_level"] or 0
+    u:box("key_oak",x,y,292,57,nil,1,12)
+    for j=1,5 do
+        local px=x+(j-3)*55
+        local key="listen:"..id..":"..j
+        local high=13+5*j
+        u:rect(px,y+2,39,high+5,"321906",.78,4)
+        u:box(j<=level and "key_amber" or "key_faint",px,y+(B.down(a,key) and 2 or 0),37,high,
+            j>level and "AA896E" or nil,1,6)
+        u:hit(key,px,y,55,72,nil,nil,name.."  ·  "..j.." / 5")
+    end
+end
 function M.settings(a)
     local u=a.ui
-    local x,y,w,h,cx=B.start(a,"Settings",805,596,"seal_options")
-    local opts={{"music","Music","Original acoustic score."},{"sounds","Sound effects","Village ambience and actions."},
-        {"still","Reduce motion","Quiet weather, transitions and particles."},{"advice","Charter tip","Show the next goal above the valley."}}
+    local x,y,w,h,cx=B.start(a,"Settings",914,635,"seal_options")
+    local song=require("main.acoustics").titles[a.song]
+    local opts={{"music","Music",song or "Acoustic score","notes",B.gold},
+        {"ambience","Surroundings","Weather and village life","fir2"},
+        {"sounds","Actions","Taps and notifications","tool_build"},
+        {"still","Reduce motion","Quiet weather, transitions and particles.","wind",B.aqua},
+        {"advice","Charter tip","Show the next goal above the valley.","scroll"}}
     for i,opt in ipairs(opts) do
-        local yy=y+139+(i-1)*103
-        u:text(opt[2],x+37,yy-15,25,B.text,"bold","left")
-        u:text(opt[3],x+37,yy+17,21,B.sub,"regular","left",w-250)
+        local yy=y+143+(i-1)*91
         local enabled=a.settings[opt[1]]
         local btn="toggle:"..opt[1]
+        u:icon(opt[4],x+61,yy,i==1 and 49 or 58,opt[5])
+        u:text(opt[2],x+107,yy-15,25,B.text,"bold","left")
+        u:text(opt[3],x+107,yy+16,20,B.sub,"regular","left",i==1 and w-687 or i<4 and w-620 or w-310)
+        if i==1 and enabled then B.button(a,"another",x+w-538,yy,61,60,"Next piece","skip","plain") end
+        if i<=3 then meter(a,opt[1],opt[2],x+w-344,yy) end
         u:box(enabled and "key_pine" or "key_faint",x+w-107,yy,132,58,nil,1,12)
         u:stamp(enabled and "seal_pine" or "seal_oak",x+w-(enabled and 73 or 141),yy,67)
         u:icon(enabled and "check" or "x",x+w-(enabled and 73 or 141),yy,38,B.cream)
-        u:hit(btn,x+w-107,yy,145,76)
-        if i<4 then B.line(u,cx,yy+53,w-73) end
+        u:hit(btn,x+w-107,yy,145,76,nil,nil,opt[2])
+        if i<5 then B.line(u,cx,yy+45,w-73) end
     end
-    B.button(a,"credits",cx,y+h-54,236,62,"Credits","scroll","plain")
+    B.line(u,cx,y+h-83,w-73)
+    u:text("Lighting",x+107,y+h-45,24,B.text,"bold","left")
+    for j,r in ipairs({{"cycle","Day and evening"},{"sun","Daylight"},{"moon","Lamplight"}}) do
+        B.button(a,"light:"..j,x+281+(j-1)*84,y+h-45,76,55,r[2],r[1],a.settings.light==j and "green" or "plain")
+    end
+    B.button(a,"credits",x+w-123,y+h-45,204,59,"Credits","scroll","plain")
     B.done(a)
 end
 function M.menu(a)

@@ -527,6 +527,17 @@ def post_lantern(x,y,h,s=1):
     cyl(x,y,h/2,.131,h,TIMBER,8)
     cyl(x,y,.392,.264,.786,SLATE[1],8,.184)
     hanging(x,y,h,s)
+def streetlamp():
+    # A mortised crossbar with a wrought hook and a copper storm lantern.
+    cyl(0,0,.211,.31,.42,SLATE[1],8,.258)
+    box(0,0,1.366,.215,.215,2.727,TIMBER)
+    for h in [.546,2.636]:box(0,0,h,.251,.254,.114,STRAP)
+    beam((0,0,1.794),(.548,0,2.36),.109,TIMBER)
+    box(.326,0,2.386,1.417,.16,.177,'784024')
+    if winter():box(.326,0,2.513,1.41,.186,.08,SNOW)
+    pole((.849,0,2.346),(.849,0,2.05),.047,STRAP)
+    hanging(.855,0,1.139,.584)
+WORKS["streetlamp"]=streetlamp
 def lanternwright():
     old=shift(-.676,.491)
     lodge(3.351,3.52,2.934,2.011,COPPER,'CF743B',False)

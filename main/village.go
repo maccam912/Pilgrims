@@ -11,3 +11,12 @@ components { id: "mallet" component: "/assets/sound/mallet.sound" }
 components { id: "turn" component: "/assets/sound/turn.sound" }
 components { id: "chime" component: "/assets/sound/chime.sound" }
 components { id: "purse" component: "/assets/sound/purse.sound" }
+components { id: "thaw" component: "/assets/sound/thaw.sound" }
+components { id: "kiln" component: "/assets/sound/kiln.sound" }
+components { id: "ferry" component: "/assets/sound/ferry.sound" }
+components { id: "vigil" component: "/assets/sound/vigil.sound" }
+components { id: "river" component: "/assets/sound/river.sound" }
+components { id: "rainfall" component: "/assets/sound/rainfall.sound" }
+components { id: "hearth" component: "/assets/sound/hearth.sound" }
+components { id: "carpenter" component: "/assets/sound/carpenter.sound" }
+components { id: "hooves" component: "/assets/sound/hooves.sound" }

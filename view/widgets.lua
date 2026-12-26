@@ -45,7 +45,7 @@ function B.down(a,key)
 end
 local button={gold="key_amber",green="key_pine",red="key_wax",select="key_wax",muted="key_faint"}
 local symbols={back="seal_back",gear="seal_options",play="seal_play"}
-local compact={finish=true,more=true,less=true,nav=true,priority=true,cutaway=true,next_site=true,["repeat"]=true,menu=true}
+local compact={finish=true,more=true,less=true,nav=true,priority=true,cutaway=true,next_site=true,["repeat"]=true,menu=true,another=true}
 local function inkFor(icon,ink)
     if icon and (Draw.bindings[icon] or Draw.sprites[icon] or Draw.sprites["i_"..icon]) then return "FFFFFF" end
     return ink
@@ -58,7 +58,7 @@ function B.button(a,key,x,y,w,h,label,icon,tone,arg)
     local fg=plain and (header and B.cream or B.sub) or tone=="gold" and B.deep or tone=="muted" and B.dull or B.cream
     local dy=press and 2 or 0
     local text=label
-    if icon and (compact[key] or label=="View" and icon=="target" or key=="back" and (label=="Back" or label=="Cancel" or label=="Done")) then
+    if icon and (compact[key] or key:match("^light:") or label=="View" and icon=="target" or key=="back" and (label=="Back" or label=="Cancel" or label=="Done")) then
         label=false
     end
     local mark=icon and (icon~="back" or key=="back") and not label and symbols[icon] and w<=h*1.35 and tone~="muted"

@@ -303,6 +303,8 @@ return {
     station_snow="0P000P700Po000h000l100o30`o30lo70oo7Poo?`oo?looOnooooooOloo?loo?loo?loo?loo?loo?loo?loo?loo?loo?looOlooOlooOlooOlooG`oo?0g7=0P00",
     steelworks="0>00PO00PO00PO00PO00`O00`o00`O00`o00`o16`oQ?`oa?`omO`ooO`ooo`ooohooOhoo?loo?noo?no_?noe?lom?ooo?oooOlooKhoo1PoO00o400o500n000<00",
     steelworks_snow="0700PO00PO00P?00P?00`O00hO00hO00hO00ho06hoQ7hoi?hoo?hooOhooohooOhoo?hoo?loo?noo?noW?nog?lom?ooo?ooo?noo;hoo0Po?00o600o700N000<00",
+    streetlamp="0100`700n700n700n700ho00`o70`oo0`oo3`Oh1`7h0`7n3`Wo?`goo`ooO`goO`goO`goO`WoO`goO`go?`7o7`7l3h700h?00lO00lO00nO00nO00no00lO000000",
+    streetlamp_snow="0100l700n700n700no00ho70`oo0`oo3`oo3`Oh1`7h0`7n3`Wo?`goo`ooO`goO`goO`goO`WoO`goO`go?`7o7`7l3h700h?00lO00lO00nO00nO00no00lO000000",
     sundial="004008400Z20Pl_10oO0Poo0loo70oO00nO0Pmo00j?20n?00nO00nO00nO00nO02nO07no0oooMoooooooonooonoo?noo?noo?nooOnooOnooOnooOloo?`oo30l?0",
     sundial_snow="004008400Z20Pl_10oO0Poo0loo70oO00nO0Pmo00j?20n?00nO00nO00nO00nO02nO07no0oooMoooooooonooonoo?noo?noo?nooOnooOnooOnooOloo?`oo30l?0",
     surveyor="00000n000no30no70no70no70jo12>;82oO8joo;noo?noo?noo?noo?noo?noo?loo?loo?loo?noo?loo?looolooolooOlooOloo?loo7ooo3loo1P1o100n100H0",

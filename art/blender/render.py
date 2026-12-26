@@ -11,6 +11,7 @@ BUILDINGS.update(HALLS)
 from industry import WORKS,SITES
 from districts import DISTRICTS
 from monuments import LANDMARKS
+from lighting import prepare_lights,render_light,OUTLIGHT
 BUILDINGS.update(LANDMARKS)
 BUILDINGS.update(DISTRICTS)
 BUILDINGS.update(WORKS)
@@ -20,8 +21,12 @@ BUILDINGS.update(CREATURES)
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 names=[x for x in args if not x.startswith('--')] or list(BUILDINGS)
 if '--save' in args and not any(not x.startswith('--') for x in args):
-    names=[x for x in BUILDINGS if x not in WILDS and x not in CREATURES and x not in ("hamlet2","hamlet3") and x not in SITES and not (x.startswith('mill') and len(x)>4) and x not in ('greenplot','rootsplot','flaxplot','furrows')]+['fir1','birch','deer']
+    names=[x for x in BUILDINGS if x not in WILDS and x not in CREATURES and x not in ("hamlet2","hamlet3","streetlamp") and x not in SITES and not (x.startswith('mill') and len(x)>4) and x not in ('greenplot','rootsplot','flaxplot','furrows')]+['fir1','birch','deer']
 scene=studio(int(os.environ.get('SAMPLES','12')))
+lights=prepare_lights(scene) if '--lights' in args else None
+if lights:
+    assert '--save' not in args, 'Keep the daylight materials in the studio'
+    names=[n for n in names if n not in CREATURES and n not in WILDS and n not in SITES and not n.startswith("walker")]
 objects=[]
 for name in names:
     for snow in ([False,True] if '--winter' in args and name not in CREATURES and not name.startswith('walker') else [False]):
@@ -29,11 +34,12 @@ for name in names:
         walking=name.startswith("walker")
         if walking: set_camera(scene,96,128,17,37)
         else: set_camera(scene)
-        if '--missing' in args and (OUT/(key+'.png')).exists():continue
+        if '--missing' in args and ((OUTLIGHT if lights else OUT)/(key+'.png')).exists():continue
         m=begin(key,snow)
         BUILDINGS[name]()
         obj=m.finish(.007 if walking else .019)
-        if '--no-render' not in args:render(scene,obj,key)
+        if lights:render_light(scene,obj,key,lights)
+        elif '--no-render' not in args:render(scene,obj,key)
         obj.hide_render=True
         objects.append(obj)
 if '--save' in args:

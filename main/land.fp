@@ -7,7 +7,21 @@ uniform fs_uniforms {
     highp vec4 climate;
     highp vec4 valley;
     highp vec4 province;
+    highp vec4 sky;
 };
+
+// In world space the raindrops stay attached to the stream while panning.
+float rings(vec2 p,float time) {
+    vec2 cell=floor(p);
+    vec3 n=fract(cell.xyx*vec3(.2171,.1823,.3185));
+    n+=dot(n,n.yzx+19.375);
+    vec3 noise=fract((n.xxy+n.yzz)*n.zyx);
+    float age=fract(time*(.82+.74*noise.x)+noise.z);
+    vec2 diff=fract(p)-.5-(noise.xy-.5)*.51;
+    float dist=length(diff);
+    float wave=1.-smoothstep(.005,.026,abs(dist-age*(.14+.13*noise.z)));
+    return wave*(1.-age)*smoothstep(.0,.15,age)*smoothstep(.11,.5,noise.y);
+}
 
 // Continuous meadow and river in the same coordinates as sim/world.lua.
 // The noise map contains one broad elevation, one fine grain and one flow field.
@@ -71,10 +85,18 @@ void main() {
     water=mix(water,vec3(.37,.72,.698),smoothstep(-.7,-.018,d)*.71);
     water=mix(water,vec3(.688,.854,.887),winter*smoothstep(-.53,.23,d+.28*a.b)*.8);
     water+=vec3(.43,.39,.28)*foam;
+    if(sky.x>.01 && d<0.) {
+        highp vec2 drops=world*vec2(.013,.026);
+        float r=rings(drops,t)+.77*rings(mat2(1.18,.94,-.94,1.18)*drops+.24,t+.312);
+        water+=sky.x*vec3(.31,.35,.31)*r;
+    }
     water+=vec3(.352,.32,.244)*(1.0-smoothstep(.0,.055,abs(d+.08+(ripple-.5)*.072)));
     highp vec3 col=mix(water,grass,smoothstep(-.022,.016,d));
     col*=.965+.091*c.g;
     highp float mist=smoothstep(62.5,66.5,max(abs(grid.x),abs(grid.y))+a.b*.61);
     col=mix(col,vec3(.364,.493,.512),mist);
+    highp vec3 reflected=vec3(.58,.31,.1)*sky.z+vec3(.29,.45,.6)*sky.y;
+    highp float glints=smoothstep(.63,.99,eddy*.65+ripple*.46);
+    col=col*province.yzw+reflected*glints*(1.-smoothstep(-.4,.0,d))*(1.-sky.x);
     out_fragColor=vec4(col,1.0);
 }

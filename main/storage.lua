@@ -55,6 +55,7 @@ local function meta(record,slot)
         town.chapel and "chapel" or town.school and "school" or "cabin"
     local quay=town.trade and "trade" or town.market and "market" or town.barn and "barn" or "shed"
     return {display={silhouette,quay},slot=slot,stamp=record.stamp,name=s.name,date=C.date(s),people=#s.people,mode=s.mode,region=s.region,seed=s.seed,
+        day=s.day,temp=s.temp,weather=s.weather,snowpack=s.snowpack or 0,
         over=s.over,towns=s.realm and s.realm.founded or 1}
 end
 function M.list()
@@ -117,7 +118,7 @@ local function commit(slot,s,camera,previous)
     end
     assert(n==s.realm.founded)
     local state=G.localstate(s);state.realm=s.realm
-    local t={stamp=stamp,state=state,camera={x=camera.x,y=camera.y,z=camera.z,dx=0,dy=0},links=links}
+    local t={stamp=stamp,state=state,camera={x=camera.x,y=camera.y,z=camera.z,dx=0,dy=0,skytime=camera.skytime},links=links}
     put(path(slot,copy),t)
     copies[copy]=header(t)
     for id,v in pairs(s.archives) do
@@ -138,7 +139,14 @@ function M.settings(data)
     if not ok or type(t)~="table" then t={} end
     if t.music==nil then t.music=true end
     if t.sounds==nil then t.sounds=true end
+    -- The original Sounds switch also silenced the weather.
+    if t.ambience==nil then t.ambience=t.sounds end
+    for _,key in ipairs({"music_level","sounds_level","ambience_level"}) do
+        local v=t[key]
+        if type(v)~="number" or v%1~=0 or v<1 or v>5 then t[key]=4 end
+    end
     if t.still==nil then t.still=false end
+    if t.light~=2 and t.light~=3 then t.light=1 end
     if t.advice==nil then t.advice=true end
     return t
 end

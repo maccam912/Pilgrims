@@ -5,6 +5,7 @@ local M={}
 local floor,min,max=math.floor,math.min,math.max
 local function settings(a,key)
     a.settings[key]=not a.settings[key]
+    if key=="music" then require("main.audio").skip(a) end
     require("main.storage").settings(a.settings)
 end
 local function begin(a,slot)
@@ -39,6 +40,18 @@ function M.press(a,key,arg)
     elseif key=="save" then a:save(true)
     elseif key=="guide" or key=="settings" or key=="credits" then a:open(key)
     elseif action=="toggle" then settings(a,val)
+    elseif action=="light" then
+        a.settings.light=n
+        require("main.storage").settings(a.settings)
+    elseif key=="another" then require("main.audio").skip(a)
+    elseif action=="listen" then
+        local name,level=val:match("^(%a+):([1-5])$")
+        if name=="music" or name=="sounds" or name=="ambience" then
+            a.settings[name.."_level"]=tonumber(level)
+            if name=="music" and not a.song then require("main.audio").skip(a) end
+            a.settings[name]=true
+            require("main.storage").settings(a.settings)
+        end
     elseif key=="next" or key=="prev" then a.index=C.clamp(a.index+(key=="prev" and -1 or 1),1,a.maxpage or 1)
     elseif not s then return false
     elseif key=="speed" or key=="pause" or key=="one" or key=="two" or key=="three" then a:timeAction(key)

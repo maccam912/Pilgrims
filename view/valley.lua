@@ -6,6 +6,8 @@ local V=require("sim.wards")
 local Survey=require("view.survey")
 local ridge=require("view.ridges")
 local Wildlife=require("view.wildlife")
+local Light=require("view.light")
+local Air=require("view.air")
 local G=require("sim.game")
 local C,W,E,D=G.core,G.world,G.work,G.data
 local F={}
@@ -44,6 +46,8 @@ function F.center(a,k,offset)
     c.goal={(x-y)*72+(offset or 0)/c.z,(x+y)*36-27}
 end
 function F.update(a,dt)
+    Light.advance(a,dt)
+    Air.advance(a,dt)
     local c=a.camera
     if a.tracking and not a.page then
         local b=a.s.map.build[a.tracking]
@@ -75,9 +79,12 @@ end
 local function land(a,s,u,c)
     local n=u:box("terrain",u.w*.5,u.h*.5,u.w,u.h)
     gui.set(n,"camera",vmath.vector4(c.x,c.y,u.w/c.z,u.h/c.z))
-    gui.set(n,"climate",vmath.vector4(s.phase,s.width,s.day%96,a.ambient%2048))
+    gui.set(n,"climate",vmath.vector4(s.phase,s.width,s.day%96,a.settings.still and 0 or a.ambient%2048))
     gui.set(n,"valley",vmath.vector4(s.map.sweep,s.map.bend,s.map.shade,s.snowpack or 0))
-    gui.set(n,"province",vmath.vector4(s.province or 1,0,0,0))
+    local l=Light.sky(a)
+    gui.set(n,"province",vmath.vector4(s.province or 1,l.r,l.g,l.b))
+    gui.set(n,"sky",vmath.vector4(a.air and a.air.rain or 0,l.shade,l.amber,0))
+    u.daylight=l
 end
 local function visual(s,b,anim)
     if not b.done then return "site" end
@@ -165,7 +172,7 @@ local doors={cabin=true,house=true,fish=true,gather=true,hunt=true,hall=true,tav
 local chimneys={cabin={-30,-75},house={-32,-94},healer={-33,-74},forester={-59,-68},smoke={-8,-82},smith={-21,-89},bakery={-29,-84},clinic={-29,-90},bath={-28,-85},kiln={0,-59}}
 local function smoke(a,u,x,y,z,b,winter)
     local pair=chimneys[b.type]
-    if pair and (b.staff>0 or b.residents and b.residents>0 and (winter or a.s.temp<15)) then
+    if pair and (b.staff>0 and not b.wait or b.residents and b.residents>0 and a.s.warm>.18 and (winter or a.s.temp<15)) then
         local adv=a.ambient*.42+b.k*.39
         local wind=a.s.weather==7 and 42 or 17
         for i=1,4 do
@@ -259,7 +266,15 @@ local function live(a,s,u,c)
                         if not lite then u:box("dirt",sx,sy+2*z,158*z,83*z,snow and "908873" or "8C603A",.58) end
                         u:box("dirt",sx,sy,132*z,65*z,snow and "D0CCBC" or "C89660",.73)
                     end
-                elseif s.roads[k] then road(u,s,t,sx,sy,z,snow,lite)
+                elseif s.roads[k] then
+                    road(u,s,t,sx,sy,z,snow,lite)
+                    if not lite then
+                        local post=Light.onroad(s,t)
+                        if post~=nil then
+                            local row=rows[i]
+                            row[#row+1]={sx-6*z,sy-19*z,k,post=post}
+                        end
+                    end
                 elseif not t.wet and t.kind~="ridge" then
                     if not lite and t.kind=="tree" then
                         u:box("dirt",sx,sy+6*z,180*z,83*z,snow and "81A4BB" or "355D38",.32)
@@ -270,6 +285,8 @@ local function live(a,s,u,c)
                         image(u,sid,sx+jitter*z,sy+(t.bank and jitter*.5 or 19*(t.alt-.5))*z,z*(.39+t.flavor*.589),t.alt>.5,nil,.91)
                     end
                 end
+                local grade=u.daylight
+                u.daylight=nil
                 if mode and mode~="mark" and sy>0 and sy<u.h+36*z and sx>0 and sx<u.w+72*z then
                     local ok=valid(s,mode,t)
                     local clr=ok and "FFF5C7" or "A35638"
@@ -285,6 +302,7 @@ local function live(a,s,u,c)
                 elseif a.radius and marked and W.within(marked,k,a.radius) and not t.wet then
                     u:box("lozenge",sx,sy,144*z,72*z,"85DC9C",.21)
                 end
+                u.daylight=grade
                 if id then
                     local sz=scale*z
                     if not t.wet and not lite then
@@ -332,14 +350,16 @@ local function live(a,s,u,c)
                 if obscures>0 then alpha=alpha*(1-.81*obscures) end
             end
             image(u,id,x,y,sz,false,tint,alpha)
+            if not b and t.kind=="tree" then Air.leaves(a,u,id,x,y,sz,t) end
             if b or t.site or m.queue[k] or t.kind and t.kind~="ridge" then
                 local top=dim[4]-.5*dim[2]
                 local w=dim[1]*sz
                 drawn[#drawn+1]={k=b and b.k or k,x=x+dim[3]*sz,y=y+dim[4]*sz,
                     w=w,h=dim[2]*sz,mask=masks[id],building=b~=nil}
                 if b and b.done then
+                    if not street then Light.panes(a,u,image,b,id,x,y,sz,alpha,lite) end
                     if not lite and not a.settings.still then smoke(a,u,x,y,sz,b,snow) end
-                    if not lite and doors[b.type] and snow and s.warm>.7 then
+                    if not lite and doors[b.type] and snow and s.warm>.7 and (b.residents or b.staff)>0 then
                         u:box("glow",x-17*z,y-8*z,62*z,38*z,"FFB348",.32)
                     end
                     if not street and D.building[b.type].jobs>0 and b.staff==0 and (b.wait=="Paused" or not b.wait or b.wait:find("Needs") or b.wait=="Rock exhausted") then
@@ -352,14 +372,21 @@ local function live(a,s,u,c)
             end
         end
         for _,v in ipairs(rows[i]) do
-            local x,y,id,sz,flip,load=unpack(v,1,6)
-            if v[9] then
-                if not lite then Wildlife.wake(u,x,y,sz,v[8],v[9],v[10]) end
-            elseif not lite then shadow(u,x-1*sz,y,v[8] or 23,sz,.47) end
-            image(u,id,x,y,sz,flip,nil,v[10])
-            if not lite and load and next(load) then u:icon(next(load),x+(flip and 6 or -6)*sz,y-20*sz,14*sz) end
+            if v.post~=nil then
+                Light.post(a,u,image,v[1],v[2],z,v[3],v.post,snow)
+            else
+                local x,y,id,sz,flip,load=unpack(v,1,6)
+                if v[9] then
+                    if not lite then Wildlife.wake(u,x,y,sz,v[8],v[9],v[10]) end
+                elseif not lite then shadow(u,x-1*sz,y,v[8] or 23,sz,.47) end
+                image(u,id,x,y,sz,flip,nil,v[10])
+                if not lite and load and next(load) then u:icon(next(load),x+(flip and 6 or -6)*sz,y-20*sz,14*sz) end
+            end
         end
     end
+    local grade=u.daylight
+    u.daylight=nil
+    Air.front(a,u,grade)
     for _,r in ipairs(hilites) do
         local x,y=r[1],r[2]
         if lite and r[3]==0 then
@@ -408,22 +435,6 @@ function F.draw(a)
         u:box("lozenge",x,y,144*c.z,72*c.z,clr,.41)
         image(u,a.tool,x,y,c.z,false,clr,.82)
         u:box("tileline",x,y,146*c.z,73*c.z,clr,1)
-    end
-    if not a.settings.still then
-        local rain=s.weather==1 or s.weather==7
-        local snow=s.weather==8 or s.weather==9 or s.weather==11
-        if snow or rain then
-            local n=(s.weather==9 and 155 or 74)
-            local t=a.ambient
-            u:rect(u.w/2,u.h/2,u.w,u.h,rain and "183D50" or s.weather==11 and "BB8056" or "BCD9E4",.115)
-            for i=1,n do
-                local x=(i*113.56+t*(rain and -97 or s.weather==9 and 165 or 25)+sin(t+i)*16)%(u.w+80)-40
-                local y=(i*290.89+t*(rain and 734 or (i%11)*5+51))%(u.h+38)-19
-                local r=2+i%5
-                if rain then u:box("beam",x,y,18,3,"DAF2FD",.41,nil,78)
-                else u:box("coinback",x,y,r,r,s.weather==11 and "665144" or "FCFFFA",.45+i%8*.052) end
-            end
-        end
     end
     u:overlay()
     for _,f in ipairs(a.flashes) do

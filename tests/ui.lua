@@ -81,6 +81,17 @@ local function page(id,tab)
     draw()
 end
 draw()
+tap("settings");assert(a.settings.music and a.settings.ambience)
+for _,n in ipairs({3,2,1}) do tap("light:"..n);assert(a.settings.light==n) end
+local first=a.song;tap("another");assert(a.song and a.song~=first)
+for _,id in ipairs({"music","ambience","sounds"}) do
+    tap("toggle:"..id);assert(not a.settings[id])
+    for j=1,5 do
+        tap("listen:"..id..":"..j)
+        assert(a.settings[id] and a.settings[id.."_level"]==j)
+    end
+end
+tap("back")
 tap("guide");tap("topic:2");assert(a.tab==2)
 tap("volume_guide:2");for i=9,16 do tap("topic:"..i) end;tap("volume_guide:3");tap("topic:17");tap("topic:18");tap("topic:19");tap("topic:20");tap("topic:21");tap("back")
 tap("guide");tap("volume_guide:3");for n=22,24 do tap("topic:"..n) end;tap("back")
@@ -418,7 +429,7 @@ s=before;a:start(s,1,nil,20)
 ww,hh=2640,1080
 a:clear()
 a.camera.x=0;a.camera.y=0;a.camera.goal=nil
-s.weather=9;s.snowpack=1
+a.air=nil;s.weather=9;s.snowpack=1
 local buildings={}
 for _,t in ipairs(s.map.tiles) do
     if math.abs(t.x)<=24 and math.abs(t.y)<=24 and not t.wet then
@@ -439,8 +450,11 @@ for _,id in ipairs({"roads","cabin","hunt","site"}) do
     end
     W.index(s)
     a.tool="cabin"
-    for _,scale in ipairs({.56,.64,.72,.81,.95,1.02,1.15,1.25,1.6,2.3}) do
-        a.camera.z=scale;draw()
+    for _,lighting in ipairs({1,3}) do
+        a.settings.light=lighting
+        for _,scale in ipairs({.56,.64,.72,.81,.95,1.02,1.05,1.15,1.25,1.6,2.3}) do
+            a.camera.z=scale;draw();assert(not a.ui.daylight)
+        end
     end
     a:clear()
 end
