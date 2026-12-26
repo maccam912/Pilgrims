@@ -74,7 +74,7 @@ function H.start(s,i)
     local ok,why=H.ready(s,i)
     if not ok then return false,why end
     local t=H.trips[i]
-    C.pay(s,t.cost);s.reassign=true
+    C.pay(s,t.cost,"relay");s.reassign=true
     local origin=s.province
     local n=t.stops
     local run={trip=i,origin=origin,at=origin,route={origin},seen={[origin]=true},legs={},days=0,

@@ -138,8 +138,8 @@ function P.complete(s,stage)
     local t,n=P.chapter(s,stage)
     local ok,why=P.ready(s,n)
     if not ok then return false,why end
-    C.pay(s,t.goods)
-    C.adjust(s,"coin",-P.grants[n]);s.ideas=s.ideas-P.ideas[n]
+    C.pay(s,t.goods,"projects")
+    C.adjust(s,"coin",-P.grants[n],"projects");s.ideas=s.ideas-P.ideas[n]
     s.chapterwork.stage=n;s.chartered=true
     Q.init(s)
     s.chapterwork.dates=s.chapterwork.dates or {}

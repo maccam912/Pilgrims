@@ -21,7 +21,7 @@ local function preserve(s)
     elseif s.province==5 and C.season(s)==2 then rot=rot*2 end
     for _,id in ipairs(D.food) do
         local lost=s.stock[id]*D.item[id].rot*rot
-        C.adjust(s,id,-lost); s.spoiled=s.spoiled+lost
+        C.adjust(s,id,-lost,"spoiled"); s.spoiled=s.spoiled+lost
     end
 end
 local function supply(s)
@@ -31,7 +31,7 @@ local function supply(s)
         if not p.away then
             if p.coat>0 then p.coat=p.coat-1 end
             if p.coat==0 and s.stock.coat>=1 then
-                C.adjust(s,"coat",-1); p.coat=288
+                C.adjust(s,"coat",-1,"clothing"); p.coat=288
             end
             need=need+C.needs(s,p)
             heat=heat+C.heat(s,p)
@@ -39,7 +39,7 @@ local function supply(s)
     end
     local fed=need>0 and min(1,C.eat(s,need)/need) or 1
     local warm=heat>0 and min(1,s.stock.firewood/heat) or 1
-    C.adjust(s,"firewood",-warm*heat)
+    C.adjust(s,"firewood",-warm*heat,"heat")
     s.fed=fed; s.warm=warm; s.variety=variety; s.fuel=heat
     if fed<.99 and (not s.last_famine or s.day-s.last_famine>=6) then
         C.log(s,"The pantry ran short. Fish, hunt or buy food at the pass.","food")
@@ -53,7 +53,7 @@ local function supply(s)
     local before=s.wear
     local life=Outlook.life(s)
     while s.wear>=life and s.stock.tools>=1 do
-        C.adjust(s,"tools",-1)
+        C.adjust(s,"tools",-1,"wear")
         s.wear=s.wear-life
         if s.stock.tools<1 then C.log(s,"The last tool broke. Staff a smithy or buy tools.","tools") end
     end
@@ -72,9 +72,9 @@ local function ailment(s,p)
     if p.sick>0 then
         local treated=p.treated
         if s.stock.tonic>=1 and not p.treated then
-            C.adjust(s,"tonic",-1); p.sick=min(2,p.sick);p.health=min(100,p.health+12);p.treated=true
+            C.adjust(s,"tonic",-1,"treatment"); p.sick=min(2,p.sick);p.health=min(100,p.health+12);p.treated=true
         elseif s.stock.herbs>=1 and not p.treated then
-            C.adjust(s,"herbs",-1)
+            C.adjust(s,"herbs",-1,"treatment")
             p.sick=min(4,p.sick); p.treated=true
         end
         if not treated and p.treated then s.chapterwork.healed=(s.chapterwork.healed or 0)+1 end
@@ -176,10 +176,10 @@ end
 function L.summary(s)
     local f=C.food(s)
     local data={food=f,fuel=s.stock.firewood,people=#s.people,mood=s.mood,day=s.day,
-        made=s.made,used=s.used,spoiled=s.spoiled,health=C.summary(s).hp}
+        made=s.made,used=s.used,entries=s.entries,spoiled=s.spoiled,health=C.summary(s).hp}
     table.insert(s.history,1,data)
     if #s.history>16 then table.remove(s.history) end
-    s.made={}; s.used={}; s.spoiled=0
+    s.made={}; s.used={};s.entries=nil; s.spoiled=0
 end
 function L.advance(s)
     s.day=s.day+1

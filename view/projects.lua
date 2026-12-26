@@ -106,6 +106,31 @@ function M.objective(a)
     local item=a.objective
     local row=P.conditions(s,item.n)[item.i]
     local t=P.chapter(s,item.n)
+    if row.kind=="make" then
+        local x,y,w,h,cx=B.start(a,t.name,909,637,"scroll","CHAPTER "..item.n)
+        u:icon(row.icon,x+133,y+191,135)
+        u:text(row.label,x+238,y+139,34,B.light,"serif","left",w-272)
+        u:text(row.n.." / "..row.need,x+239,y+192,26,row.ok and B.green or B.gold,"bold","left")
+        B.progress(u,x+239+(w-293)*.5,y+237,w-293,17,row.n/row.need,B.green)
+        B.line(u,cx,y+299,w-77)
+        local made,days=G.accounts.pace(s,row.key,math.max(0,row.need-row.n))
+        local note="Record four full seasons to estimate a finish."
+        if row.ok then note="Goal met"
+        elseif made==0 then note="No local deliveries in the last four seasons"
+        elseif days then
+            local duration=days>192 and string.format("%.1f years",days/96) or C.units(days,"day")
+            note=made.." made last year   ·   About "..duration.." at that pace"
+        end
+        u:text(note,cx,y+344,24,row.ok and B.green or B.gold,"bold","center",w-96)
+        u:wrap(row.info,cx,y+407,w-136,22,B.text,"regular","center",4,26)
+        local step=(w-55)/3
+        local by=y+h-62
+        B.button(a,"accounts:"..row.key,cx-step,by,step-9,69,"History","book")
+        B.button(a,"supply:"..row.key,cx,by,step-9,69,"Supply",row.key,"green")
+        B.button(a,"guild:"..row.key,cx+step,by,step-9,69,s.workorder and "Open order" or "Guild order","cart","gold")
+        B.done(a)
+        return
+    end
     local x,y,w,h,cx=B.start(a,t.name,869,573,"scroll","CHAPTER "..item.n)
     u:icon(row.icon,cx,y+168,136)
     u:text(row.label,cx,y+269,34,B.light,"serif","center",w-89)

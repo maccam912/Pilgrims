@@ -3,6 +3,16 @@ local B=require("view.widgets")
 local D,C,E,Q,O=G.data,G.core,G.work,G.supply,G.workorders
 local M={}
 local floor,min,max=math.floor,math.min,math.max
+local function order_status(s,id,p)
+    local text,ok=Q.status(s,id,E)
+    if text=="Stock target met" then
+        if s.limits[id] then return "Manual target met" end
+        if D.item[id].rot and C.food(s)>=C.foodcap(s) then return "Food storage full" end
+        if s.stock[id]+(s.map.cargo[id] or 0)>=C.limit(s,id)-.01 then return "Storage full" end
+        if p.targets[id] and p.targets[id]>C.target(s,id) then return "Order raises the target",true end
+    end
+    return text,ok
+end
 local function adjust(a,x,y,width)
     local u=a.ui
     local step=(width-99)/6
@@ -43,7 +53,7 @@ local function materials(a,p,l,y,w)
         local ready=r.short==0
         local state,ok
         if ready then state=r.cargo>0 and "Including deliveries" or "In store";ok=true
-        else state,ok=Q.status(s,r.id,E) end
+        else state,ok=order_status(s,r.id,p) end
         u:rect(mid,yy,w,73,B.down(a,key) and B.mid or i%2==1 and B.base or B.ink,1,7)
         u:icon(r.id,l+36,yy,51)
         u:text(name,l+71,yy-13,22,B.text,"bold","left",w-307)
@@ -83,7 +93,7 @@ function M.guild(a)
         u:text("Fee    "..O.price(id,n).." silver",l+width-7,y+233,21,B.gold,"bold","right")
         adjust(a,l,y+288,width)
     end
-    local status,ok=Q.status(s,id,E)
+    local status,ok=order_status(s,id,p)
     if row.cargo>=n then status="On the way";ok=true end
     u:text(status,mid,y+361,25,ok and B.green or B.red,"bold",nil,width-25)
     B.line(u,mid,y+395,width)

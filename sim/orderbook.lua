@@ -75,7 +75,7 @@ function O.season(s,S)
     end
     for index,row in ipairs(s.offers) do
         local r=rule(s,row.id)
-        if r and r.requests and not row.done and surplus(s,row.id)>=row.n and S.fulfill(s,index) then
+        if r and r.requests and not row.done and surplus(s,row.id)>=row.n and S.fulfill(s,index,true) then
             record(row.id,-row.n,row.pay,true)
         end
     end
@@ -93,12 +93,12 @@ function O.season(s,S)
                 if qty==0 then qty=1e8 end
                 if pass==1 then
                     local n=min(qty,floor(s.stock[id]-r.line),surplus(s,id),floor(s.purse/sell))
-                    if n>0 and S.trade(s,id,n,false) then record(id,-n,n*sell,false) end
+                    if n>0 and S.trade(s,id,n,false,true) then record(id,-n,n*sell,false) end
                 else
                     local room=C.limit(s,id)-s.stock[id]
                     if D.item[id].rot~=nil then room=C.foodcap(s)-C.food(s) end
                     local n=min(qty,left,floor(r.line-s.stock[id]),floor(C.spare(s,"coin")/price),floor(room))
-                    if n>0 and S.trade(s,id,n,true) then record(id,n,-n*price,false) end
+                    if n>0 and S.trade(s,id,n,true,true) then record(id,n,-n*price,false) end
                 end
             end
         end

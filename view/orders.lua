@@ -30,7 +30,7 @@ function M.instructions(a)
     u:text(stored,l,y+115,22,B.gold,"bold","left",tw*.66)
     B.button(a,"clear_order",x+w-129,y+116,190,54,"Clear all","loop")
     adjust(a,"keep","Reserve",l,y+183,tw,r.keep)
-    local info=coin and "Keep this much silver out of automatic purchases." or "Workshops and traders leave this amount alone. People can still eat, heat homes and use essentials."
+    local info=coin and "Keep this much silver out of automatic purchases and public service budgets." or "Workshops and traders leave this amount alone. People can still eat, heat homes and use essentials."
     u:text(info,l,y+244,20,B.sub,"regular","left",tw)
     B.line(u,cx,y+279,tw)
     if coin then

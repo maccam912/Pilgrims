@@ -141,7 +141,7 @@ function H.status(s,b)
     return "Packing the cart",true
 end
 function H.release(s,b)
-    C.give(s,b.bundles)
+    C.give(s,b.bundles,"refund")
     b.bundles={}
     b.patron=nil
     s.reassign=true
@@ -212,7 +212,7 @@ function H.collect(s,from,load)
     if D.item[id].rot then free=min(free,C.food(s)-H.minimum*C.consumption(s)) end
     local n=floor(min(left,load[id],free))
     if n<=0 then return load end
-    C.adjust(s,id,-n)
+    C.adjust(s,id,-n,"patron")
     b.bundles[id]=(b.bundles[id] or 0)+n
     local rest={}
     for key,amount in pairs(load) do
@@ -235,7 +235,7 @@ function H.day(s)
                     if b.journey>=1-1e-7 then
                         b.sales[b.patron]=H.count(b)+1
                         b.journey=nil;b.bundles={}
-                        C.give(s,q.gift)
+                        C.give(s,q.gift,"patron")
                         C.fx(s,W.center,"cart",1)
                         s.reassign=true
                         local n=H.count(b)

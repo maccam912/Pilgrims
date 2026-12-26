@@ -116,7 +116,19 @@ local topics={
     {"Lessons","gearworks","Trade secrets",{
         "After three loads for one patron, workshops in this valley receive extra goods every fourth batch. Twelve loads improve that to every second batch. See the bonus on the Supply page.",
         "Switching patrons keeps the record of deliveries but only your current patron teaches. Keep the road open and the hamlet settled. If two halls teach the same lesson, only the stronger one applies.",
-        "After three deliveries your loading bay gets a roof. After twelve, look for the bell tower."}}
+        "After three deliveries your loading bay gets a roof. After twelve, look for the bell tower."}},
+    {"Accounts","book","Follow a good",{
+        "Choose a good in Stores and tap History. The bars show the closing stock for up to sixteen seasons. Tap a bar or use the arrows to turn back a season.",
+        "Past year adds up the last four finished seasons. Look for a workshop using scarce fuel or merchants buying the last of your tools. Tap an entry to go there.",
+        "Tap a production goal in Civic chapters to estimate its finish at last year’s pace. Use a guild order to raise automatic targets. Only goods made here count."}},
+    {"Treasury","coin","Follow the silver",{
+        "Tap the silver in the top corner of Stores. Compare bills with receipts. Only the orders you set to run every season and the hamlets count toward the service budget estimate.",
+        "Silver reserves keep money aside for manual purchases and grants. Services are paid from the rest before traders arrive each season.",
+        "Select a service in the book to change its crew. Select an automatic trade to set a new reserve or change the order."}},
+    {"Service year","hall","Choose crews by season",{
+        "In the Commons, open Plan service year. Choose a cell, then choose a local crew, hire a crew or close the office for that season. Set each office separately.",
+        "The figures use current stores, population and building count. Test different plans before saving. Local crews use your materials and spare hands. Hired crews bring their own.",
+        "Changes begin next season. The plan repeats every year. Service benefits arrive one season after the work, so seal roofs in autumn to save fuel in winter."}}
 }
 local pictures={
     {"tool_build","cabin","fish","hunt","cutter","forester"},
@@ -126,7 +138,7 @@ function M.guide(a)
     local u=a.ui
     local x,y,w,h,cx=B.start(a,"Field guide",1090,675,"tool_help")
     local start=math.floor((a.tab-1)/8)*8
-    B.tabs(a,{"Settlers","Towns","People","Hamlets"},"volume_guide",1+start/8,cx+99,y+39,w-426,58)
+    B.tabs(a,{"Settlers","Towns","People","Trade"},"volume_guide",1+start/8,cx+99,y+39,w-426,58)
     for i=start+1,math.min(#topics,start+8) do
         local v=topics[i]
         local yy=y+119+(i-start-1)*71.8

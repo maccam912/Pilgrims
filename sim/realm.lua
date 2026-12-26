@@ -263,8 +263,8 @@ function R.found(s,id,pack)
         camp(nextTown,s)
     end
     local cost,load=R.fare(s,id,pack)
-    assert(C.pay(s,cost))
-    C.give(nextTown,load)
+    assert(C.pay(s,cost,"found"))
+    C.give(nextTown,load,"found")
     settle(s,nextTown,party)
     nextTown.outlook=nil
     G.outlook.init(nextTown)
@@ -314,7 +314,7 @@ end
 function R.send(s,id,key,n)
     local ok,why,fee,days=R.freight(s,id,key,n)
     if not ok then return false,why end
-    C.adjust(s,key,-n);C.adjust(s,"coin",-fee)
+    C.adjust(s,key,-n,"export");C.adjust(s,"coin",-fee,"export")
     local realm=s.realm
     realm.sequence=realm.sequence+1
     local f={serial=realm.sequence,from=s.province,to=id,key=key,n=n,sent=realm.day,due=realm.day+days}

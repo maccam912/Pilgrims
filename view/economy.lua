@@ -21,8 +21,9 @@ local function row(a,key,x,y,w,id,num,caption,emphasis)
 end
 function M.stores(a)
     local s,u=a.s,a.ui
-    local x,y,w,h,cx=B.start(a,"Stores",1138,674,"tool_stores",floor(s.stock.coin).." SILVER")
+    local x,y,w,h,cx=B.start(a,"Stores",1138,674,"tool_stores")
     B.tabs(a,{"Village","Industry"},"tab",a.tab,cx-21,y+39,388,60)
+    B.button(a,"accounts:coin",x+w-206,y+40,227,53,tostring(floor(s.stock.coin)),"coin","gold")
     local step=(w-34)/5
     for i=1,25 do
         local id=D.stock_order[(a.tab-1)*25+i]
@@ -49,7 +50,8 @@ function M.stock(a)
     local s,u=a.s,a.ui
     local id=a.item
     local d=D.item[id]
-    local x,y,w,h,cx=B.start(a,d.name,834,615,id,"STORES")
+    local x,y,w,h,cx=B.start(a,d.name,834,615,id)
+    B.button(a,"accounts:"..id,x+w-200,y+40,211,54,id=="coin" and "Treasury" or "History","book","gold")
     u:icon(id,x+129,y+184,146)
     u:text(amt(s.stock[id]).." in store",x+244,y+123,31,B.light,"serif","left")
     u:wrap(d.desc,x+244,y+173,w-280,22,B.sub,"regular","left",4,26)
@@ -71,7 +73,10 @@ function M.stock(a)
         u:text(C.target(s,id),x+w-296,y+445,28,B.light,"bold")
         B.button(a,"cap:more",x+w-213,y+445,63,63,false,"plus")
         B.button(a,"cap:auto",x+w-106,y+445,115,63,"Auto",nil,not s.limits[id] and "select" or nil)
-    else u:text("Spend silver at the pass. Orders earn knowledge too.",cx,y+447,22,B.sub) end
+    else
+        u:text(floor(C.spare(s,"coin")).." available for standing orders & public services",cx,y+421,22,B.sub,"bold",nil,w-78)
+        u:text(floor(C.reserve(s,"coin")).." silver reserved",cx,y+465,21,B.sub)
+    end
     if id=="coin" then B.button(a,"browse:trade",x+w*.224,y+h-59,w*.38,66,"Trading post","trade","green")
     else B.button(a,"supply:"..id,x+w*.224,y+h-59,w*.38,66,"Supply","cart","green") end
     B.button(a,"instructions:"..id,x+w*.562,y+h-59,w*.266,66,"Orders","scroll",s.rules and s.rules[id] and "select" or nil)
@@ -196,20 +201,21 @@ function M.ledger(a)
     local high=max(1,now[stat])
     for i=1,min(11,#s.history) do history[i+1]=s.history[i];high=max(high,history[i+1][stat]) end
     u:rect(cx,y+327,w-52,300,B.ink,1,13)
-    for j=1,3 do B.line(u,cx,y+407-j*60,w-85,"2F4747") end
+    for j=1,3 do B.line(u,cx,y+407-j*60,w-85,B.brass) end
     local slot=(w-90)/12
     for j,v in ipairs(history) do
         local xx=x+w-45-slot*(j-.5)
         local tall=max(3,v[stat]/high*204)
-        u:rect(xx,y+412-tall*.5,slot*.66,tall,j==1 and B.gold or "609D91",1,4)
+        u:rect(xx,y+412-tall*.5,slot*.66,tall,j==1 and B.rust or "687749",1,4)
         u:text(amt(v[stat]),xx,y+394-tall,18,B.text,"bold",nil,slot-6)
         local d=(v.day or s.day)-1
         u:text(j==1 and "Now" or D.seasons[floor(d/24)%4+1]:sub(1,3).." "..(floor(d/96)+1),xx,y+445,16,B.sub,"regular",nil,slot-4)
     end
     if #history==1 then u:wrap("A new entry is recorded at the close of every season.",cx-45,y+306,w*.56,23,B.sub,"regular","center",2) end
     u:text("Born here  "..s.births.."       Lost  "..s.deaths.."       Peak  "..s.high.."       Winters  "..s.winters,cx,y+527,23,B.text,"bold")
-    B.button(a,"stores",cx-166,y+h-58,300,63,"Stores","stores")
-    B.button(a,"journal",cx+166,y+h-58,300,63,"Journal","scroll")
+    B.button(a,"stores",cx-w*.308,y+h-58,w*.286,63,"Stores","tool_stores")
+    B.button(a,"accounts:coin",cx,y+h-58,w*.286,63,"Treasury","coin","green")
+    B.button(a,"journal",cx+w*.308,y+h-58,w*.286,63,"Journal","scroll")
     B.done(a)
 end
 return M

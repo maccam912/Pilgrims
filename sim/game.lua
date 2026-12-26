@@ -20,6 +20,7 @@ G.workorders=require("sim.workorders")
 G.crops=require("sim.crops")
 G.outlook=require("sim.outlook")
 G.commons=require("sim.commons")
+G.accounts=require("sim.accounts")
 G.hamlets=require("sim.hamlets")
 G.crossing=require("sim.crossing")
 local names={"Alderwick","Kestrel Ford","Briarhill","Greenweir","Loam","Westmere","Alder Falls","Kingswood","Mistwood",
@@ -118,10 +119,11 @@ function G.warnings(s)
     if s.mood<35 then add("heart","Morale is low","mood") end
     if s.commons then
         for i=1,#G.commons.offices do
-            if s.commons[i].reason and s.commons[i].mode~=1 then
-                add("coin","Unfunded service","commons");break
+            if s.commons[i].reason and G.commons.mode(s,i)~=1 then
+                add("coin","Unfunded service","office:"..i);break
             end
         end
+        if G.commons.shortfall(s)>0 then add("coin","Short on silver","service_year") end
     end
     return a
 end

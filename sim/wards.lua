@@ -146,7 +146,7 @@ function V.upgrade(s,b,C,W,apply)
     local ok,key,count=C.can(s,cost)
     if not ok then return false,"Need "..count.." "..D.item[key].name:lower(),cost,n end
     if apply then
-        C.pay(s,cost)
+        C.pay(s,cost,"districts")
         b.level=level+1
         W.index(s);s.reassign=true
         C.log(s,D.building[b.type].name.." now serves a radius of "..V.radius(b).." tiles.","build",b.k)

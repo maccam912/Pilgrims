@@ -96,7 +96,7 @@ end
 function T.enrol(s,p,skill)
     local ok,why=T.ready(s,p,skill)
     if not ok then return false,why end
-    C.pay(s,T.trades[skill].cost);s.ideas=s.ideas-2
+    C.pay(s,T.trades[skill].cost,"training");s.ideas=s.ideas-2
     p.course={skill=skill,lessons=0,prior=p.calling}
     p.calling=skill
     s.reassign=true

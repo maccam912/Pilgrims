@@ -84,7 +84,7 @@ draw()
 tap("guide");tap("topic:2");assert(a.tab==2)
 tap("volume_guide:2");for i=9,16 do tap("topic:"..i) end;tap("volume_guide:3");tap("topic:17");tap("topic:18");tap("topic:19");tap("topic:20");tap("topic:21");tap("back")
 tap("guide");tap("volume_guide:3");for n=22,24 do tap("topic:"..n) end;tap("back")
-tap("guide");tap("volume_guide:4");for n=25,29 do tap("topic:"..n) end;tap("back")
+tap("guide");tap("volume_guide:4");for n=25,32 do tap("topic:"..n) end;tap("back")
 tap("new");tap("climate:3");tap("difficulty:2");tap("found")
 assert(a.s.region==3)
 tap("pause")
@@ -172,6 +172,10 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     for _,id in ipairs({"guide","menu","settings","credits","charter","policy","work","stores","map","calendar","mood","food","warnings","journal","trails","trade","ledger","council","slots"}) do
         page(id)
     end
+    page("ledger");tap("accounts:coin");tap("period:2");tap("point");tap("period:1")
+    assert(a.focus==0)
+    tap("budget");tap("office:2");assert(a.tab==2 and a.page=="commons")
+    tap("back");tap("accounts:coin");assert(a.page=="accounts");tap("back")
     page("work");tap("tab:5");tap("specialty:Food")
     tap("class:2");tap("class:3");tap("class:1")
     local pupil=G.training.roster(s,"Food",1)[1].p
@@ -196,6 +200,11 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     assert(not s.rules)
     page("council");tap("commons");tap("funding:2");tap("service:2");tap("save_budget")
     assert(s.commons[1].plan==2 and s.commons[1].mode==2)
+    tap("service_year");tap("cell:4");tap("crew:3");tap("annual");tap("back")
+    assert(G.commons.mode(s,1,4)==2 and a.funding==2)
+    tap("budget");tap("service_year");tap("cell:4");tap("crew:3");tap("adopt")
+    assert(G.commons.mode(s,1,4)==3 and G.commons.mode(s,1,1)==2)
+    tap("back")
     tap("budget");tap("instructions:coin");tap("back");tap("back");tap("office:3")
     tap("funding:3");tap("projects");tap("back")
     s.commons=nil
@@ -213,7 +222,9 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
             a:pick_plan(id);page("build")
         end
     end
-    for _,id in ipairs(D.stock_order) do a.item=id;page("stock") end
+    for _,id in ipairs(D.stock_order) do
+        a.item=id;page("stock");tap("accounts:"..id);tap("back");assert(a.item==id)
+    end
     for id in pairs(D.tech) do a.focus=id;page("discovery") end
     for i,kind in ipairs(W.land.types) do
         a.siteType=i;page("map",2)

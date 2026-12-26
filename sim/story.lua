@@ -37,7 +37,7 @@ function S.advance(s)
     local c=S.chapter(s)
     while c and c.pass(s) do
         C.log(s,c.name.." complete. +"..c.ideas.." knowledge, +"..c.silver.." silver.","book")
-        C.knowledge(s,c.ideas); C.adjust(s,"coin",c.silver)
+        C.knowledge(s,c.ideas); C.adjust(s,"coin",c.silver,"charter")
         s.chapter=s.chapter+1
         s.map.milestone=c.name
         c=S.chapter(s)
@@ -75,21 +75,22 @@ function S.market(s,id)
     local amount=max(3,floor((post and 122 or 58)/D.item[id].price))
     return price,sell,max(0,amount-(s.bought[id] or 0))
 end
-function S.trade(s,id,n,buy)
+function S.trade(s,id,n,buy,automatic)
     if type(n)~="number" or n<=0 or n~=floor(n) then return false,"Choose a quantity" end
     local allowed=false
     for _,k in ipairs(S.wares(s)) do if k==id then allowed=true; break end end
     if not allowed then return false,"Build a trading post" end
+    local reason=(automatic and "auto:" or "market:")..id
     local price,sell,left=S.market(s,id)
     if buy then
         if left<n then return false,"Caravan has "..left.." left" end
         if s.stock.coin<price*n then return false,"Need "..price*n.." silver" end
-        C.adjust(s,"coin",-price*n); C.adjust(s,id,n)
+        C.adjust(s,"coin",-price*n,reason); C.adjust(s,id,n,reason)
         s.bought[id]=(s.bought[id] or 0)+n
     else
         if s.stock[id]<n then return false,"Not enough "..D.item[id].name:lower() end
         if sell*n>s.purse then return false,"Caravan is short on silver" end
-        C.adjust(s,id,-n); C.adjust(s,"coin",sell*n); s.purse=s.purse-sell*n
+        C.adjust(s,id,-n,reason); C.adjust(s,"coin",sell*n,reason); s.purse=s.purse-sell*n
     end
     s.reassign=true
     return true,(buy and "Bought " or "Sold ")..n.." "..D.item[id].name:lower()
@@ -109,11 +110,12 @@ function S.offers(s)
         s.offers[i]={id=id,n=amount,pay=ceil(amount*D.item[id].price*1.32*(1+.24*(s.benefits and s.benefits.credit or 0))),ideas=i>2 and 2 or 1}
     end
 end
-function S.fulfill(s,index)
+function S.fulfill(s,index,automatic)
     local r=s.offers[index]
     if not r or r.done then return false,"Already delivered" end
     if s.stock[r.id]<r.n then return false,"Need "..r.n.." "..D.item[r.id].name:lower() end
-    C.adjust(s,r.id,-r.n); C.adjust(s,"coin",r.pay); C.knowledge(s,r.ideas)
+    local reason=(automatic and "standing:" or "request:")..r.id
+    C.adjust(s,r.id,-r.n,reason); C.adjust(s,"coin",r.pay,reason); C.knowledge(s,r.ideas)
     r.done=true; s.requests=s.requests+1
     C.log(s,"Supplied "..r.n.." "..D.item[r.id].name:lower().." to the pass. +"..r.pay.." silver.","coin")
     return true,"Earned "..r.pay.." silver and "..r.ideas.." knowledge"
@@ -147,7 +149,7 @@ function S.travel(s,i)
         if not a.job~=not b.job then return not a.job end
         return a.id>b.id
     end)
-    C.pay(s,r.need)
+    C.pay(s,r.need,"trails")
     for j=1,2 do
         local p=team[j]; p.away=true; p.job=nil; p.progress=0
     end
@@ -164,7 +166,7 @@ function S.home(s)
     end
     local first=not s.boons[r.boon]
     if first then s.relics=s.relics+1 end
-    C.give(s,r.gift); C.knowledge(s,first and 5 or 2)
+    C.give(s,r.gift,"trails"); C.knowledge(s,first and 5 or 2)
     s.boons[r.boon]=true; s.trip=nil; s.cheer=min(22,s.cheer+7)
     local text=r.name.." party returned. "..(first and r.relic.." recovered. " or "")..C.items(r.gift).."."
     C.log(s,text,"compass"); s.map.milestone=first and r.relic or "Scouts returned"
@@ -248,7 +250,7 @@ function S.choose(s,i)
     if not r then return false end
     local ok,msg=S.permitted(s,r)
     if not ok then return false,msg end
-    C.pay(s,r.cost); C.give(s,r.reward); C.knowledge(s,r.ideas)
+    C.pay(s,r.cost,"visitors"); C.give(s,r.reward,"visitors"); C.knowledge(s,r.ideas)
     s.cheer=C.clamp(s.cheer+r.cheer,-26,26)
     for _=1,r.guests or 0 do
         local p=C.add_person(s,17+W.rand(s,18))
@@ -269,8 +271,8 @@ local function threat(s)
     if #risk>0 and W.rand(s)<.52 then
         local b=risk[W.rand(s,#risk)]
         C.log(s,"A shed fire near the "..D.building[b.type].name:lower().." cost logs and food. Extend well or watch coverage.","cold",b.k)
-        C.adjust(s,"log",-min(12,s.stock.log*.165))
-        C.eat(s,min(24,C.food(s)*.091)); s.cheer=s.cheer-5
+        C.adjust(s,"log",-min(12,s.stock.log*.165),"fire")
+        C.eat(s,min(24,C.food(s)*.091),"fire"); s.cheer=s.cheer-5
     end
 end
 function S.day(s)

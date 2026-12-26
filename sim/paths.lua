@@ -101,7 +101,7 @@ function P.lay(s,a)
         end
     end
     local last={}
-    if a.stairs>0 then C.adjust(s,"tools",-a.stairs) end
+    if a.stairs>0 then C.adjust(s,"tools",-a.stairs,"paths") end
     for _,k in ipairs(a.steps) do
         local id=a.marks[k]
         if id=="new" then

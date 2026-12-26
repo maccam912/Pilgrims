@@ -6,6 +6,7 @@ local Routes=require("main.routes")
 local Guild=require("main.workorders")
 local Farms=require("main.farms")
 local Hamlet=require("main.hamlets")
+local Books=require("main.accounts")
 local V=require("sim.wards")
 local M={}
 local function trade(a,name)
@@ -36,16 +37,17 @@ function M.act(a,key,arg,x,y)
         if key=="knowledge" then a.focus=nil end
         if key=="journal" then a.lastnotice=s.notice end
         if a.stack[#a.stack] and a.stack[#a.stack].page==key then a:back() else a:open(key) end
+    elseif Books.commands[action] then Books.act(a,action,n,x,val)
     elseif key=="commons" or action=="office" then
-        if key=="commons" then a:open("commons") end
+        if a.page~="commons" then a:open("commons") end
         a.tab=n or 1
-        local r=G.commons.read(s,a.tab)
-        a.funding=r.mode;a.service=r.plan
+        Books.sync(a)
     elseif key=="budget" then a:open("budget")
     elseif action=="service" then a.service=n
     elseif action=="funding" then a.funding=n
     elseif key=="save_budget" then
-        if a:result(G.commons.set(s,a.tab,a.funding,a.service)) then a:changed() end
+        local season=G.commons.read(s,a.tab).pattern and C.season(s)%4+1 or nil
+        if a:result(G.commons.set(s,a.tab,a.funding,a.service,season)) then a:changed() end
     elseif key=="jump" then Map.jump(a,x,y)
     elseif Hamlet.commands[action] then Hamlet.act(a,action,n)
     elseif key=="districts" then a:open("map");a.tab=3

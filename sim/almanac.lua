@@ -160,7 +160,7 @@ function A.choose(s,plan)
     if not ok then return false,why end
     local q=s.almanac.front
     local v=Y.byid[q.id]
-    if plan==1 then C.pay(s,q.guard) end
+    if plan==1 then C.pay(s,q.guard,"guard") end
     q.plan=plan
     if event then s.event=nil end
     A.refresh(s)
@@ -181,7 +181,7 @@ function A.collect(s,load)
     if D.item[id].rot then stock=min(stock,C.food(s)-18*C.consumption(s)) end
     local take=floor(min(q.amount-q.packed,made,stock))
     if take<1 then return end
-    C.adjust(s,id,-take)
+    C.adjust(s,id,-take,"commission")
     q.packed=q.packed+take
     if q.packed>=q.amount then C.log(s,"All goods ready for "..Y.byid[q.id].work:lower()..".","cart") end
 end
@@ -192,8 +192,8 @@ local function finish(s,q)
     local paid=q.plan==2 and q.packed>=q.amount
     local win=q.steady>=A.need(v) and (paid or q.plan==1)
     local item={id=q.id,plan=q.plan,paid=paid,win=win,steady=q.steady,day=s.day,packed=q.packed,amount=q.amount,pay=q.pay}
-    if paid then C.adjust(s,"coin",q.pay)
-    elseif q.packed>0 then C.adjust(s,v.good,q.packed) end
+    if paid then C.adjust(s,"coin",q.pay,"commission")
+    elseif q.packed>0 then C.adjust(s,v.good,q.packed,"commission") end
     if win then
         m.won=m.won+1
         m.known[v.custom]=true

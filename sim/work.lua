@@ -38,7 +38,7 @@ function E.place(s,id,k,starter)
         if not ok then return false,note end
         ok,note=W.allowed(s,id,k)
         if not ok then return false,note end
-        C.pay(s,d.cost)
+        C.pay(s,d.cost,"build")
     end
     local t=s.map.tiles[k]
     if id=="bridge" then k=W.key(floor(W.river(s,t.y)+.5),t.y); t=s.map.tiles[k] end
@@ -75,7 +75,7 @@ function E.remove(s,k)
     end
     local d=D.building[b.type]
     for i,v in ipairs(s.buildings) do if v==b then table.remove(s.buildings,i); break end end
-    for id,n in pairs(d.cost) do C.adjust(s,id,b.done and floor(n*.5) or n) end
+    for id,n in pairs(d.cost) do C.adjust(s,id,b.done and floor(n*.5) or n,"salvage") end
     if not b.done and b.clearing then W.change(s,k,b.growth_before or -1) end
     if b.had_road then s.roads[k]=true end
     for _,p in ipairs(s.people) do
@@ -108,7 +108,7 @@ function E.mark(s,k,on)
     if s.map.queue[k] then
         if on then return false,"Already marked" end
         if s.lastPath then s.lastPath[k]=nil end
-        if t.kind=="ridge" then C.adjust(s,"tools",1) end
+        if t.kind=="ridge" then C.adjust(s,"tools",1,"paths") end
         unmark(s,k); return true,"Order cancelled"
     elseif on==false then return false,"No order" end
     local dependent=W.protected(s,k)
@@ -451,14 +451,14 @@ local function process(s,p,b)
     local load={}
     if d.ward then
         local plan=V.program(b,true)
-        C.pay(s,plan.cost)
+        C.pay(s,plan.cost,"works:"..b.type)
         b.active_program=b.recipe
         b.until_day=s.day+24
         if b.type=="lyceum" and b.recipe==1 then C.knowledge(s,2*V.level(b)) end
         s.reassign=true
         C.fx(s,b.k,"ready",1)
     elseif r then
-        C.pay(s,r.need)
+        C.pay(s,r.need,"works:"..b.type)
         if b.type=="forester" then load=cut(s,b)
         else
             for id,n in pairs(r.out) do
@@ -469,11 +469,11 @@ local function process(s,p,b)
         end
     elseif E.services[b.type] then
         local f=E.services[b.type]
-        C.adjust(s,f.good,-1)
+        C.adjust(s,f.good,-1,"works:"..b.type)
         b.until_day=s.day+f.days;s.reassign=true
         C.fx(s,b.k,f.good,1)
     elseif d.service=="teach" then
-        C.adjust(s,"folio",-1);b.until_day=s.day+6;s.reassign=true
+        C.adjust(s,"folio",-1,"works:"..b.type);b.until_day=s.day+6;s.reassign=true
         C.knowledge(s,1.65);C.fx(s,b.k,"book",1)
         for _,q in ipairs(s.people) do
             if C.adult(s,q) then q.practice=min(100,q.practice+1.1)
@@ -488,13 +488,13 @@ local function process(s,p,b)
         end
         T.teach(s,b,p)
     elseif d.service=="ale" then
-        C.adjust(s,"ale",-2); s.buff.tavern=s.buff.tavern+6
+        C.adjust(s,"ale",-2,"works:tavern"); s.buff.tavern=s.buff.tavern+6
         C.fx(s,b.k,"heart",1)
     elseif d.service=="bath" then
-        C.adjust(s,"firewood",-2); s.buff.bath=s.buff.bath+6
+        C.adjust(s,"firewood",-2,"works:bath"); s.buff.bath=s.buff.bath+6
         C.fx(s,b.k,"heart",1)
     elseif d.service=="heal" then
-        C.adjust(s,"herbs",-1); s.buff.clinic=s.buff.clinic+6
+        C.adjust(s,"herbs",-1,"works:clinic"); s.buff.clinic=s.buff.clinic+6
         for _,q in ipairs(s.people) do if q.sick>0 then q.sick=max(0,q.sick-3);q.health=min(100,q.health+8);if q.sick==0 then q.treated=nil end end end
         C.fx(s,b.k,"heart",1)
     end

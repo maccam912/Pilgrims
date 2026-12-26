@@ -38,6 +38,19 @@ end
 function Q.read(s,i)
     return s.commons and s.commons[i] or entry()
 end
+function Q.mode(s,i,at)
+    local r=Q.read(s,i)
+    return r.pattern and r.pattern[at or C.season(s)] or r.mode
+end
+function Q.schedule(s)
+    local result={}
+    for i=1,#Q.offices do
+        local row={}
+        for j=1,4 do row[j]=Q.mode(s,i,j) end
+        result[i]=row
+    end
+    return result
+end
 function Q.pct(s,i)
     local shift=Q.read(s,i).running
     if not shift then return 0 end
@@ -81,13 +94,84 @@ function Q.check(s,i,mode,at)
     end
     return true
 end
-function Q.set(s,i,mode,plan)
+local function store(r,row)
+    r.mode=row[1]
+    r.pattern=nil
+    for j=2,4 do
+        if row[j]~=r.mode then
+            r.pattern={unpack(row,1,4)}
+            break
+        end
+    end
+end
+-- The entire draft is validated before changing any existing funding. The
+-- active shift and the benefits earned last season are independent of it.
+function Q.adopt(s,draft)
+    if not Q.available(s,1) then return false,"Complete civic chapter one" end
+    for i=1,#Q.offices do
+        for j=1,4 do
+            local n=draft and draft[i] and draft[i][j]
+            if not Q.modes[n] then return false,"Choose a crew for every season" end
+            if n>1 and not Q.available(s,i) then return false,"Office locked" end
+        end
+    end
+    Q.init(s)
+    for i=1,#Q.offices do store(s.commons[i],draft[i]) end
+    return true,"Service year saved. Changes begin next season."
+end
+function Q.set(s,i,mode,plan,at)
     if not Q.offices[i] or not Q.available(s,i) then return false,"Office locked" end
     if not Q.modes[mode] or not Q.offices[i].choices[plan] then return false,"Choose a service" end
     Q.init(s)
     local r=s.commons[i]
-    r.mode=mode;r.plan=plan
+    if at then
+        if not D.seasons[at] then return false,"Choose a season" end
+        local row=Q.schedule(s)[i]
+        row[at]=mode
+        store(r,row)
+        r.plan=plan
+        return true,D.seasons[at].." budget saved"
+    end
+    r.mode=mode;r.plan=plan;r.pattern=nil
     return true,mode==1 and "Funding ends next season" or "Budget saved for next season"
+end
+
+-- Quote a year at today's population and prices. Within each season, check
+-- services in payment order against a fresh copy of today's stores. Do not
+-- pretend to know next year's production, births or trades.
+function Q.estimate(s,draft)
+    local t={annual=0,totals={},rows={},next=C.season(s)%4+1}
+    draft=draft or Q.schedule(s)
+    for j=1,4 do
+        local temp=setmetatable({stock={}}, {__index=s})
+        for id,n in pairs(s.stock) do temp.stock[id]=n end
+        local sum=0
+        for i=1,#Q.offices do
+            if not t.rows[i] then t.rows[i]={} end
+            local mode=draft[i][j]
+            local cost,crew=Q.quote(s,i,mode,j)
+            local price=cost.coin or 0
+            local ok,why=Q.check(temp,i,mode,j)
+            if ok then
+                for id,n in pairs(cost) do temp.stock[id]=temp.stock[id]-n end
+            end
+            t.rows[i][j]={mode=mode,cost=cost,price=price,workers=mode==2 and crew or 0,ok=ok,why=why}
+            sum=sum+price
+        end
+        t.annual=t.annual+sum
+        t.totals[j]=sum
+    end
+    return t
+end
+function Q.shortfall(s)
+    if not s.commons then return 0 end
+    local nextseason=C.season(s)%4+1
+    local silver=0
+    for i=1,#Q.offices do
+        local mode=Q.mode(s,i,nextseason)
+        if mode>1 and Q.available(s,i) then silver=silver+Q.quote(s,i,mode,nextseason).coin end
+    end
+    return max(0,silver-C.spare(s,"coin"))
 end
 -- Benefits begin after service. The prior season stays in effect for one full
 -- season, including after a switch of policy or a visit to another valley.
@@ -112,15 +196,16 @@ function Q.season(s)
                 if r.credit>=.999 then r.served=r.served+1 end
             end
             r.running=nil;r.reason=nil
-            if r.mode>1 then
-                local ok,why=Q.check(s,i,r.mode)
+            local mode=Q.mode(s,i)
+            if mode>1 then
+                local ok,why=Q.check(s,i,mode)
                 if ok then
-                    local cost,crew=Q.quote(s,i,r.mode)
-                    assert(C.pay(s,cost))
+                    local cost,crew=Q.quote(s,i,mode)
+                    assert(C.pay(s,cost,"office:"..i))
                     value=value+cost.coin
                     local goal=crew*D.ticks*14
-                    r.running={mode=r.mode,plan=r.plan,cost=cost,crew=r.mode==2 and crew or 0,
-                        done=r.mode==3 and goal or 0,goal=goal,staff=0}
+                    r.running={mode=mode,plan=r.plan,cost=cost,crew=mode==2 and crew or 0,
+                        done=mode==3 and goal or 0,goal=goal,staff=0}
                 else
                     r.reason=why
                     misses[#misses+1]=office.name

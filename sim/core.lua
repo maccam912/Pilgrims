@@ -3,6 +3,7 @@ local W=require("sim.world")
 local Regions=require("sim.regions")
 local V=require("sim.wards")
 local C={}
+local Accounts=require("sim.accounts")
 local Homes=require("sim.households")
 local min,max,floor=math.min,math.max,math.floor
 function C.clamp(n,a,b) return min(b,max(a,n)) end
@@ -69,6 +70,7 @@ function C.adjust(s,id,n,flow)
     s.stock[id]=max(0,old+n)
     local inc=s.stock[id]-old
     if inc~=0 then
+        Accounts.post(s,id,inc,flow)
         local book=inc>0 and s.made or s.used
         book[id]=(book[id] or 0)+math.abs(inc)
         if flow=="production" and inc>0 then s.totals[id]=(s.totals[id] or 0)+inc end
@@ -100,9 +102,9 @@ function C.can(s,cost,respect)
     end
     return true
 end
-function C.pay(s,cost)
+function C.pay(s,cost,flow)
     if not C.can(s,cost) then return false end
-    for id,n in pairs(cost) do C.adjust(s,id,-n) end
+    for id,n in pairs(cost) do C.adjust(s,id,-n,flow) end
     return true
 end
 function C.items(items,separator)
@@ -112,14 +114,14 @@ function C.items(items,separator)
     end
     return table.concat(a,separator or ", ")
 end
-function C.eat(s,need)
+function C.eat(s,need,flow)
     -- Use perishables first. Empty reserved supplies before anyone goes hungry.
     local fed=0
     for pass=1,s.rules and 2 or 1 do
         for _,id in ipairs(D.food) do
             local amount=pass==1 and s.rules and C.spare(s,id) or s.stock[id]
             local amt=min(amount,need-fed)
-            if amt>0 then C.adjust(s,id,-amt); fed=fed+amt end
+            if amt>0 then C.adjust(s,id,-amt,flow or "meals"); fed=fed+amt end
             if fed>=need-.00001 then return fed end
         end
     end
@@ -305,7 +307,7 @@ function C.learn(s,id)
     local ok,why=C.study(s,id)
     if not ok then return false,why end
     local t=D.tech[id]
-    if t.grant then C.adjust(s,"coin",-t.grant) end
+    if t.grant then C.adjust(s,"coin",-t.grant,"research") end
     s.tech[id]=true; s.ideas=s.ideas-t.cost
     if id=="roads" then W.index(s) end
     C.log(s,"Learned "..t.name..". "..t.desc,"book")

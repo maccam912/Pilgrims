@@ -2,7 +2,7 @@
 
 A single-player settlement game for Android built with Defold. Twelve people have come to a mountain valley. Four of them have nowhere to sleep. Before the river freezes, you need a reliable source of food, warm homes and someone left to chop wood.
 
-[Android APK, version 1.7.0](dist/Pilgrims-1.7.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
+[Android APK, version 1.8.0](dist/Pilgrims-1.8.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
 
 ![Alder Falls in its thirteenth summer on Android](docs/alder-town.png)
 
@@ -28,6 +28,14 @@ The [farm book](docs/farm-book.png) is under Food & heat and on individual plots
 Open Stores, select a good, then choose [Supply](docs/supply.png). Each material shows what is free and what a batch needs. Follow the links to an ingredient or to a workshop that uses it. Compare production methods with the arrows, then switch a workshop to that method. See what happened when the [ink house was missing honey](docs/ink.png) and the surveyors [finished their charts](docs/soundings.png).
 
 After learning Trade guilds, issue a [guild order](docs/guild-order.png) to prioritise a chain for up to one year. Pay once, and keep the goods. Each town can have one active order. Only locally delivered goods count. The guild helps fill posts after starred jobs and reserved builders. Unstarred competitors leave one batch of materials for each link. A guild cannot change your recipes, use your protected stock or bypass manual production limits. Check the crate in Stores while work is underway.
+
+Tap History in any good’s record. See up to four years of seasonal stocks, then tap a bar to find out who used the goods. The Past year view adds up the last four complete seasons. A [production goal](docs/bakery-pace.png) in Civic chapters uses recent local deliveries to estimate a finish. The guild starts with a suggested quantity based on what you still need in the current chapter.
+
+## Balance the town’s books
+
+Tap the silver in Stores or open Ledger → [Treasury](docs/treasury.png). Tap a recurring payment to review a service or a sale to adjust the order. Open Services → [Service year](docs/service-year.png) to compare annual bills with the last four seasons of automatic trade. The next payment comes before the next caravan.
+
+Pick a season and crew. Hire uses silver alone. Local draws on your own materials and spare workers, and pays a lower wage. Use this crew all year copies that choice across a row. Save the plan to start next season. Benefits start one season after the work, so schedule roof repairs in autumn for warmer homes in winter.
 
 ## The people in the valley
 
@@ -73,6 +81,7 @@ luajit tests/outlook.lua 128
 luajit tests/wildlife.lua 26
 luajit tests/hamlets.lua
 luajit tests/hamlet_sites.lua 130
+luajit tests/accounts.lua
 ```
 
 The signed APK and checksum go to `dist/`. The debug package uses a separate app ID and saves. Verification uses the Android SDK at `$ANDROID_HOME` or `~/Library/Android/sdk`, with build tools 36.0.0 by default. The local signing key and password file in `~/.android/pilgrims/` must be backed up together to sign future upgrades. A new machine creates a different identity unless the files are restored or the three signing variables used by `tools/build.sh` are set. Keep the key and password outside Git.

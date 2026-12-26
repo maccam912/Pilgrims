@@ -55,6 +55,7 @@ function App:back()
         if old then
             self.tab=old.tab;self.index=old.index;self.group=old.group;self.plan=old.plan
             self.item=old.item;self.person=old.person;self.topic=old.topic;self.focus=old.focus
+            if old.page=="commons" then require("main.accounts").sync(self) end
         end
         self.maxpage=1
         return
@@ -116,6 +117,7 @@ function App:pick_plan(id)
 end
 function App:changed()
     self.provisions=nil
+    self.book=nil;self.yearQuote=nil
     local s=self.s
     if s.reassign then E.assign(s) end
     self.warnings=G.warnings(s)

@@ -34,8 +34,8 @@ function M.act(a,action,value)
         local ok,why=O.valid(s,id,n)
         if not ok then return a:toast(why,true) end
         local fee=O.price(id,n)
-        a:ask("Issue a guild order?", "Pay "..fee.." silver to give priority to "..n.." "..D.item[id].name:lower()..
-            " and their materials. The fee is paid now and the order lasts up to a year.", "Pay "..fee.." silver","coin",function()
+        a:ask("Issue a guild order?", D.item[id].name.."  ×  "..n..
+            ". Prioritise this supply chain for up to a year. The guild raises automatic targets. Leave room in storage for each batch.", "Pay "..fee.." silver","coin",function()
             a:back()
             if a:result(O.start(s,id,n)) then a:changed();a.index=1 end
         end)
