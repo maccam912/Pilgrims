@@ -7,6 +7,7 @@ local C=require("sim.core")
 local E=require("sim.work")
 local L=require("sim.life")
 local S=require("sim.story")
+local V=require("sim.wards")
 local floor,ceil,min,max,sqrt=math.floor,math.ceil,math.min,math.max,math.sqrt
 local R={lands=Regions.lands,links=Regions.links,party_size=10}
 local G
@@ -287,6 +288,7 @@ function R.freight(s,id,key,n)
     local rate=1
     if W.active(s,nil,"port") then rate=rate*.79 end
     if W.active(s,nil,"station") then rate=rate*.8 end
+    rate=rate*(1-V.power(s,nil,"quay",2))
     days=max(2,ceil(days*rate))
     local fee=ceil((5+days*1.85+n*.091)*rate)
     local cap=100

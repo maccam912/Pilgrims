@@ -3,6 +3,7 @@ local C,D,W,E,S=G.core,G.data,G.world,G.work,G.story
 local F=require("view.valley")
 local Map=require("view.map")
 local Routes=require("main.routes")
+local V=require("sim.wards")
 local M={}
 local screens={work=true,policy=true,stores=true,calendar=true,food=true,council=true,
     knowledge=true,mood=true,charter=true,ledger=true,map=true,journal=true,trade=true,warnings=true,trails=true}
@@ -27,6 +28,17 @@ function M.act(a,key,arg,x,y)
         if key=="journal" then a.lastnotice=s.notice end
         if a.stack[#a.stack] and a.stack[#a.stack].page==key then a:back() else a:open(key) end
     elseif key=="jump" then Map.jump(a,x,y)
+    elseif key=="districts" then a:open("map");a.tab=3
+    elseif action=="ward" then a.wardId=n;a:open("ward")
+    elseif action=="program" then
+        local b=s.map.build[a.wardId]
+        if b.recipe~=n then a:result(E.cycle(s,b));a:changed() end
+    elseif key=="improve" then
+        local b=s.map.build[a.wardId]
+        local ok,why=V.upgrade(s,b,C,W,true)
+        if ok then
+            a.radius=V.radius(b);a:changed();a:toast("District enlarged")
+        else a:toast(why,true) end
     elseif action=="site" then a.siteType=n
     elseif key=="next_site" then
         local site=D.building[a.tool].site

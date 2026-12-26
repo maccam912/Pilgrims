@@ -48,7 +48,7 @@ function M.build(a)
     local yy=y+h-84
     B.line(u,cx,yy-76,w-46)
     u:text(d.name,x+31,yy-43,28,B.gold,"serif","left",310)
-    local meta=d.labor.." worker-days"..(d.jobs>0 and "   ·   Up to "..d.jobs.." workers" or "")
+    local meta=C.units(d.labor,"worker-day")..(d.jobs==1 and "   ·   1 worker" or d.jobs>1 and "   ·   Up to "..d.jobs.." workers" or "")
     u:text(meta,x+w-303,yy-39,19,B.dull,"bold","right",w-610)
     u:wrap(d.desc,x+31,yy-4,w-337,22,B.sub,"regular","left",3,25)
     B.button(a,lock and "study_plan" or "prepare",x+w-149,yy-3,235,69,lock and "Research" or "Choose site",lock and "book" or "next",lock and "green" or ok and "gold" or "muted")

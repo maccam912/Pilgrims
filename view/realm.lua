@@ -70,9 +70,9 @@ local function town_card(a,x,y,w,h)
             u:text((days and days.." travel days" or "Pass closed").."   ·   Calendar paused",x,y+365,21,B.aqua,"bold","left",w)
             local pending=0
             for _,f in ipairs(s.realm.freight) do if f.to==id then pending=pending+1 end end
-            u:text(pending>0 and pending.." shipments bound for this town" or "Visit to resume the local calendar.",x,y+409,20,B.sub,"regular","left",w)
+            u:text(pending>0 and C.units(pending,"shipment").." bound for this town" or "Visit to resume the local calendar.",x,y+409,20,B.sub,"regular","left",w)
         else
-            u:text(town.chapterwork.years.." prosperous years   ·   "..town.chapterwork.loads.." cargoes received",x,y+365,21,B.green,"bold","left",w)
+            u:text(C.units(town.chapterwork.years,"prosperous year").."   ·   "..C.units(town.chapterwork.loads,"cargo","cargoes").." received",x,y+365,21,B.green,"bold","left",w)
             u:text("Choose a destination on the painted map.",x,y+409,20,B.sub,"regular","left",w)
         end
     else
@@ -125,7 +125,7 @@ local function traffic(a,x,y,w,h,cx,history)
                 u:text(R.name(s,row.from).."  to  "..R.name(s,row.to),x+120,yy-15,21,B.text,"bold","left",w-411)
                 u:text(row.n.." "..D.item[row.key].name:lower(),x+120,yy+16,20,B.sub,"regular","left",w-426)
                 local dt=row.due-s.realm.day
-                u:text(dt>0 and dt.." days left" or "Arrived · Visit to collect",x+w-84,yy,21,dt>0 and B.gold or B.green,"bold","right",264)
+                u:text(dt>0 and C.units(dt,"day").." left" or "Arrived · Visit to collect",x+w-84,yy,21,dt>0 and B.gold or B.green,"bold","right",264)
             end
             u:icon("next",x+w-54,yy,25,B.gold)
             u:hit(key,cx,yy,w-50,80)

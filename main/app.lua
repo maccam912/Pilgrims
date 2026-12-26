@@ -4,6 +4,7 @@ local D,C,W,E,S=G.data,G.core,G.world,G.work,G.story
 local Storage=require("main.storage")
 local Valley=require("view.valley")
 local Draw=require("view.draw")
+local V=require("sim.wards")
 local App={}
 App.__index=App
 function App.new()
@@ -104,7 +105,7 @@ function App:inspect(k)
     local s=self.s
     local b=s.map.build[k]
     self.sel=b and b.k or k
-    if b then self.radius=D.building[b.type].radius end
+    if b then self.radius=D.building[b.type].ward and V.radius(b) or D.building[b.type].radius end
     Valley.center(self,self.sel,math.min(224,self.ui.w*.18))
 end
 function App:pick_plan(id)

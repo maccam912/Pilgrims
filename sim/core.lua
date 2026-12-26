@@ -1,9 +1,13 @@
 local D=require("sim.data")
 local W=require("sim.world")
 local Regions=require("sim.regions")
+local V=require("sim.wards")
 local C={}
 local min,max,floor=math.min,math.max,math.floor
 function C.clamp(n,a,b) return min(b,max(a,n)) end
+function C.units(n,word,plural)
+    return n.." "..(n==1 and word or plural or word.."s")
+end
 function C.year(s) return floor(s.day/D.year_length)+1 end
 function C.season(s) return floor(s.day/D.season_length)%4+1 end
 function C.date(s) return D.seasons[C.season(s)].." "..(s.day%24+1)..", Year "..C.year(s) end
@@ -177,7 +181,7 @@ function C.heat(s,p,temp)
     local cold=C.clamp((9-(temp or s.temp))/17,0,1.75)
     local h=s.map.build[p.home]
     local home=not h and 1.67 or h.type=="rowhouse" and .38 or h.type=="house" and .54 or h.type=="hall" and 1.12 or 1
-    return .611*cold*home*(p.coat>0 and .71 or 1)*(p.trait==2 and .75 or 1)
+    return .611*cold*home*(p.coat>0 and .71 or 1)*(p.trait==2 and .75 or 1)*(1-V.power(s,p.home,"hearthcourt",1))
         *(s.tech.stoves and .8 or 1)*(s.policy.heat==1 and .8 or s.policy.heat==3 and 1.16 or 1)
         *D.modes[s.mode].needs*(s.province==11 and 1.3 or 1)
 end

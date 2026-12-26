@@ -2,6 +2,7 @@ local D=require("sim.data")
 local C=require("sim.core")
 local W=require("sim.world")
 local E=require("sim.work")
+local V=require("sim.wards")
 local L={}
 local floor,min,max=math.floor,math.min,math.max
 local function preserve(s)
@@ -58,6 +59,7 @@ local function ailment(s,p)
         *(p.hunger>.3 and 2.4 or 1)*(s.variety>=3 and .74 or 1)*D.modes[s.mode].harsh
     if s.weather==1 then chance=chance*1.36 end
     if s.province==10 then chance=chance*1.82 end
+    chance=chance*(1-V.power(s,p.home,"hearthcourt",2))
     if p.sick<=0 and W.rand(s)<chance then p.sick=7+W.rand(s,5) end
     if p.sick>0 then
         if s.stock.tonic>=1 and not p.treated then

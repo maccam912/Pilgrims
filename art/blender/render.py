@@ -5,6 +5,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from buildings import *
 from wilds import WILDS
 from industry import WORKS,SITES
+from districts import DISTRICTS
+BUILDINGS.update(DISTRICTS)
 BUILDINGS.update(WORKS)
 BUILDINGS.update(SITES)
 BUILDINGS.update(WILDS)

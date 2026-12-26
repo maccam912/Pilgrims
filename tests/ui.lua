@@ -115,7 +115,7 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     page("council");tap("roads");tap("roadguide");tap("back")
     for i=2,#G.realm.lands do tap("land:"..i);tap("party");tap("back") end
     tap("tab:2");tap("tab:3");tap("tab:1")
-    for id,n in pairs({work=4,knowledge=#D.branches,trade=2,ledger=5,stores=2,map=2}) do
+    for id,n in pairs({work=4,knowledge=#D.branches,trade=2,ledger=5,stores=2,map=3}) do
         for i=1,n do
             page(id,i)
             for j=2,a.maxpage do a.index=j;draw() end

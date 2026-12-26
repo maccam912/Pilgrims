@@ -2,6 +2,7 @@ local G=require("sim.game")
 local W,C=G.world,G.core
 local B=require("view.widgets")
 local F=require("view.valley")
+local Districts=require("view.wards")
 local M={}
 local floor,max,min=math.floor,math.max,math.min
 local palette={
@@ -35,7 +36,7 @@ function M.map(a)
     paint(a)
     local u,s=a.ui,a.s
     local x,y,w,h,cx=B.start(a,"Valley map",1082,678,"compass",s.name)
-    B.tabs(a,{"Terrain","Sites"},"tab",a.tab,cx-9,y+39,360,57)
+    B.tabs(a,{"Terrain","Sites","Districts"},"tab",a.tab,cx+19,y+39,451,57)
     local d=min(w*.52,h-133)
     local left=x+30; local top=y+101
     local half=d*.5
@@ -55,6 +56,8 @@ function M.map(a)
             u:box("lozenge",left+half+t.x*d/W.N,top+half+t.y*d/W.N,11,11,B.light)
             end
         end
+    elseif a.tab==3 then
+        Districts.markers(a,left+half,top+half,d)
     else
         for _,k in ipairs(s.map.sites) do
             local t=s.map.tiles[k]
@@ -75,6 +78,11 @@ function M.map(a)
     end
     local rx=left+d+40
     local rw=x+w-30-rx
+    if a.tab==3 then
+        Districts.list(a,rx,y,rw,h)
+        B.done(a)
+        return
+    end
     if a.tab==2 then
         local selected=a.siteType or 1
         for i,kind in ipairs(W.land.types) do

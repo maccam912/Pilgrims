@@ -1,4 +1,5 @@
 local B=require("view.widgets")
+local V=require("sim.wards")
 local G=require("sim.game")
 local W,C,D,E,S=G.world,G.core,G.data,G.work,G.story
 local H={}
@@ -188,7 +189,7 @@ local function inspector(a)
             ridge={"Rocky ridge","Too steep to build on. A nearby quarry can draw on these cliffs."},
             ruin={"Trail ruin","A gathering party can search the ruins for a cache and knowledge."},
             water={"River","Choose a bank for fishing and sawmills. A single bridge will span the channel."},
-            sapling={"Sapling","This young tree will mature in "..((t.grows or s.day)-s.day).." days."}}
+            sapling={"Sapling","This young tree will mature in "..C.units((t.grows or s.day)-s.day,"day").."."}}
         local info=msgs[t.kind] or {t.bank and "Riverbank" or "Meadow","Open land. Tap Build to choose a structure for this spot."}
         local protected=not s.map.queue[k] and W.protected(s,k)
         if protected then info[2]="The last outcrop for a "..D.building[protected.type].name:lower()..". Its workers will keep gathering here." end
@@ -217,7 +218,7 @@ local function inspector(a)
     if not b.done then
         u:text(b.staff.." builders on site",cx,base+12,24,B.text,"bold")
         B.progress(u,cx,base+52,w-70,18,1-b.remaining/b.work)
-        u:text(ceil(b.remaining).." worker-days left",cx,base+87,21,B.sub)
+        u:text(C.units(ceil(b.remaining),"worker-day").." left",cx,base+87,21,B.sub)
         B.button(a,"priority",cx,base+160,w-48,61,b.priority and "Urgent" or "Make urgent","star",b.priority and "select" or nil)
     elseif d.jobs>0 then
         B.button(a,"less",x+54,base+19,65,61,false,"minus")
@@ -225,7 +226,10 @@ local function inspector(a)
         u:text(b.want.." / "..d.jobs.." assigned",cx,base+6,24,B.text,"bold",nil,w-184)
         u:text(b.staff.." working",cx,base+34,19,B.sub)
         local r=E.recipe(s,b)
-        if r then
+        if d.ward then
+            local _,why=V.survey(s,k,b.type,W)
+            u:text(why,cx,base+78,21,B.gold,"bold",nil,w-39)
+        elseif r then
             if next(r.need) then
                 B.cost(u,r.need,cx-100,base+91,159,34,s,true)
                 u:icon("arrow",cx-7,base+91,27,B.gold)
@@ -243,7 +247,9 @@ local function inspector(a)
             B.progress(u,x+w-108,base+85,164,14,f)
         else u:text("Each shift serves the village",cx,base+90,21,B.sub) end
         local change=b.type=="field" or d.recipes and #d.recipes>1
-        if change then
+        if d.ward then
+            B.button(a,"ward:"..k,cx-36,base+159,w-118,62,"Services · Lv "..V.level(b),"scroll","green")
+        elseif change then
             local label=b.type=="field" and D.item[b.next_crop].name or d.recipes[b.recipe].label
             B.button(a,"recipe",cx-36,base+159,w-118,62,label,"loop","green")
         else
@@ -269,8 +275,8 @@ local function inspector(a)
     if b.type=="hall" then B.button(a,"council",cx,footer,w-41,64,"Council","book","gold")
     elseif (b.type=="bridge" or b.type=="beacon") and b.done then B.button(a,"charter",cx,footer,w-41,64,"Charter","scroll","gold")
     else
-        local act=b.type=="trade" and "trade" or b.type=="camp" and "trails" or b.type=="school" and "knowledge" or d.jobs>0 and "work" or "stores"
-        local text=({trade="Trade",trails="Trails",knowledge="Learn",work="Jobs",stores="Stores"})[act]
+        local act=d.ward and "districts" or b.type=="trade" and "trade" or b.type=="camp" and "trails" or b.type=="school" and "knowledge" or d.jobs>0 and "work" or "stores"
+        local text=({trade="Trade",trails="Trails",knowledge="Learn",work="Jobs",stores="Stores",districts="Districts"})[act]
         B.button(a,"remove",cx-w*.208,footer,w*.488,62,b.done and "Dismantle" or "Cancel build",nil,"red")
         B.button(a,act,cx+w*.258,footer,w*.391,62,text)
     end

@@ -2,6 +2,7 @@
 local Draw=require("view.draw")
 local sprites=Draw.sprites
 local masks=require("view.shapes")
+local V=require("sim.wards")
 local G=require("sim.game")
 local C,W,E,D=G.core,G.world,G.work,G.data
 local F={}
@@ -134,6 +135,7 @@ local function valid(s,id,t)
     local d=D.building[id]
     if t.site or d and d.site then return d and d.site==t.site end
     if id=="road" then return not t.kind end
+    if d.ward and not V.spaced(s,t.k,W) then return false end
     if d.terrain=="bank" then return t.bank end
     if d.terrain=="far" then return t.far end
     if d.terrain=="stone" or d.terrain=="ore" then return W.survey(s,t.k,id)>0 end

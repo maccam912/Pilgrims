@@ -117,7 +117,7 @@ function M.person(a)
     B.progress(u,x+w-147,y+319,214,15,p.practice/100,B.green)
     B.line(u,cx,y+365,w-70)
     local infos={{"Health",floor(p.health).."%",p.sick>0 and "Sick for "..p.sick.." more days" or "Well"},
-        {"Clothes",p.coat>0 and "Coat" or "No coat",p.coat>0 and p.coat.." days left" or "Needs a tailor"},
+        {"Clothes",p.coat>0 and "Coat" or "No coat",p.coat>0 and C.units(p.coat,"day").." left" or "Needs a tailor"},
         {"Home",p.home==0 and "No bed" or D.building[s.map.build[p.home].type].name,p.cold>.12 and "Cold" or "Warm"}}
     for i,v in ipairs(infos) do
         local xx=x+(i-.5)*w/3

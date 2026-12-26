@@ -83,7 +83,7 @@ function M.food(a)
     local left=x+31;local right=cx+26
     local width=half-46
     u:rect(cx,y+342,1.6,463,B.edge)
-    for i,entry in ipairs({{"food",floor(food).." food","About "..floor(food/max(use,.1)).." days on hand",food/C.foodcap(s)},
+    for i,entry in ipairs({{"food",floor(food).." food","About "..C.units(floor(food/max(use,.1)),"day").." on hand",food/C.foodcap(s)},
         {"firewood",floor(heat).." firewood","Next 24 days need about "..ceil(forecast),heat/max(1,forecast)}}) do
         local xx=i==1 and left or right
         u:icon(entry[1],xx+46,y+157,80)
@@ -109,7 +109,7 @@ function M.calendar(a)
     local u,s=a.ui,a.s
     local x,y,w,h,cx=B.start(a,"The almanac",966,628,({"leaf","sun","autumn","snow"})[C.season(s)],s.name)
     u:text(C.date(s),cx,y+121,32,B.light,"serif")
-    u:text(s.sky.."   ·   "..s.temp.."°C   ·   "..(24-s.day%24).." days to "..D.seasons[C.season(s)%4+1],cx,y+167,23,B.sub)
+    u:text(s.sky.."   ·   "..s.temp.."°C   ·   "..C.units(24-s.day%24,"day").." to "..D.seasons[C.season(s)%4+1],cx,y+167,23,B.sub)
     local width=(w-67)/4
     for i=1,4 do
         local px=x+33.5+width*(i-.5)
@@ -137,7 +137,7 @@ function M.trade(a)
     local x,y,w,h,cx=B.start(a,"Trade at the pass",1100,680,"coin",floor(s.stock.coin).." SILVER")
     B.tabs(a,{"Exchange","Requests"},"tab",a.tab,x+232,y+111,423,58)
     local post=W.count(s,"trade")>0
-    u:text("New caravan in "..(24-s.day%24).." days",x+w-32,y+111,21,B.sub,"regular","right")
+    u:text("New caravan in "..C.units(24-s.day%24,"day"),x+w-32,y+111,21,B.sub,"regular","right")
     if a.tab==1 then
         local ids=S.wares(s)
         local qty=a.qty or 1

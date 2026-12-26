@@ -2,6 +2,7 @@ local D=require("sim.data")
 local C=require("sim.core")
 local W=require("sim.world")
 local Regions=require("sim.regions")
+local V=require("sim.wards")
 local E={services={
     station={good="cart",days=48},lamp={good="lantern",days=24},port={good="boat",days=96}
 }}
@@ -111,13 +112,18 @@ function E.recipe(s,b)
     local r=d.recipes[b.recipe]
     if b.type=="smith" and b.recipe==3 and s.stock.coal>=2 then r=d.recipes[2] end
     if b.type=="smoke" and b.recipe==1 and s.stock.meat>s.stock.fish then r=d.recipes[3] end
-    if b.type=="fold" and C.season(s)==4 then
+    if b.type=="fold" and C.season(s)==4 and V.power(s,b.k,"grange",2)==0 then
         return {label="Winter feed",need={grain=1},out=r.out,days=r.days}
     end
     return r
 end
 function E.cycle(s,b)
     local d=D.building[b.type]
+    if d.ward then
+        b.recipe=3-b.recipe
+        s.reassign=true
+        return true,"Next season  ·  "..V.program(b,true).name
+    end
     if b.type=="field" then
         local selected=b.next_crop
         b.next_crop=selected=="roots" and "grain" or selected=="grain" and "flax" or "roots"
@@ -164,13 +170,20 @@ function E.block(s,b)
     local d=D.building[id]
     if d.jobs==0 then return end
     if b.want==0 then return "Paused" end
+    if d.ward then
+        if V.active(s,b) then return "Active for "..C.units(b.until_day-s.day,"day") end
+        if (b.quality or 0)<1 then return "Needs neighbours" end
+        local ok,key=C.can(s,V.program(b,true).cost)
+        if not ok then return "Needs "..D.item[key].name:lower() end
+        return
+    end
     if id=="field" or id=="orchard" then return E.field_status(s,b) end
     local season=C.season(s)
     if id=="saltpan" and b.recipe==1 and (s.temp<=7 or s.weather==1) then return "Needs warm, dry days" end
     if id=="garden" and (season==1 or season==4) then return "Flowers in summer" end
     if E.services[id] then
         local f=E.services[id]
-        if (b.until_day or 0)>s.day then return "Active for "..(b.until_day-s.day).." days" end
+        if (b.until_day or 0)>s.day then return "Active for "..C.units(b.until_day-s.day,"day") end
         if s.stock[f.good]<1 then return "Needs "..D.item[f.good].name:lower() end
     end
     if id=="college" then
@@ -221,6 +234,7 @@ function E.rate(s,b,p)
     end
     if b.done then
         if s.province and s.province~=1 then speed=speed*Regions.rate(s,b) end
+        if b.district then speed=speed*b.district end
         if b.type=="gather" or b.type=="hunt" or b.type=="fish" or b.type=="healer" or b.type=="quarry" or b.type=="mine" then
             speed=speed*(b.quality or 1)
         end
@@ -270,6 +284,9 @@ function E.assign(s)
         elseif D.building[b.type].jobs>0 then
             b.quality=W.survey(s,b.k,b.type)
             b.lit=W.active(s,b.k,"lamp") or nil
+            b.district=V.boost(s,b)
+            b.mentor=V.power(s,b.k,"lyceum",1)
+            b.care_tools=V.power(s,b.k,"artificers",2)
             b.wait=E.block(s,b)
             if not b.wait then
                 local list=b.priority and priority or regular
@@ -341,7 +358,8 @@ local function cut(s,b)
     local n=0
     if b.recipe~=2 and #trees>0 then
         local k=trees[W.rand(s,#trees)]
-        W.change(s,k,b.recipe==1 and s.day+(s.boons.cedar and 21 or 28) or 0)
+        local days=(s.boons.cedar and 21 or 28)/(1+V.power(s,b.k,"woodward",1))
+        W.change(s,k,b.recipe==1 and s.day+ceil(days) or 0)
         n=b.recipe==1 and 6 or 8
     end
     if b.recipe~=3 and #empty>0 and (b.recipe==2 or n==0 or #trees<12) then
@@ -357,7 +375,15 @@ local function process(s,p,b)
     local d=D.building[b.type]
     local r=E.recipe(s,b)
     local load={}
-    if r then
+    if d.ward then
+        local plan=V.program(b,true)
+        C.pay(s,plan.cost)
+        b.active_program=b.recipe
+        b.until_day=s.day+24
+        if b.type=="lyceum" and b.recipe==1 then C.knowledge(s,2*V.level(b)) end
+        s.reassign=true
+        C.fx(s,b.k,"ready",1)
+    elseif r then
         C.pay(s,r.need)
         if b.type=="forester" then load=cut(s,b)
         else
@@ -437,7 +463,7 @@ function E.fields(s)
                 if b.harvest<1 and (b.sown or b.care or 0)>0 then C.log(s,"Frost took the unpicked crop.","cold",b.k) end
             elseif b.type=="field" and b.sown==1 and b.growth<1 and s.day%96<72 then
                 local rate=s.temp<0 and 0 or s.temp<5 and .56 or 1
-                if s.weather==6 and not W.service(s,b.k,"well") then b.dry=(b.dry or 0)+1; rate=.86 end
+                if s.weather==6 and not W.service(s,b.k,"well") and V.power(s,b.k,"grange",1)==0 then b.dry=(b.dry or 0)+1; rate=.86 end
                 if s.weather==11 then rate=rate*.3;b.dry=(b.dry or 0)+1 end
                 if s.weather==1 then rate=1.17 end
                 local days=b.crop=="roots" and 28 or b.crop=="grain" and 35 or 31
@@ -488,6 +514,7 @@ function E.tick(s)
         if not p.away then
             p.px,p.py=W.position(s,p)
             local working=false
+            local wear=1
             if p.drop then
                 if W.walk(s,p,p.drop) then deliver(s,p) end
             elseif not p.job then
@@ -524,6 +551,8 @@ function E.tick(s)
                                 end
                             end
                             local skill=D.roles[b.type]
+                            wear=1-(b.care_tools or 0)
+                            work=work*(1+(b.mentor or 0))
                             if p.skill~=skill then
                                 if p.apprentice~=skill then p.learning=0;p.apprentice=skill end
                                 p.learning=p.learning+work
@@ -533,7 +562,7 @@ function E.tick(s)
                     end
                 end
             end
-            if working then s.wear=s.wear+1 end
+            if working then s.wear=s.wear+wear end
         end
     end
 end

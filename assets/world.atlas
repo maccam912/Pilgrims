@@ -3,6 +3,8 @@ inner_padding: 0
 margin: 0
 images { image: "/assets/sprites/apothecary.png" }
 images { image: "/assets/sprites/apothecary_snow.png" }
+images { image: "/assets/sprites/artificers.png" }
+images { image: "/assets/sprites/artificers_snow.png" }
 images { image: "/assets/sprites/bakery.png" }
 images { image: "/assets/sprites/bakery_snow.png" }
 images { image: "/assets/sprites/barn.png" }
@@ -91,11 +93,15 @@ images { image: "/assets/sprites/gearworks_snow.png" }
 images { image: "/assets/sprites/glassworks.png" }
 images { image: "/assets/sprites/glassworks_snow.png" }
 images { image: "/assets/sprites/golden.png" }
+images { image: "/assets/sprites/grange.png" }
+images { image: "/assets/sprites/grange_snow.png" }
 images { image: "/assets/sprites/greenplot.png" }
 images { image: "/assets/sprites/hall.png" }
 images { image: "/assets/sprites/hall_snow.png" }
 images { image: "/assets/sprites/healer.png" }
 images { image: "/assets/sprites/healer_snow.png" }
+images { image: "/assets/sprites/hearthcourt.png" }
+images { image: "/assets/sprites/hearthcourt_snow.png" }
 images { image: "/assets/sprites/hives.png" }
 images { image: "/assets/sprites/hives_snow.png" }
 images { image: "/assets/sprites/hotspring.png" }
@@ -173,6 +179,8 @@ images { image: "/assets/sprites/lamp.png" }
 images { image: "/assets/sprites/lamp_snow.png" }
 images { image: "/assets/sprites/lanternwright.png" }
 images { image: "/assets/sprites/lanternwright_snow.png" }
+images { image: "/assets/sprites/lyceum.png" }
+images { image: "/assets/sprites/lyceum_snow.png" }
 images { image: "/assets/sprites/market.png" }
 images { image: "/assets/sprites/market_snow.png" }
 images { image: "/assets/sprites/mill.png" }
@@ -218,6 +226,8 @@ images { image: "/assets/sprites/preserve.png" }
 images { image: "/assets/sprites/preserve_snow.png" }
 images { image: "/assets/sprites/quarry.png" }
 images { image: "/assets/sprites/quarry_snow.png" }
+images { image: "/assets/sprites/quay.png" }
+images { image: "/assets/sprites/quay_snow.png" }
 images { image: "/assets/sprites/reeds.png" }
 images { image: "/assets/sprites/ridge.png" }
 images { image: "/assets/sprites/ridge_snow.png" }
@@ -359,6 +369,8 @@ images { image: "/assets/sprites/well.png" }
 images { image: "/assets/sprites/well_snow.png" }
 images { image: "/assets/sprites/wintergarden.png" }
 images { image: "/assets/sprites/wintergarden_snow.png" }
+images { image: "/assets/sprites/woodward.png" }
+images { image: "/assets/sprites/woodward_snow.png" }
 images { image: "/assets/ui/beam.png" }
 images { image: "/assets/ui/coinback.png" }
 images { image: "/assets/ui/crest.png" }

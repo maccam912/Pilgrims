@@ -1,6 +1,7 @@
 -- Terrain is regenerated from the charter seed. Only changes to it are saved.
 local D=require("sim.data")
 local Land=require("sim.land")
+local V=require("sim.wards")
 local R=64
 local N=2*R+1
 local W={R=R,N=N,center=R*N+R+1,land=Land}
@@ -117,6 +118,7 @@ function W.index(s)
         end
     end
     for _,v in ipairs(s.orders) do m.queue[v.k]=v end
+    V.index(s,W)
     m.revision=m.revision+1
     m.paths={}; m.depots={}
 end
@@ -180,6 +182,7 @@ function W.survey(s,k,id)
     local d=D.building[id]
     local t=s.map.tiles[k]
     if not t then return 0,"Outside the valley" end
+    if d and d.ward then return V.survey(s,k,id,W) end
     if d and d.site then
         local info=Land.sites[d.site]
         return t.site==d.site and 1 or 0,info.name
@@ -187,6 +190,7 @@ function W.survey(s,k,id)
     if id=="field" or id=="orchard" then
         local f=t.fert*D.climates[s.region].farm*(s.map.land.farm or 1)
         if id=="orchard" and s.province==12 then f=f*1.8 end
+        f=f*(1+V.power(s,k,"grange",1))
         if W.service(s,k,"hives",4) then f=f*1.18 end
         return f/100,"Fertility "..floor(f+.5).."%"
     end

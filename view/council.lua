@@ -24,7 +24,7 @@ function M.council(a)
         u:text(v[4],xx,yy+60,19,B.sub,"regular","center",step-25)
         u:hit(v[1],xx,yy,step-12,191)
     end
-    u:text(s.ideas.." knowledge    ·    "..s.relics.." relics    ·    "..s.winters.." winters",x+39,y+h-64,21,B.gold,"bold","left",w*.48)
+    u:text(s.ideas.." knowledge    ·    "..C.units(s.relics,"relic").."    ·    "..C.units(s.winters,"winter"),x+39,y+h-64,21,B.gold,"bold","left",w*.48)
     B.button(a,"roads",x+w*.756,y+h-64,w*.413,72,"Lantern Roads","chart","gold")
     B.done(a)
 end
@@ -181,7 +181,7 @@ function M.trails(a)
     local has=W.count(s,"camp")>0
     if s.trip then
         local current=S.routes[s.trip.id]
-        u:text(current.name.."   ·   Home in "..s.trip.due-s.day.." days",mid,y+546,22,B.light,"bold",nil,ww)
+        u:text(current.name.."   ·   Home in "..C.units(s.trip.due-s.day,"day"),mid,y+546,22,B.light,"bold",nil,ww)
         B.progress(u,mid,y+592,ww,20,1-(s.trip.due-s.day)/current.days)
     else
         if not has then u:text("Requires a trail camp",mid,y+535,20,B.sub) end
