@@ -5,6 +5,9 @@ local Map=require("view.map")
 local Routes=require("main.routes")
 local V=require("sim.wards")
 local M={}
+local function trade(a,name)
+    for i,skill in ipairs(D.skills) do if name==skill then a.tab=i;return end end
+end
 local screens={work=true,policy=true,stores=true,calendar=true,food=true,council=true,
     knowledge=true,mood=true,charter=true,ledger=true,map=true,journal=true,trade=true,warnings=true,trails=true}
 local function tech(a,key)
@@ -23,6 +26,7 @@ function M.act(a,key,arg,x,y)
     if action=="volume_guide" then a.tab=1+(n-1)*8
     elseif action=="tab" or action=="topic" then
         a.tab=n;a.index=1;a.maxpage=1;a.focus=nil
+        if a.page=="work" and n==5 then a.classFilter=1 end
     elseif not s then return
     elseif key=="charter" and not S.chapter(s) then Routes.press(a,key,action,val,n)
     elseif screens[key] then
@@ -78,6 +82,30 @@ function M.act(a,key,arg,x,y)
     elseif key=="clear_order" then a.rule={keep=0,line=0,mode=1,volume=2,requests=false}
     elseif key=="save_order" then
         if a:result(G.orders.set(s,a.item,a.rule)) then a:changed();a:back() end
+    elseif action=="training" then
+        a:open("work");a.tab=5;a.classFilter=1;a.focus=val
+    elseif action=="specialty" then a.focus=val;a.index=1
+    elseif action=="class" then a.classFilter=n;a.index=1
+    elseif action=="pupil" then
+        local p=C.getperson(s,n)
+        local skill=a.page=="work" and (a.focus or D.skills[1]) or p.calling or p.skill
+        if p.course and (a.page~="work" or a.classFilter==2) then skill=p.course.skill end
+        a:open("pupil");a.person=n;trade(a,skill)
+    elseif key=="class_now" then trade(a,C.getperson(s,a.person).course.skill)
+    elseif key=="preference" or key=="enrol" or key=="withdraw" then
+        local p=C.getperson(s,a.person)
+        local skill=D.skills[a.tab]
+        if key=="preference" then
+            if p.calling==skill then skill=nil end
+            if a:result(G.training.prefer(s,p,skill)) then a:changed() end
+        elseif key=="enrol" then
+            if a:result(G.training.enrol(s,p,skill)) then a:changed() end
+        else
+            a:ask("Leave the course?",p.name.." will keep all practice earned. The school keeps the tuition.","Leave course","school",function()
+                a:back()
+                if a:result(G.training.withdraw(s,p)) then a:changed() end
+            end)
+        end
     elseif action=="person" then a:open("person");a.person=n
     elseif action=="cap" then
         if val=="auto" then s.limits[a.item]=nil

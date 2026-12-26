@@ -4,6 +4,7 @@ local W=require("sim.world")
 local R=require("sim.realm")
 local V=require("sim.wards")
 local Q=require("sim.commons")
+local T=require("sim.training")
 local P={stories=require("sim.chronicles")}
 P.years={2,8,22,48,82,120}
 P.grants={85,370,1460,3900,8140,14500}
@@ -25,13 +26,6 @@ local function buildings(s,check)
     local n=0
     for _,b in ipairs(s.buildings) do
         if b.done and check(b,D.building[b.type]) then n=n+1 end
-    end
-    return n
-end
-local function schools(s,role)
-    local n=0
-    for _,p in ipairs(s.people) do
-        if C.adult(s,p) and p.practice>=67 and (not role or p.skill==role) then n=n+1 end
     end
     return n
 end
@@ -59,10 +53,10 @@ local metrics={
     departures={"Volunteer settlers","chart",function(s) return s.chapterwork.travellers end,"Send founding or relief parties to another land."},
     seals={"Charters on the road","scroll",function(s) return R.summary(s).seals end,"A town seals a charter in its first local chapter."},
     relics={"Trail relics","compass",function(s) return s.relics end,"The six trails from the expedition camp each have one relic."},
-    mastery={"Skilled adults","people",function(s) return schools(s) end,"A worker with 67 or more practice counts as skilled. A college helps with practice."},
-    mastersCare={"Care masters","healer",function(s) return schools(s,"Care") end,"Keep workers in Care roles until they have 67 practice. Schools, clinics and bookbinders teach Care."},
-    mastersCraft={"Craft masters","tools",function(s) return schools(s,"Craft") end,"Keep workers in Craft roles until they have 67 practice. Try tailors, weavers, smiths or glassworks."},
-    mastersFood={"Food masters","bread",function(s) return schools(s,"Food") end,"Keep workers in Food roles until they have 67 practice. Try mills, bakeries, breweries or smokehouses."},
+    mastery={"Skilled adults","people",function(s) return T.count(s) end,"A worker with 67 or more practice counts as skilled. Training allows paid lessons and free job preferences."},
+    mastersCare={"Care masters","healer",function(s) return T.count(s,"Care") end,"Reach 67 practice in Care. Enrol workers for lessons or keep them teaching, healing or binding books."},
+    mastersCraft={"Craft masters","tools",function(s) return T.count(s,"Craft") end,"Reach 67 practice in Craft. Enrol workers for lessons or employ tailors, weavers, smiths and glassmakers."},
+    mastersFood={"Food masters","bread",function(s) return T.count(s,"Food") end,"Reach 67 practice in Food. Enrol workers for lessons or keep mills, bakeries, breweries and smokehouses busy."},
     roads={"Path tiles","path",function(s) return count(s.roads) end,"Draw paths over clear ground to speed up workers."},
     trees={"Protected trees","fir1",trees,"Count each mature tree within the radius of a rangers’ lodge once. Establish new woodland districts for more space."},
     sites={"Site workshops","crystal",function(s) return buildings(s,function(_,d) return d.site end) end,"Build on named deposits using the Sites tab of the map."},

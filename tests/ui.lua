@@ -76,7 +76,7 @@ local function page(id,tab)
 end
 draw()
 tap("guide");tap("topic:2");assert(a.tab==2)
-tap("volume_guide:2");for i=9,16 do tap("topic:"..i) end;tap("back")
+tap("volume_guide:2");for i=9,16 do tap("topic:"..i) end;tap("volume_guide:3");tap("topic:17");tap("back")
 tap("new");tap("climate:3");tap("difficulty:2");tap("found")
 assert(a.s.region==3)
 tap("pause")
@@ -113,6 +113,13 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     for _,id in ipairs({"guide","menu","settings","credits","charter","policy","work","stores","map","calendar","mood","food","warnings","journal","trails","trade","ledger","council","slots"}) do
         page(id)
     end
+    page("work");tap("tab:5");tap("specialty:Food")
+    tap("class:2");tap("class:3");tap("class:1")
+    local pupil=G.training.roster(s,"Food",1)[1].p
+    tap("pupil:"..pupil.id);assert(a.tab==7);tap("preference");assert(pupil.calling=="Food")
+    tap("preference");assert(not pupil.calling);tap("enrol");assert(not pupil.course)
+    tap("back");assert(a.page=="work" and a.tab==5 and a.focus=="Food")
+    tap("tab:2");tap("person:1");tap("pupil:1");tap("back");assert(a.page=="person")
     page("council");tap("roads");tap("roadguide");tap("back")
     tap("projects");tap("objective:1");tap("back")
     tap("tab:4");tap("objective:2");tap("landmark");tap("back");tap("back")

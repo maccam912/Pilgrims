@@ -64,14 +64,18 @@ local topics={
     {"Lanterns","lantern","Plan a winter circuit",{
         "On Lantern Roads, tap High council. Start with three towns that have completed two civic chapters each. Every route begins and ends in the town you are playing.",
         "Tap a destination, compare weather and pace, then travel. Choose one gift per stop. If you run low, spend journey days on fresh supplies. You can leave the map and resume later.",
-        "Short circuits give permanent bonuses. The Long Return requires all thirteen seats. Reserve enough food, heat and days for the final stretch home."}}
+        "Short circuits give permanent bonuses. The Long Return requires all thirteen seats. Reserve enough food, heat and days for the final stretch home."}},
+    {"Training","school","Teaching a trade",{
+        "Choose Training in People. Tap a trade and then a candidate. Give a worker a free job preference, or pay for lessons until they reach 67 practice.",
+        "A school has two seats. A college has four. Keep teachers at work and supply books to the college. Paused workshops can resume when stocked.",
+        "A master of the same trade helps students learn faster. People remember each trade they have practised and can carry it to a new town."}}
 }
 function M.guide(a)
     local u=a.ui
     local x,y,w,h,cx=B.start(a,"Field guide",1090,675,"book","PILGRIMS")
     local start=math.floor((a.tab-1)/8)*8
-    B.tabs(a,{"Settlers","Chartered towns"},"volume_guide",1+start/8,cx+39,y+39,432,58)
-    for i=start+1,start+8 do
+    B.tabs(a,{"Settlers","Towns","People"},"volume_guide",1+start/8,cx+47,y+39,509,58)
+    for i=start+1,math.min(#topics,start+8) do
         local v=topics[i]
         local yy=y+119+(i-start-1)*71.8
         B.button(a,"topic:"..i,x+166,yy,275,63,v[1],v[2],i==a.tab and "select" or "plain")

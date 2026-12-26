@@ -4,6 +4,7 @@ local W=require("sim.world")
 local Regions=require("sim.regions")
 local V=require("sim.wards")
 local Commons=require("sim.commons")
+local T=require("sim.training")
 local E={services={
     station={good="cart",days=48},lamp={good="lantern",days=24},port={good="boat",days=96}
 }}
@@ -236,7 +237,7 @@ function E.rate(s,b,p)
     if p then
         if p.trait==6 then speed=speed*1.12 end
         if p.sick>0 then speed=speed*.54 end
-        if p.skill==D.roles[b.type] then speed=speed*(1+p.practice*.0031) end
+        if b.done then speed=speed*(1+T.level(p,D.roles[b.type])*.0031) end
         if p.health<52 then speed=speed*.74 end
     end
     if b.done then
@@ -274,7 +275,9 @@ function E.assign(s)
         if #free==0 then return false end
         local index,best=1,-1e6
         for i,p in ipairs(free) do
-            local score=(p.job==job and 88 or 0)+(skill and p.skill==skill and 44+p.practice*.24 or 0)
+            local level=skill and T.level(p,skill) or 0
+            local score=(p.job==job and 88 or 0)+(level>0 and 44+level*.24 or 0)
+                +(p.calling and (p.calling==skill and 211 or -179) or 0)
                 -W.distance(p.k,abs(job))*.53-(p.sick>0 and 25 or 0)
             if score>best then best=score; index=i end
         end
@@ -412,12 +415,14 @@ local function process(s,p,b)
             if C.adult(s,q) then q.practice=min(100,q.practice+1.1)
             else q.practice=min(96,q.practice+4) end
         end
+        T.teach(s,b,p)
     elseif d.service=="study" then
         C.knowledge(s,.19)
         C.fx(s,b.k,"book",1)
         for _,q in ipairs(s.people) do
             if not C.adult(s,q) then q.practice=min(75,q.practice+1.2) end
         end
+        T.teach(s,b,p)
     elseif d.service=="ale" then
         C.adjust(s,"ale",-2); s.buff.tavern=s.buff.tavern+6
         C.fx(s,b.k,"heart",1)
@@ -564,11 +569,7 @@ function E.tick(s)
                             local skill=D.roles[b.type]
                             wear=1-(b.care_tools or 0)
                             work=work*(1+(b.mentor or 0))*(1+.85*(s.benefits and s.benefits.learn or 0))
-                            if p.skill~=skill then
-                                if p.apprentice~=skill then p.learning=0;p.apprentice=skill end
-                                p.learning=p.learning+work*(s.chapterwork.stage>=2 and 1.25 or 1)*(s.map.count.scriptorium and 2 or 1)
-                                if p.learning>12 then p.skill=skill; p.practice=14; p.apprentice=nil end
-                            else p.practice=min(100,p.practice+work*.65*(s.tech.guilds and 2 or 1)*(p.trait==3 and 1.6 or 1)) end
+                            T.work(s,p,skill,work)
                         end
                     end
                 end

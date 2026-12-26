@@ -1,7 +1,8 @@
 local G=require("sim.game")
 local D,C,E,W=G.data,G.core,G.work,G.world
 local B=require("view.widgets")
-local M={}
+local Training=require("view.training")
+local M={pupil=Training.pupil}
 local floor,min,max=math.floor,math.min,math.max
 local function role(s,p)
     if p.away then return "On the trail" end
@@ -39,7 +40,8 @@ function M.work(a)
     local s,u=a.s,a.ui
     local m=C.summary(s)
     local x,y,w,h,cx=B.start(a,"People",1128,676,"people",#s.people.." SETTLERS")
-    B.tabs(a,{"Worksites","Residents","Housing","Memorial"},"tab",a.tab,cx,y+108,w-55,57)
+    B.tabs(a,{"Worksites","Residents","Housing","Memorial","Training"},"tab",a.tab,cx,y+108,w-55,57)
+    if a.tab==5 then Training.roster(a,x,y,w,h,cx);B.done(a);return end
     local list={}
     if a.tab==1 then
         for _,b in ipairs(s.buildings) do if not b.done or D.building[b.type].jobs>0 then list[#list+1]=b end end
@@ -131,8 +133,9 @@ function M.person(a)
         u:text(v[3],xx,y+472,19,B.sub)
     end
     if not p.away then
-        B.button(a,"goto:"..p.k,cx-156,y+h-64,289,69,"Find settler","target","green")
-        if p.home>0 then B.button(a,"look:"..p.home,cx+156,y+h-64,289,69,"Visit home","home") end
+        B.button(a,"goto:"..p.k,cx-257,y+h-64,235,69,"Find settler","target","green")
+        if C.adult(s,p) then B.button(a,"pupil:"..p.id,cx,y+h-64,235,69,"Training","school","gold") end
+        if p.home>0 then B.button(a,"look:"..p.home,cx+257,y+h-64,235,69,"Visit home","home") end
     end
     B.done(a)
 end

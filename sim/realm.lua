@@ -139,7 +139,7 @@ function R.volunteers(s,pack)
     local candidates={}
     for _,p in ipairs(s.people) do
         local age=C.age(s,p)
-        if age>=18 and age<51 and p.health>=70 and p.sick<=0 and not p.away and not p.load and
+        if age>=18 and age<51 and p.health>=70 and p.sick<=0 and not p.away and not p.load and not p.course and
             (not p.parented or s.day-p.parented>=12*96) then
             local rank=(p.skill==kit.role and 43 or p.skill==kit.alt and 36 or 0)+p.practice*.27-age*.7
             candidates[#candidates+1]={p=p,rank=rank}
@@ -229,7 +229,7 @@ local function camp(s,from)
     add(spec.gift)
     S.offers(s)
 end
-local personal={"kin","name","trait","outfit","practice","skill","health","coat","lifespan","learning","apprentice","lineage","parent_name"}
+local personal={"kin","name","trait","outfit","practice","skill","health","coat","lifespan","learning","apprentice","lineage","parent_name","calling","trades","certificates"}
 local function settle(s,other,party)
     local depart={}
     for _,p in ipairs(party) do

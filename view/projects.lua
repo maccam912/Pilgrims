@@ -86,6 +86,8 @@ local links={
     fuelStock={"stock:firewood","Firewood","firewood"},pantry={"food","Meals","food"},foodDays={"food","Meals","food"},
     districts3={"districts","Districts","hearthcourt"},sites={"sites","Site map","compass"},
     seals={"roads","Roads","chart"},neighbours={"roads","Roads","chart"},departures={"roads","Roads","chart"},
+    mastersCare={"training:Care","Training","school"},mastersFood={"training:Food","Training","school"},
+    mastersCraft={"training:Craft","Training","school"},mastery={"training:Wood","Training","school"},
     years={"mood","Morale","heart"},healed={"work","People","people"}
 }
 local function link(row,s)
