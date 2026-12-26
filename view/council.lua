@@ -200,7 +200,10 @@ function M.journal(a)
         u:icon(r.kind=="cold" and "snow" or r.kind or "bell",x+66,yy,47,r.kind=="cold" and B.aqua or "FFFFFF")
         u:text(C.date(r),x+122,yy,18,B.gold,"bold","left",201)
         u:wrap(r.text,x+335,yy-10,w-431,20,B.text,"regular","left",2,23)
-        if r.k then
+        if r.fields then
+            u:icon("next",x+w-57,yy,27,B.gold)
+            u:hit("farms:"..i,cx,yy,w-60,71)
+        elseif r.k then
             u:icon("target",x+w-57,yy,32,B.dull)
             u:hit("goto:"..r.k,cx,yy,w-60,71)
         end

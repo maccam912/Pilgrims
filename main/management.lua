@@ -4,6 +4,7 @@ local F=require("view.valley")
 local Map=require("view.map")
 local Routes=require("main.routes")
 local Guild=require("main.workorders")
+local Farms=require("main.farms")
 local V=require("sim.wards")
 local M={}
 local function trade(a,name)
@@ -71,6 +72,7 @@ function M.act(a,key,arg,x,y)
         end
         a:toast("All known sites are occupied",true)
     elseif key=="thinner" then a.thin=not a.thin
+    elseif Farms.commands[action] then Farms.act(a,action,n,arg)
     elseif action=="guild" or action=="guild_amount" or action=="hire_guild" or action=="stop_guild" then
         Guild.act(a,action,val)
     elseif action=="stock" or action=="supply" then

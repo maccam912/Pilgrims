@@ -104,9 +104,11 @@ function M.food(a)
     end
     u:wrap("Estimates use current meals, without new deliveries or spoilage. Smoke fish and meat for winter.",left,y+478,width,20,B.sub,"regular","left",3,23)
     u:wrap("Heat depends on weather, housing and clothing. Forecasts exclude industrial fuel and coat wear.",right,y+478,width,20,B.sub,"regular","left",3,23)
-    B.button(a,"stores",x+w*.184,y+h-54,w*.278,62,"Stores","stores")
-    B.button(a,"policy",cx,y+h-54,w*.278,62,"Policies","scroll","green")
-    B.button(a,"calendar",x+w*.816,y+h-54,w*.278,62,"Weather","sun")
+    local step=(w-44)/4
+    B.button(a,"stores",cx-1.5*step,y+h-54,step-10,64,"Stores","tool_stores")
+    B.button(a,"farms",cx-.5*step,y+h-54,step-10,64,"Farm book","field","green")
+    B.button(a,"policy",cx+.5*step,y+h-54,step-10,64,"Policies","scroll")
+    B.button(a,"calendar",cx+1.5*step,y+h-54,step-10,64,"Weather","sun")
     B.done(a)
 end
 function M.calendar(a)

@@ -17,6 +17,7 @@ G.projects=require("sim.projects")
 G.orders=require("sim.orderbook")
 G.supply=require("sim.supply")
 G.workorders=require("sim.workorders")
+G.crops=require("sim.crops")
 G.commons=require("sim.commons")
 G.crossing=require("sim.crossing")
 local names={"Alderwick","Kestrel Ford","Briarhill","Greenweir","Loam","Westmere","Alder Falls","Kingswood","Mistwood",
@@ -101,6 +102,8 @@ function G.warnings(s)
     if C.days(s)<10 then add("food",math.floor(C.days(s)).." days of food","stores") end
     if s.stock.firewood<C.forecast(s,12) then add("heat","Short on firewood","stores") end
     if s.stock.tools<1 then add("tools","Out of tools","stores") end
+    local risk=G.crops.losses(s)
+    if risk>0 then add("grain",C.units(risk,"crop").." at risk","farms") end
     if m.sick>0 then add("heart",m.sick.." sick","work") end
     if s.mood<35 then add("heart","Morale is low","mood") end
     if s.commons then

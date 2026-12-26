@@ -7,7 +7,7 @@ local Valley=require("view.valley")
 local Hud=require("view.hud")
 local B=require("view.widgets")
 local Start=require("view.start")
-local modules={Start,require("view.workorders"),require("view.build"),require("view.events"),require("view.almanac"),require("view.residents"),require("view.family"),require("view.council"),
+local modules={Start,require("view.workorders"),require("view.farms"),require("view.build"),require("view.events"),require("view.almanac"),require("view.residents"),require("view.family"),require("view.council"),
     require("view.economy"),require("view.guide"),require("view.map"),require("view.realm"),require("view.wards"),require("view.projects"),require("view.orders"),require("view.commons"),require("view.relay"),require("view.supply")}
 local screens={}
 for _,m in ipairs(modules) do for k,f in pairs(m) do screens[k]=f end end

@@ -18,7 +18,7 @@ local topics={
         "Woodcutters split two logs into ten firewood. Stone houses, tile stoves and coats cut demand. Keep a fuel reserve in Council policies.",
         "Sick settlers use herbs. Wells help nearby homes and reduce fire risk. If hunger or cold lasts, people lose health and can die."}},
     {"Farming","field","Planting and harvest",{
-        "Fields are sown before the middle of summer. Choose roots, grain or flax on the field. A crop change after sowing applies next spring.",
+        "Sow roots, grain or flax by midsummer. Tap a field or open Food & heat to find the Farm book. Choose Planting plan for one crop, or a three-year cycle with Crop rotation.",
         "Farmers take other work during growth. Keep a hand free as ripening nears. Winter kills standing crops. Hives, fertile ground and crop rotation improve yields.",
         "Grain goes to a windmill, then flour and firewood go to a bakery. A granary protects a large harvest. Sheep yield wool and meat but eat grain in winter."}},
     {"Production","smith","Interlocking workshops",{
@@ -92,7 +92,11 @@ local topics={
     {"Guild orders","cart","Work toward a delivery",{
         "Learn Trade guilds. Choose a good in Supply and set the quantity in Guild order. Pay silver to prioritise one chain for up to a year. Tap the order in Stores to check progress.",
         "Only local deliveries count. The goods stay available for normal use. Up to a third of free hands take posts along the chain after starred jobs and builders.",
-        "Competing workshops wait for the next batch of materials. Your stars, reserves, chosen recipes and limits still apply. When the order ends normal work resumes."}}
+        "Competing workshops wait for the next batch of materials. Your stars, reserves, chosen recipes and limits still apply. When the order ends normal work resumes."}},
+    {"Farm book","field","Plan the next spring",{
+        "A harvest notice lists the plots it covers. Tap one to check staff, fertility, yield and time to storage. Before frost, a red alert marks crops that may be lost.",
+        "Set a planting plan before sowing or for next spring. Changing crops adds ten points to the yield bonus. Growing all three in three years adds five more.",
+        "Stagger all fields repeats the plan across the village. Each plot starts one year later in the cycle than the previous one. Keep a mix of food and weaving crops every year."}}
 }
 local pictures={
     {"tool_build","cabin","fish","hunt","cutter","forester"},

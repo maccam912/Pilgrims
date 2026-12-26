@@ -292,7 +292,7 @@ local function inspector(a)
         if d.ward then
             B.button(a,"ward:"..k,cx-36,base+159,w-118,62,"Services · Lv "..V.level(b),"scroll","green")
         elseif change then
-            local label=b.type=="field" and D.item[b.next_crop].name or d.recipes[b.recipe].label
+            local label=b.type=="field" and D.item[G.crops.prepare(s,b)[1]].name or d.recipes[b.recipe].label
             B.button(a,"recipe",cx-36,base+159,w-118,62,label,"loop","green")
         else
             local _,cost=W.depot(s,k)
@@ -327,7 +327,9 @@ local function inspector(a)
         local text=({trade="Trade",trails="Trails",knowledge="Learn",work="Jobs",stores="Stores",districts="Districts"})[act]
         B.button(a,"remove",cx-w*.208,footer,w*.488,62,b.done and "Dismantle" or "Cancel build",nil,"red")
         local product=b.done and G.supply.first(s,b)
-        if product then B.button(a,"supply:"..product,cx+w*.258,footer,w*.391,62,"Supply",product,"green",b.k)
+        if b.done and (b.type=="field" or b.type=="orchard") then
+            B.button(a,"farms",cx+w*.258,footer,w*.391,62,"Farm book",product,"green",b.k)
+        elseif product then B.button(a,"supply:"..product,cx+w*.258,footer,w*.391,62,"Supply",product,"green",b.k)
         else B.button(a,act,cx+w*.258,footer,w*.391,62,text) end
     end
 end

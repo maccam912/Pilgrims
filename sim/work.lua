@@ -8,6 +8,7 @@ local Commons=require("sim.commons")
 local T=require("sim.training")
 local Supply=require("sim.supply")
 local Guild=require("sim.workorders")
+local Crops=require("sim.crops")
 local E={services={
     station={good="cart",days=48},lamp={good="lantern",days=24},port={good="boat",days=96}
 }}
@@ -130,10 +131,8 @@ function E.cycle(s,b)
         return true,"Next season  ·  "..V.program(b,true).name
     end
     if b.type=="field" then
-        local selected=b.next_crop
-        b.next_crop=selected=="roots" and "grain" or selected=="grain" and "flax" or "roots"
-        if b.sown==0 then b.crop=b.next_crop end
-        return true,b.sown>0 and "Next sowing will use "..D.item[b.next_crop].name:lower() or D.item[b.crop].name.." selected"
+        local selected=Crops.prepare(s,b)[1]
+        return Crops.choose(s,b,selected=="roots" and "grain" or selected=="grain" and "flax" or "roots")
     end
     if not d.recipes or #d.recipes<2 then return false end
     b.recipe=(b.recipe%#d.recipes)+1
@@ -182,7 +181,16 @@ function E.block(s,b)
         if not ok then return "Needs "..D.item[key].name:lower() end
         return
     end
-    if id=="field" or id=="orchard" then return E.field_status(s,b) end
+    if id=="field" or id=="orchard" then
+        local state=E.field_status(s,b)
+        if state then return state end
+        local ripe=id=="field" and b.growth>=1 or id=="orchard" and s.day%96>=48
+        local fruit=Crops.id(b)
+        if ripe and outputfull(s,fruit) then
+            return D.item[fruit].rot and C.food(s)>=C.foodcap(s) and "Food storage full" or "Stock target met"
+        end
+        return
+    end
     local season=C.season(s)
     if id=="saltpan" and b.recipe==1 and (s.temp<=7 or s.weather==1) then return "Needs warm, dry days" end
     if id=="garden" and (season==1 or season==4) then return "Flowers in summer" end
@@ -492,24 +500,16 @@ local function farm(s,p,b,work)
         local id=b.type=="orchard" and "apple" or b.crop
         if outputfull(s,id) then
             b.wait=D.item[id].rot and C.food(s)>=C.foodcap(s) and "Food storage full" or "Stock target met"
+            s.reassign=true
             return
         end
-        if not b.yield then
-            local base=({roots=111,grain=65,flax=39,apple=145})[id]
-            if id=="apple" then
-                base=base*(.28+.72*b.care/9)*min(1,.35+(s.day-b.since)/215)
-            else
-                if s.tech.rotation then base=base*1.25 end
-                base=base*(1-min(.39,(b.dry or 0)*(s.tech.rotation and .009 or .026)))
-            end
-            b.yield=max(4,floor(base*(b.quality or 1)))
-        end
+        if not b.yield then b.yield=Crops.estimate(s,b) end
         local batch=floor(b.harvest*5+.0001)
         b.harvest=min(1,b.harvest+work/7.2)
         local n=floor(b.harvest*5+.0001)
         if n>batch then
             haul(s,p,b.k,{[id]=floor(b.yield*n/5)-floor(b.yield*batch/5)})
-            if n==5 then b.harvest=1; s.reassign=true; C.log(s,D.item[id].name.." harvest complete. "..b.yield.." gathered.","food",b.k) end
+            if n==5 then b.harvest=1; s.reassign=true; Crops.note(s,b,"picked") end
         end
     end
 end
@@ -517,18 +517,17 @@ function E.fields(s)
     for _,b in ipairs(s.buildings) do
         if b.done and (b.type=="field" or b.type=="orchard") then
             if s.day%96==0 then
-                b.sown=0; b.harvest=0; b.yield=nil; b.care=0; b.dry=0
-                b.crop=b.next_crop; b.growth=0
+                Crops.spring(b)
             elseif s.day%96==72 then
-                if b.harvest<1 and (b.sown or b.care or 0)>0 then C.log(s,"Frost took the unpicked crop.","cold",b.k) end
+                if b.harvest<1 and Crops.started(b) then Crops.note(s,b,"frost") end
             elseif b.type=="field" and b.sown==1 and b.growth<1 and s.day%96<72 then
                 local rate=s.temp<0 and 0 or s.temp<5 and .56 or 1
                 if s.weather==6 and not s.map.count.dyehouse and not W.service(s,b.k,"well") and V.power(s,b.k,"grange",1)==0 then b.dry=(b.dry or 0)+1; rate=.86 end
                 if s.weather==11 and not s.map.count.vaultedspring then rate=rate*.3;b.dry=(b.dry or 0)+1 end
                 if s.weather==1 then rate=1.17 end
-                local days=b.crop=="roots" and 28 or b.crop=="grain" and 35 or 31
+                local days=Crops.days[b.crop]
                 b.growth=min(1,b.growth+rate/days)
-                if b.growth>=1 then C.log(s,D.item[b.crop].name.." ready to harvest.","food",b.k) end
+                if b.growth>=1 then Crops.note(s,b,"ready") end
             end
         end
     end

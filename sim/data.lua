@@ -125,7 +125,7 @@ branch("Land",{
     {"horticulture","Grafting",4,nil,"Plant orchards and keep beehives.","orchard"},
     {"herding","Herding",4,nil,"Raise sheep for wool and meat.","fold"},
     {"feasts","Fermentation",6,"milling","Build breweries and taverns.","brewery"},
-    {"rotation","Crop rotation",9,"horticulture","All fields yield 25% more. Less loss from drought.","field"},
+    {"rotation","Crop rotation",9,"horticulture","Plan three springs. Fields yield 25% more, up to 40% with varied crops. Less loss from drought.","field"},
     {"icehouse","Ice cellars",10,"feasts","Halve food spoilage and increase granary capacity.","barn"}
 })
 branch("Craft",{

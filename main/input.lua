@@ -131,7 +131,8 @@ local help={
     ["cap:more"]="Raise target",["cap:less"]="Lower target",prev="Previous page",next="Next page",calendar="Almanac",mood="Morale",
     ["stock:firewood"]="Firewood",["stock:log"]="Logs",["stock:stone"]="Stone",["stock:tools"]="Tools",food="Food and heat",
     recipe="Change recipe",confirm="Confirm",warnings="Warnings",knowledge="Knowledge",policy="Policies",
-    survey_map="Survey on the map",["method:1"]="Next recipe",["method:-1"]="Previous recipe"
+    survey_map="Survey on the map",["method:1"]="Next recipe",["method:-1"]="Previous recipe",
+    all_plots="Show all fields"
 }
 local prefixes={star="Toggle priority",plus="Add one worker",minus="Remove one worker"}
 function M.hint(a)

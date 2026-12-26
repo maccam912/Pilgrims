@@ -3,6 +3,7 @@
 local D=require("sim.data")
 local C=require("sim.core")
 local V=require("sim.wards")
+local Crops=require("sim.crops")
 local Q={sources={},users={}}
 local min,max,ceil=math.min,math.max,math.ceil
 local function add(id,kind,n,harvest)
@@ -138,10 +139,7 @@ function Q.use(s,k,id,index)
     local b=s.map.build[k]
     if not r or not b or not b.done or b.type~=r.kind then return false,"Choose a working site" end
     if b.type=="field" then
-        b.next_crop=id
-        if b.sown==0 then b.crop=id end
-        s.reassign=true
-        return true,(b.crop==id and "Sowing " or "Next sowing · ")..D.item[id].name:lower()
+        return Crops.choose(s,b,id)
     end
     if not D.building[r.kind].recipes then return false,"This crop is permanent" end
     b.recipe=r.number

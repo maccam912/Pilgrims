@@ -83,6 +83,7 @@ end
 draw()
 tap("guide");tap("topic:2");assert(a.tab==2)
 tap("volume_guide:2");for i=9,16 do tap("topic:"..i) end;tap("volume_guide:3");tap("topic:17");tap("topic:18");tap("topic:19");tap("topic:20");tap("topic:21");tap("back")
+tap("guide");tap("volume_guide:3");for n=22,24 do tap("topic:"..n) end;tap("back")
 tap("new");tap("climate:3");tap("difficulty:2");tap("found")
 assert(a.s.region==3)
 tap("pause")
@@ -283,6 +284,32 @@ assert(winter.workorder and winter.workorder.amount==qty and a.page=="guild")
 tap("supply:tools");tap("guild:tools");assert(a.page=="guild")
 page("stores");tap("guild:tools");tap("stop_guild");tap("confirm")
 assert(not winter.workorder and a.page=="stores")
+do
+    local v=G.new()
+    a:start(v,1,nil,20)
+    draw();tap("food");tap("farms");tap("browse:field");assert(a.plan=="field")
+    local fields={}
+    for i=1,7 do
+        local _,_,b=E.place(v,"field",W.key(i,1),true)
+        fields[i]=b
+    end
+    E.assign(v)
+    local k=fields[7].k
+    for _,b in ipairs(fields) do G.crops.note(v,b,"ready") end
+    page("journal")
+    tap("farms:1");tap("next");tap("plot:"..k);tap("all_plots")
+    assert(a.focus==k and a.index==2)
+    tap("schedule:"..k);tap("cycle_crop:1");tap("plant")
+    assert(fields[7].crop=="grain" and not fields[7].rotation)
+    v.tech.rotation=true
+    tap("schedule:"..k);tap("cycle_crop:2");tap("cycle_crop:3");tap("cycle_crop:3")
+    tap("stagger");tap("confirm")
+    assert(a.focus==k and a.page=="farms" and fields[7].crop=="grain" and fields[6].crop=="roots")
+    tap("supply:grain");tap("back");tap("look:"..k);tap("farms");assert(a.focus==k)
+    v.day=71;fields[1].sown=1
+    page("warnings")
+    tap("farms");assert(a.focus==fields[1].k)
+end
 -- Cover the trip state machine, including leaving the page at a host.
 local before=s
 s=G.new(7346)
