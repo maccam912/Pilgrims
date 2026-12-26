@@ -1,0 +1,21 @@
+local Storage=require("main.storage")
+local G=require("sim.game")
+local function restore_keys(t)
+    if type(t)~="table" then return t end
+    local o={}
+    for k,v in pairs(t) do
+        local key=k:sub(1,1)=="#" and tonumber(k:sub(2)) or k
+        o[key]=restore_keys(v)
+    end
+    return o
+end
+function init(self)
+    assert(sys.get_engine_info().is_debug)
+    local f=io.open(sys.get_save_file("Pilgrims","preview.json"),"rb")
+    if not f then return end
+    local data=f:read("*a");f:close()
+    local s=G.restore(restore_keys(json.decode(data)))
+    local stamp=Storage.save(3,s,{x=0,y=-22,z=.817},0)
+    print("Preview",s.day,#s.people,#s.buildings,"saved",stamp and stamp.stamp or "failed")
+    if stamp then msg.post("/village#view","preview_load") end
+end

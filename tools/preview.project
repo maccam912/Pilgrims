@@ -1,0 +1,5 @@
+[bootstrap]
+main_collection = /dev/preview.collectionc
+[android]
+package = dev.maccam912.pilgrims.debug
+manifest = /builtins/manifests/android/AndroidManifest.xml

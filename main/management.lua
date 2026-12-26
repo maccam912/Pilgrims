@@ -74,7 +74,12 @@ function M.act(a,key,arg,x,y)
     elseif action=="examine" then a:open("discovery");a.focus=val
     elseif action=="learn" then tech(a,val)
     elseif action=="policyset" then
-        s.policy[val]=not s.policy[val];a:changed()
+        if val=="arrivals" then
+            if s.policy.arrivals=="safe" then s.policy.arrivals=false
+            elseif s.policy.arrivals then s.policy.arrivals="safe"
+            else s.policy.arrivals=true end
+        else s.policy[val]=not s.policy[val] end
+        a:changed()
     elseif action:sub(1,7)=="policy_" then
         local k=action:sub(8)
         s.policy[k]=k=="reserve" and (n-1)*30 or n

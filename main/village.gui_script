@@ -56,3 +56,6 @@ function final(self)
     window.set_listener(nil)
     if self.a.s then self.a:save(false) end
 end
+function on_message(self,id)
+    if id==hash("preview_load") and sys.get_engine_info().is_debug then self.a:load(3) end
+end

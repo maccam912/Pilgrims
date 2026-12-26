@@ -216,6 +216,17 @@ local function visitors(s)
     return event("Footsteps at the gate","A group waiting by the hall hopes to winter here. "..n.." adults could join your workforce today. Spare beds "..max(0,C.beds(s)-#s.people)..".","hall",{
         option("Welcome "..n,nil,nil,4,0,{guests=n}),option("Take in one",nil,nil,1,0,{guests=1}),offer("Send directions",nil,nil,0,1)})
 end
+-- Draw each encounter once per valley. A council with no empty beds has no
+-- immigration decision to make. Seasonal work and contracts still move ahead.
+local function next_tale(s,low,high)
+    s.visited=s.visited or {}
+    local pool={}
+    for i=low,high do if not s.visited[i] then pool[#pool+1]=i end end
+    if #pool==0 then return end
+    local pick=pool[W.rand(s,#pool)]
+    s.visited[pick]=true
+    return tales[pick]
+end
 function S.permitted(s,r)
     if r.guests and (C.beds(s)<#s.people+r.guests or #s.people+r.guests>180) then return false,"Needs "..r.guests.." free beds" end
     local ok,missing,n=C.can(s,r.cost)
@@ -261,17 +272,24 @@ function S.day(s)
     end
     if s.trip and s.day>=s.trip.due then S.home(s) end
     if d==42 and s.day>96 then threat(s) end
-    if s.day==12 then s.event=tales[1]
+    if s.day==12 then s.event=next_tale(s,1,1)
     elseif d==28 or d==61 then
-        if s.policy.arrivals then s.event=visitors(s) end
+        if s.policy.arrivals and #s.people<min(180,C.beds(s)) then
+            s.event=visitors(s)
+            if s.policy.arrivals=="safe" then
+                local n=s.event.choices[1].guests
+                if C.days(s)>21 and s.mood>=57 and s.warm>=.99 and s.stock.firewood>=C.forecast(s,16) then
+                    S.choose(s,S.permitted(s,s.event.choices[1]) and 1 or 2)
+                    s.map.milestone="Visitors welcomed"
+                else s.event=nil end
+            end
+        end
     elseif d==13 and s.day>96 or d==49 or d==81 then
         local low,high=2,14
         if d==81 then low=15; high=#tales end
-        local j
-        repeat j=low-1+W.rand(s,high-low+1) until j~=s.last_tale
-        s.last_tale=j; s.event=tales[j]
+        if not s.policy.quiet then s.event=next_tale(s,low,high) end
     end
-    if s.event and s.policy.quiet then S.choose(s,0) end
+    if s.event and s.policy.quiet and not s.event.choices[1].guests then S.choose(s,0) end
     S.advance(s)
 end
 return S

@@ -4,7 +4,7 @@ local W=require("sim.world")
 local E={services={
     station={good="cart",days=48},lamp={good="lantern",days=24},port={good="boat",days=96}
 }}
-local floor,min,max,abs=math.floor,math.min,math.max,math.abs
+local floor,min,max,abs,ceil=math.floor,math.min,math.max,math.abs,math.ceil
 local function countopen(s,id)
     local n=0
     for _,b in ipairs(s.buildings) do if b.type==id then n=n+1 end end
@@ -33,6 +33,7 @@ function E.place(s,id,k,starter)
     if id=="bridge" then k=W.key(floor(W.river(s,t.y)+.5),t.y); t=s.map.tiles[k] end
     local b={type=id,k=k,staff=0,want=min(1,d.jobs),priority=false,recipe=1,done=starter or false,
         remaining=d.labor,work=d.labor,since=s.day,delivered=0,produced={},cycle=0}
+    if id=="smith" then b.recipe=3 end
     if id=="field" then b.crop="roots"; b.next_crop="roots"; b.sown=0; b.growth=0; b.harvest=0 end
     if id=="orchard" then b.care=0; b.harvest=0 end
     if t.kind=="tree" or t.kind=="sapling" then
@@ -105,6 +106,7 @@ function E.recipe(s,b)
     local d=D.building[b.type]
     if not d.recipes then return end
     local r=d.recipes[b.recipe]
+    if b.type=="smith" and b.recipe==3 and s.stock.coal>=2 then r=d.recipes[2] end
     if b.type=="smoke" and b.recipe==1 and s.stock.meat>s.stock.fish then r=d.recipes[3] end
     if b.type=="fold" and C.season(s)==4 then
         return {label="Winter feed",need={grain=1},out=r.out,days=r.days}
@@ -199,6 +201,12 @@ function E.block(s,b)
     if r.need.firewood and s.stock.firewood-r.need.firewood<s.policy.reserve and s.temp<9 then return "Home fuel reserved" end
     local ok,missing=C.can(s,r.need)
     if not ok then return "Needs "..D.item[missing].name:lower() end
+    if r.need.ore and id~="smith" and s.stock.ore-r.need.ore<6 and
+       s.stock.tools<min(C.target(s,"tools"),max(4,ceil(#s.people/6))) then
+        for _,smith in ipairs(s.map.bytype.smith or {}) do
+            if smith.want>0 then return "Iron held for tools" end
+        end
+    end
 end
 function E.rate(s,b,p)
     local speed=(s.stock.tools>=1 and 1 or .61)*(s.mood<27 and .83 or s.mood>82 and 1.09 or 1)

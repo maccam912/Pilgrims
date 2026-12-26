@@ -17,3 +17,4 @@ for i=7,11 do
         if not b or b.wait~="Stock target met" then print(id,b and b.cycle or "-",b and (b.wait or b.staff) or select(2,G.work.available(s,id))) end
     end
 end
+if arg[8] then require("tests.export")(s,arg[8]) end

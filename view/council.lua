@@ -142,9 +142,11 @@ function M.policy(a)
     end
     for i,q in ipairs({{"arrivals","Visitors"},{"family","Births"},{"quiet","Skip events"}}) do
         local p=s.policy[q[1]]
-        B.button(a,"policyset:"..q[1],x+(i-.5)*w/3,y+h-90,w*.286,62,q[2].."  "..(p and "On" or "Off"),nil,p and "green" or nil)
+        local status=p and "On" or "Off"
+        if q[1]=="arrivals" and p then status=p=="safe" and "Auto" or "Ask" end
+        B.button(a,"policyset:"..q[1],x+(i-.5)*w/3,y+h-90,w*.286,62,q[2].."  "..status,nil,p and "green" or nil)
     end
-    u:text("Skipping events declines every offer, including new settlers.",cx,y+h-34,19,B.sub)
+    u:text("Auto welcomes visitors with spare beds, food for 21 days, fuel for 16 days and good morale.",cx,y+h-34,19,B.sub,nil,nil,w-68)
     B.done(a)
 end
 function M.trails(a)

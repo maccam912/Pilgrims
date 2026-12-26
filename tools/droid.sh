@@ -10,6 +10,7 @@ capture() {
     sips -Z 1280 ".tools/${1:-screen}.png" --out ".tools/${1:-screen}-small.png" >/dev/null
 }
 case "${1:-shot}" in
+    install-plain) adb_device install -r "${2:-dist/Pilgrims/Pilgrims.apk}";;
     install)
         adb_device install -r "${2:-dist/Pilgrims/Pilgrims.apk}"
         adb_device shell am force-stop "$pkg"

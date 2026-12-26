@@ -1,0 +1,6 @@
+name: "Preview"
+instances { id: "village" prototype: "/main/village.go" }
+embedded_instances {
+  id: "preview"
+  data: "components { id: \"importer\" component: \"/dev/preview.script\" }"
+}

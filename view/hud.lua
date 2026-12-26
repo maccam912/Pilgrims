@@ -231,7 +231,7 @@ local function inspector(a)
         else u:text("Each shift serves the village",cx,base+90,21,B.sub) end
         local change=b.type=="field" or d.recipes and #d.recipes>1
         if change then
-            local label=b.type=="field" and D.item[b.next_crop].name or r.label
+            local label=b.type=="field" and D.item[b.next_crop].name or d.recipes[b.recipe].label
             B.button(a,"recipe",cx-36,base+159,w-118,62,label,"loop","green")
         else
             local _,cost=W.depot(s,k)

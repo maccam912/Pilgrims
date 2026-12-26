@@ -196,7 +196,7 @@ function C.requirements(s,t)
     if t.charter then add(s.chartered or s.joined,"Seal the valley charter","scroll") end
     if t.winters then
         local n=s.winters+(s.heritage or 0)
-        add(n>=t.winters,math.min(t.winters,n).." / "..t.winters.." winters of experience","snow")
+        add(n>=t.winters,math.min(t.winters,n).." / "..t.winters..(t.winters==1 and " winter" or " winters").." of experience","snow")
     end
     if t.stock then
         for _,key in ipairs(D.stock_order) do

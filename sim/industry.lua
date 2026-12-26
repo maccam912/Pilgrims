@@ -39,6 +39,8 @@ local function build(id,name,cost,labor,jobs,role,skill,tech,desc,extra)
     if skill then D.roles[id]=skill end
 end
 local r=recipe
+D.building.smith.recipes[3]=r("Auto tools",{ore=2,log=1},{tools=2},1.68)
+D.building.smith.desc="Auto uses charcoal for four tools, or a log for two. Six ore are set aside for active smiths when tools run low."
 group("Kilns",{"claypit","brickworks","pottery","saltpan","cooper","preserve"})
 build("claypit","Clay pit",{log=16,stone=6,plank=4},9,2,"Clay digger","Stone","earth","Work a potter’s bank. A nearby storehouse keeps heavy deliveries short.",
     {site="claybank",recipes={r("Dig clay",{},{clay=6},1.94)}})
