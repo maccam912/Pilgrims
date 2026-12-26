@@ -1,0 +1,8 @@
+font: "/assets/fonts/atkinsonhyperlegible_AtkinsonHyperlegible-Bold.ttf"
+material: "/builtins/fonts/font.material"
+size: 46
+antialias: 1
+alpha: 1
+cache_width: 1024
+cache_height: 1024
+characters: "°·•–—’‘“”…×−éàèáöüñ"

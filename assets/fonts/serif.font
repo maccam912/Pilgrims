@@ -1,0 +1,8 @@
+font: "/assets/fonts/spectral_Spectral-SemiBold.ttf"
+material: "/builtins/fonts/font.material"
+size: 80
+antialias: 1
+alpha: 1
+cache_width: 1024
+cache_height: 1024
+characters: "°·•–—’‘“”…×−éàèáöüñ"

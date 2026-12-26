@@ -1,0 +1,48 @@
+"""blender --background --python art/blender/render.py -- [cabin hall ...] [--winter] [--save]"""
+import sys, os
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from buildings import *
+from wilds import WILDS
+BUILDINGS.update(WILDS)
+args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+names=[x for x in args if not x.startswith('--')] or list(BUILDINGS)
+if '--save' in args and not any(not x.startswith('--') for x in args):
+    names=[x for x in BUILDINGS if x not in WILDS and not (x.startswith('mill') and len(x)>4) and x not in ('greenplot','rootsplot','flaxplot','furrows')]+['fir1','birch','deer']
+scene=studio(int(os.environ.get('SAMPLES','12')))
+objects=[]
+for name in names:
+    for snow in ([False,True] if '--winter' in args and not name.startswith('walker') else [False]):
+        key=name+('_snow' if snow else '')
+        walking=name.startswith("walker")
+        if walking: set_camera(scene,96,128,17,37)
+        else: set_camera(scene)
+        if '--missing' in args and (OUT/(key+'.png')).exists():continue
+        m=begin(key,snow)
+        BUILDINGS[name]()
+        obj=m.finish(.007 if walking else .019)
+        if '--no-render' not in args:render(scene,obj,key)
+        obj.hide_render=True
+        objects.append(obj)
+if '--save' in args:
+    for i,obj in enumerate(objects):
+        obj.hide_render=False
+        obj.location=((i%7-3)*6.7,(i//7-2.5)*6.7,0)
+    scene.render.resolution_x=2304
+    scene.render.resolution_y=1536
+    scene.camera.data.ortho_scale=65
+    scene.camera.location=TILT*68+Vector((0,0,2.3))
+    scene.camera.data.clip_end=180
+    bpy.context.preferences.filepaths.save_version=0
+    for area in bpy.context.screen.areas:
+        if area.type=='VIEW_3D':
+            area.spaces.active.region_3d.view_perspective='CAMERA'
+            area.spaces.active.overlay.show_overlays=False
+            area.spaces.active.shading.color_type='MATERIAL'
+    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'art'/'Pilgrims.blend'),compress=True)
+
+    if '--gallery' in args:
+        bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,-.04))
+        bpy.context.object.data.materials.append(shade("Meadow","859E60"))
+        scene.render.filepath=str(ROOT/'docs'/'village-studio.png')
+        bpy.ops.render.render(write_still=True)

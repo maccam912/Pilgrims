@@ -1,0 +1,8 @@
+/.tools
+/art
+/dist
+/docs
+/tests
+/tools
+/node_modules
+/.git
