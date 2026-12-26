@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 device=${PILGRIMS_SERIAL:-emulator-5582}
-pkg=dev.maccam912.pilgrims
+pkg=${PILGRIMS_PACKAGE:-dev.maccam912.pilgrims.debug}
 adb_device() { "${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb" -s "$device" "$@"; }
 show_logs() { adb_device logcat -d -v brief -t 1000 | grep -Ei '(Dynamo|Defold|Pilgrims|ERROR:SCRIPT|AndroidRuntime|DEBUG:SCRIPT)' | grep -Ev '(BackNavigation|Wallpaper|ActivityTask|shell transition|SurfaceFlinger|Transition|Insets|PackageManager|TaskSnapshot|com.android.systemui|ImeTracker|RecentTask)' | tail -40 || true; }
 capture() {

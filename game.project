@@ -25,6 +25,13 @@ shared_state = 1
 
 [android]
 package = dev.maccam912.pilgrims
+manifest = /main/AndroidManifest.xml
+app_icon_36x36 = /assets/launcher/icon36.png
+app_icon_48x48 = /assets/launcher/icon48.png
+app_icon_72x72 = /assets/launcher/icon72.png
+app_icon_96x96 = /assets/launcher/icon96.png
+app_icon_144x144 = /assets/launcher/icon144.png
+app_icon_192x192 = /assets/launcher/icon192.png
 version_code = 1
 minimum_sdk_version = 24
 target_sdk_version = 36
