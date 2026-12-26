@@ -49,6 +49,7 @@ local function draw()
     frames=frames+1
     update(self,0)
     local u=a.ui
+    assert(not u.capped,"Landscape exhausted its GUI budget")
     hi=math.max(u.n,hi)
     for _,hit in ipairs(u.hits) do
         assert(hit.x>=0 and hit.y>=0 and hit.x<=u.w and hit.y<=u.h,
@@ -79,6 +80,14 @@ tap("new");tap("climate:3");tap("difficulty:2");tap("found")
 assert(a.s.region==3)
 tap("pause")
 local s=a.s
+tap("cutaway");assert(a.cutaway);tap("cutaway");assert(not a.cutaway)
+local F=require("view.valley")
+for _,h in ipairs(a.hulls) do if h.building then
+    assert(h.mask and #h.mask==128)
+    if h.k==W.center then
+        assert(F.pick(a,h.x,h.y-h.h*.14)==h.k,"Roof did not select hall")
+    end
+end end
 local function pinch(factor,released)
     local touches={}
     for i=1,2 do
@@ -129,5 +138,36 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
         end
     end
     for _,b in ipairs(s.buildings) do a:inspect(b.k);draw() end
+end
+-- Extreme city scenes at a wide phone aspect. Keep an eye on retained nodes
+-- as the camera crosses dense scenery, open terrain and modal interfaces.
+ww,hh=2640,1080
+a:clear()
+a.camera.x=0;a.camera.y=0;a.camera.goal=nil
+s.weather=9;s.snowpack=1
+local buildings={}
+for _,t in ipairs(s.map.tiles) do
+    if math.abs(t.x)<=24 and math.abs(t.y)<=24 and not t.wet then
+        local b={type="cabin",k=t.k,done=true,staff=0,residents=2}
+        buildings[#buildings+1]=b
+    end
+end
+for i=1,350 do C.add_person(s,19) end
+for _,id in ipairs({"roads","cabin","hunt","site"}) do
+    s.buildings={};s.roads={}
+    for _,b in ipairs(buildings) do
+        if id=="roads" then s.roads[b.k]=true
+        else
+            b.type=id=="site" and "hunt" or id
+            b.done=id~="site";b.work=5;b.remaining=2
+            s.buildings[#s.buildings+1]=b
+        end
+    end
+    W.index(s)
+    a.tool="cabin"
+    for _,scale in ipairs({.56,.64,.72,.81,.95,1.02,1.15,1.25,1.6,2.3}) do
+        a.camera.z=scale;draw()
+    end
+    a:clear()
 end
 print(string.format("%d frames, %d live nodes at peak, %d pooled nodes",frames,hi,count))

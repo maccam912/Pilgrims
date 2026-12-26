@@ -24,6 +24,7 @@ const glyph={
  menu:'<path d="M10 15H54M10 32H54M10 49H54"/>',
  check:'<path d="M10 35L25 50 55 14"/>',
  home:'<path d="M6 31L32 8 58 31M13 28V55H26V38H38V55H51V28M44 17V11H51V24"/>',
+ eye:'<path d="M4 32Q32 -4 60 32Q32 68 4 32Z"/><circle cx="32" cy="32" r="10"/>',
  star:'<path d="M32 6L39 23 58 24 43 37 49 56 32 45 15 56 21 37 6 24 25 23Z"/>',
  target:'<path d="M7 23V8H23M41 8H57V23M57 41V56H41M23 56H7V41"/><circle cx="32" cy="32" r="10"/>',
  flag:'<path d="M13 57V8M13 14Q21 4 34 12T56 11V37Q48 44 34 38T13 39"/>',
@@ -45,6 +46,16 @@ const glyph={
  cross:'<path d="M25 8H39V25H56V39H39V56H25V39H8V25H25Z"/>',
 }
 async function draw(){
+    // Compact isometric path intersections. One quad per tile below street zoom.
+    for(let mask=0;mask<16;mask++){
+        const ends=['104 52','16 8','16 52','104 8']
+        const lines=ends.map((end,i)=>mask&(1<<i)?'M60 30L'+end:'').join('')||'M56 30L64 30'
+        let body=''
+        for(const [w,c,opacity] of [[17,'#856048',.57],[13,'#dbb781',1],[9,'#e5c18d',.75]]){
+            body+='<path d="'+lines+'" stroke="'+c+'" opacity="'+opacity+'" stroke-width="'+w+'" fill="none" stroke-linecap="round"/>'
+        }
+        await svg('lane'+mask,120,60,body)
+    }
     for(const [id,path] of Object.entries(glyph)){
         const fill=['pause','play','fast','fastest','more','star'].includes(id)
         await svg('u_'+id,64,64,'<g '+(fill?'fill="#fff"':stroke)+'>'+path+'</g>')

@@ -270,6 +270,7 @@ function H.draw(a)
     else advisor(a);toolbar(a) end
     if not a.sel or a.tool then
         local x=u.pad+33; local y=u.h-u.bottom-157
+        B.button(a,"cutaway",x,y-209,65,65,false,"eye",a.cutaway and "gold" or nil)
         B.card(u,x,y-67,65,204,B.ink,B.edge,.925,12)
         for i,ic in ipairs({"plus","minus","home"}) do
             local yy=y+(i-3)*67

@@ -20,8 +20,8 @@ void main() {
     highp float day=climate.z;
     highp float t=climate.w;
     highp float phase=climate.x;
-    highp float winter=smoothstep(66.0,76.0,day)*(1.0-smoothstep(89.5,96.0,day))+0.0;
-    highp float autumn=smoothstep(42.0,61.0,day);
+    highp float winter=valley.w;
+    highp float autumn=smoothstep(42.0,61.0,day)*(1.0-smoothstep(85.,96.,day));
     highp float center=5.42+1.42*sin(grid.y*0.284+phase)+0.67*sin(grid.y*0.571+phase*0.5);
     highp float width=climate.y+0.132*cos(grid.y*0.473+phase);
     highp float extent=smoothstep(8.0,32.0,abs(grid.y));
@@ -41,7 +41,7 @@ void main() {
     if (valley.z==3.0) grass=mix(grass,vec3(.957,.773,.373)*(.64+.51*light),.37+.21*a.r);
     if (valley.z==4.0) grass=grass*vec3(.78,.94,1.)+vec3(.0,.013,.091);
     grass=mix(grass,grass*vec3(1.15,.95,.88)+vec3(.078,-.024,.012),autumn);
-    highp float snow=clamp((winter*1.85+.35*b.r+.35*a.g-.49+valley.w)*1.15,0.0,1.0);
+    highp float snow=clamp((winter*1.54+.35*b.r+.35*a.g-.49)*1.15,0.0,1.0);
     highp vec3 powder=mix(vec3(.57,.739,.802),vec3(.964,.966,.934),clamp(light,0.,1.));
     highp vec3 edge=mix(vec3(.605,.504,.333),vec3(.816,.752,.486),a.g);
     grass=mix(edge,grass,smoothstep(.015,.4,d+.21*(a.g-.44)));

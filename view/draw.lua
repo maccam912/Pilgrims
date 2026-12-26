@@ -39,7 +39,7 @@ end
 local Pool={}
 Pool.__index=Pool
 function M.new()
-    return setmetatable({slots={},n=0,prev=0,dx=0,dy=0,opacity=1,hits={},diag={}},Pool)
+    return setmetatable({slots={},ground={},groundPrev=0,n=0,prev=0,dx=0,dy=0,opacity=1,hits={},diag={}},Pool)
 end
 function Pool:begin()
     local ww,hh=window.get_size()
@@ -49,23 +49,36 @@ function Pool:begin()
     self.w=ww/density; self.h=hh/density
     self.sx=1280/self.w; self.sy=720/self.h
     self.n=0;self.hits={};self.dx=0;self.dy=0;self.opacity=1
+    self.underlay=true
     local safe=window.get_safe_area() or {}
     self.pad=max(17,(safe.inset_left or 0)/density+7,(safe.inset_right or 0)/density+7)
     self.top=max(12,(safe.inset_top or 0)/density+5)
     self.bottom=max(12,(safe.inset_bottom or 0)/density+6)
     return true
 end
-function Pool:finish()
-    for i=self.n+1,self.prev do
-        local s=self.slots[i]
+local function hide(slots,now,prev)
+    for i=now+1,prev do
+        local s=slots[i]
         gui.set_enabled(s.last.node,false); s.active=false
     end
-    self.prev=self.n
+end
+-- Keeping scenery separate avoids stranding a disabled text node in every
+-- world slot as the player pans and the number of drawn trees changes.
+function Pool:overlay()
+    hide(self.ground,self.n,self.groundPrev)
+    self.groundPrev=self.n
+    self.underlay=false
+end
+function Pool:finish()
+    hide(self.slots,self.n-self.groundPrev,self.prev)
+    self.prev=self.n-self.groundPrev
 end
 local function take(self,kind)
-    local i=self.n+1; self.n=i
-    local s=self.slots[i]
-    if not s then s={}; self.slots[i]=s end
+    self.n=self.n+1
+    local slots=self.underlay and self.ground or self.slots
+    local i=self.underlay and self.n or self.n-self.groundPrev
+    local s=slots[i]
+    if not s then s={}; slots[i]=s end
     local q=s[kind]
     if not q then
         local n
@@ -75,6 +88,7 @@ local function take(self,kind)
             gui.set_size_mode(n,gui.SIZE_MODE_MANUAL)
         end
         gui.set_adjust_mode(n,gui.ADJUST_STRETCH)
+        gui.set_layer(n,self.underlay and "landscape" or "interface")
         if s.last then gui.move_above(n,s.last.node) end
         q={node=n}; s[kind]=q
     end
@@ -102,6 +116,7 @@ local function scale(q,x,y)
 end
 function Pool:box(id,x,y,w,h,col,alpha,slice,angle)
     if w==0 or h<=0 or alpha==0 then return end
+    if self.underlay and self.n>=4930 then self.capped=true;return end
     local q=take(self,"box")
     local n=q.node
     position(self,q,x,y)

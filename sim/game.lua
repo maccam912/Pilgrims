@@ -38,6 +38,7 @@ function G.new(seed,region,mode)
         if i<=4 then p.coat=96+21*i end
     end
     s.temp,s.sky,s.weather=C.weather(s)
+    s.snowpack=C.snowcover(s)
     C.house(s); E.assign(s); L.morale(s); S.offers(s)
     C.log(s,"Twelve settlers have reached "..s.name..". Four still need shelter.","people",W.center)
     return s
@@ -51,6 +52,7 @@ function G.restore(s)
     assert(s.schema==G.version,"Unknown village format")
     assert(s.people and s.buildings and s.stock,"Missing village records")
     for _,id in ipairs(D.stock_order) do s.stock[id]=s.stock[id] or 0 end
+    if not s.snowpack then s.snowpack=C.snowcover(s) end
     W.restore(s); C.house(s); E.assign(s); L.morale(s,true)
     return s
 end

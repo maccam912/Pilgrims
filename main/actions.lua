@@ -43,6 +43,9 @@ function M.press(a,key,arg)
     elseif not s then return false
     elseif key=="speed" or key=="pause" or key=="one" or key=="two" or key=="three" then a:timeAction(key)
     elseif key=="menu" then a:open("menu")
+    elseif key=="cutaway" then
+        a.cutaway=not a.cutaway
+        a:toast(a.cutaway and "Street view  ·  Tap any footprint" or "Roofs restored")
     elseif action=="nav" then
         if val=="home" then Valley.center(a,W.center) else Valley.zoom(a,a.camera.z*(val=="plus" and 1.21 or 1/1.21)) end
     elseif key=="build" or key=="build_here" then

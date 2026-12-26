@@ -165,6 +165,12 @@ function C.weather(s,day)
     elseif w<.079 then ix=7 end
     return floor(temp+.5),weather[ix],ix
 end
+function C.snowcover(s)
+    local pack=s.snowpack
+    if pack==nil then pack=(s.day%96>=72 or s.day>=96 and s.day%96<3) and .62 or 0 end
+    local snowfall=s.weather==9 and .55 or s.weather==8 and .22 or s.temp<0 and .064 or 0
+    return C.clamp(pack+snowfall-max(0,s.temp)*.042,0,1)
+end
 function C.heat(s,p,temp)
     local cold=C.clamp((9-(temp or s.temp))/17,0,1.75)
     local h=s.map.build[p.home]

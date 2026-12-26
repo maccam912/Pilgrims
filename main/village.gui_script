@@ -39,7 +39,7 @@ function update(self,dt)
     if a.s then
         Valley.draw(a)
         if not a.page then Hud.draw(a) end
-    else Start.title(a) end
+    else u:overlay();Start.title(a) end
     if a.page then screens[a.page](a) end
     if a.flash>0 and a.message then
         local w=math.min(u.w-2*u.pad,math.max(280,require("view.draw").width(a.message,22,"bold")+60))

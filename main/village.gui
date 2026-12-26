@@ -2,6 +2,8 @@ script: "/main/village.gui_script"
 material: "/builtins/materials/gui.material"
 adjust_reference: ADJUST_REFERENCE_PARENT
 max_nodes: 6144
+layers { name: "landscape" }
+layers { name: "interface" }
 fonts { name: "regular" font: "/assets/fonts/regular.font" }
 fonts { name: "bold" font: "/assets/fonts/bold.font" }
 fonts { name: "serif" font: "/assets/fonts/serif.font" }

@@ -6,7 +6,7 @@ local topics={
         "Add a fishing pier on the highlighted bank. Tap it and use + for a second fisher. Place a hunting lodge beside the woods.",
         "Build a woodcutter and a forester. Gatherers stop in winter. Have spare food, logs and firewood before snow arrives."}},
     {"Controls","compass","Move and inspect",{
-        "Drag the land to pan. Pinch or use + and − to zoom. The house button finds your village hall. Map jumps anywhere in the valley.",
+        "Drag the land to pan. Pinch or use + and − to zoom. The eye reveals footprints on crowded streets. The house finds the hall. Map jumps anywhere.",
         "Tap a building for staffing and recipes. Select the star for priority. Select Gather to tap or brush trees, rocks and ruins. Tap a marked resource again to unmark it.",
         "The clock pauses inside menus. Use the top right controls to pause or cycle 1×, 3× and 8×. Swipe across long lists for the next page."}},
     {"Workers","people","Hands and hauling",{

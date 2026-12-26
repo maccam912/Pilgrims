@@ -163,6 +163,7 @@ end
 function L.advance(s)
     s.day=s.day+1
     s.temp,s.sky,s.weather=C.weather(s)
+    s.snowpack=C.snowcover(s)
     for k,v in pairs(s.buff) do s.buff[k]=max(0,v-1) end
     for k,day in pairs(s.changes) do
         if day>0 and day<=s.day then W.change(s,k,-1) end
