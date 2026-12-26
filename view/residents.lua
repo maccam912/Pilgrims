@@ -77,7 +77,7 @@ function M.work(a)
             B.button(a,"look:"..v.k,x+w-115,yy,125,60,"View","target","plain")
         elseif a.tab==2 then
             local p=v
-            u:icon("walker"..p.outfit.."02",x+73,yy,68)
+            u:icon(G.homes.portrait(s,p),x+73,yy,68)
             u:text(p.name,x+122,yy-14,23,B.text,"bold","left",215)
             u:text(C.age(s,p).." yr   ·   "..D.traits[p.trait].name,x+122,yy+16,19,B.sub,"regular","left",219)
             u:text(role(s,p),x+391,yy-14,21,B.light,"bold","left",w-704)
@@ -97,9 +97,10 @@ function M.work(a)
             u:text(d.name,x+131,yy-14,23,B.text,"bold","left")
             u:text(v.residents.." / "..d.beds.." beds",x+131,yy+16,20,B.sub,"regular","left")
             u:text(#nearby>0 and table.concat(nearby,"  ·  ") or "No nearby services",cx+38,yy,21,#nearby>0 and B.green or B.red,"regular","center",w-622)
-            B.button(a,"look:"..v.k,x+w-122,yy,146,60,"View","target","plain")
+            u:hit("members:"..v.k,cx,yy,w-46,77)
+            B.button(a,"members:"..v.k,x+w-122,yy,152,60,"People","people","plain")
         else
-            u:icon("leaf",x+68,yy,42,B.dull)
+            u:icon(G.homes.portrait(s,v) or "leaf",x+68,yy,58,B.sub)
             u:text(v.name,x+120,yy,23,B.text,"bold","left",264)
             u:text("Age "..v.age.."  ·  "..v.cause,cx,yy,22,B.sub)
             u:text(C.date({day=v.day}),x+w-51,yy,20,B.gold,"regular","right")
@@ -114,7 +115,7 @@ function M.person(a)
     local s,u=a.s,a.ui
     local p=C.getperson(s,a.person)
     local x,y,w,h,cx=B.start(a,p.name,842,614,"people","AGED "..C.age(s,p))
-    u:icon("walker"..p.outfit.."02",x+138,y+221,217)
+    u:icon(G.homes.portrait(s,p),x+138,y+221,217)
     u:text(role(s,p),x+287,y+130,31,B.gold,"serif","left")
     u:text(current(s,p),x+287,y+180,23,B.text,"regular","left",w-330)
     local trait=D.traits[p.trait]
@@ -132,11 +133,14 @@ function M.person(a)
         u:text(v[2],xx,y+436,26,B.text,"bold")
         u:text(v[3],xx,y+472,19,B.sub)
     end
+    local actions={{"family","Family","people"}}
     if not p.away then
-        B.button(a,"goto:"..p.k,cx-257,y+h-64,235,69,"Find settler","target","green")
-        if C.adult(s,p) then B.button(a,"pupil:"..p.id,cx,y+h-64,235,69,"Training","school","gold") end
-        if p.home>0 then B.button(a,"look:"..p.home,cx+257,y+h-64,235,69,"Visit home","home") end
+        if C.adult(s,p) then actions[#actions+1]={"pupil:"..p.id,"Training","school","gold"} end
+        actions[#actions+1]={"goto:"..p.k,"Find","target","green"}
+        if p.home>0 then actions[#actions+1]={"members:"..p.home,"Home","home"} end
     end
+    local each=(w-54)/#actions
+    for i,btn in ipairs(actions) do B.button(a,btn[1],x+27+(i-.5)*each,y+h-64,each-10,70,btn[2],btn[3],btn[4]) end
     B.done(a)
 end
 function M.mood(a)

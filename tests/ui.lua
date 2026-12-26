@@ -12,6 +12,10 @@ for line in io.lines('assets/world.atlas') do
     local id=line:match('/([^/]+)%.png')
     if id then known[id]=true end
 end
+for line in io.lines('assets/faces.atlas') do
+    local id=line:match('/([^/]+)%.png')
+    if id then known[id]=true end
+end
 local count,hi=0,0
 local function node()
     count=count+1
@@ -76,7 +80,7 @@ local function page(id,tab)
 end
 draw()
 tap("guide");tap("topic:2");assert(a.tab==2)
-tap("volume_guide:2");for i=9,16 do tap("topic:"..i) end;tap("volume_guide:3");tap("topic:17");tap("back")
+tap("volume_guide:2");for i=9,16 do tap("topic:"..i) end;tap("volume_guide:3");tap("topic:17");tap("topic:18");tap("back")
 tap("new");tap("climate:3");tap("difficulty:2");tap("found")
 assert(a.s.region==3)
 tap("pause")
@@ -102,7 +106,10 @@ tap("build");tap("plan:cabin");tap("prepare");a.sel=W.key(2,1);draw()
 tap("place");assert(s.map.build[W.key(2,1)])
 a:inspect(W.key(2,1));draw();tap("remove");tap("confirm")
 assert(not s.map.build[W.key(2,1)])
-tap("work");tap("tab:2");tap("person:1");tap("back");assert(a.tab==2 and a.page=="work")
+tap("work");tap("tab:2");tap("person:1");tap("family");tap("person:11")
+tap("family");tap("move_home");tap("back");tap("back");tap("members:"..s.people[11].home)
+tap("person:2");tap("back");tap("back");tap("back");assert(a.page=="family" and a.person==1)
+tap("back");tap("back");assert(a.tab==2 and a.page=="work")
 tap("back");tap("council");tap("policy");tap("policy_heat:1");assert(s.policy.heat==1)
 tap("back");tap("back");tap("stores");tap("stock:tools");tap("cap:more");assert(s.limits.tools);tap("cap:auto");assert(not s.limits.tools)
 a:clear();a.speed=8

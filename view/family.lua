@@ -1,0 +1,119 @@
+local G=require("sim.game")
+local H,T,C,W,D=G.homes,G.training,G.core,G.world,G.data
+local B=require("view.widgets")
+local M={}
+local floor=math.floor
+local function services(s,b)
+    local list={}
+    if W.service(s,b.k,"well") then list[#list+1]="Well" end
+    if W.service(s,b.k,"watch") then list[#list+1]="Watch" end
+    if W.service(s,b.k,"market") then list[#list+1]="Market" end
+    return #list>0 and table.concat(list,"  ·  ") or "No nearby services"
+end
+function M.members(a)
+    local u,s=a.ui,a.s
+    local b=s.map.build[a.focus]
+    local d=D.building[b.type]
+    local x,y,w,h,cx=B.start(a,d.name,1006,641,b.type,b.residents.." / "..d.beds.." BEDS")
+    local j,heat=0,0
+    local step=(w-52)/2
+    for _,p in ipairs(s.people) do if p.home==b.k then
+        local xx=x+26+(j%2)*step
+        local yy=y+148+floor(j/2)*98
+        local id="person:"..p.id
+        u:rect(xx+step/2,yy,step-12,88,B.down(a,id) and B.mid or B.base,1,12)
+        u:icon(H.portrait(s,p),xx+52,yy,80)
+        u:text(p.name,xx+106,yy-15,25,B.text,"bold","left",step-157)
+        local status=not C.adult(s,p) and "Child" or p.away and "Exploring" or p.calling or p.skill
+        u:text(C.age(s,p).." yr   ·   "..status.."   ·   "..(p.cold>.12 and "Cold" or "Warm"),xx+106,yy+18,21,p.cold>.12 and B.red or B.green,"regular","left",step-157)
+        u:icon("next",xx+step-37,yy,24,B.gold)
+        u:hit(id,xx+step/2,yy,step-12,92)
+        j=j+1
+        if not p.away then heat=heat+C.heat(s,p) end
+    end end
+    if j==0 then u:text("Ready for a family",cx,y+281,29,B.paper,"serif") end
+    B.line(u,cx,y+502,w-73)
+    u:icon("firewood",x+64,y+559,43)
+    u:text(string.format("%.1f firewood today",heat),x+98,y+558,22,B.light,"bold","left",230)
+    u:text(services(s,b),cx+24,y+559,21,B.sub,"regular",nil,w-588)
+    B.button(a,"look:"..b.k,x+w-151,y+558,234,68,"Find home","target","green")
+    B.done(a)
+end
+function M.family(a)
+    local u,s=a.ui,a.s
+    local p=C.getperson(s,a.person)
+    local x,y,w,h,cx=B.start(a,p.name,1040,653,"home","FAMILY")
+    local left=x+36
+    local width=w*.364
+    local lc=left+width/2
+    local right=left+width+45
+    local rw=x+w-right-34
+    local rc=right+rw/2
+    u:rect(right-22,y+h*.555,1.6,h-145,B.edge)
+    u:icon(H.portrait(s,p),lc,y+213,213)
+    u:text("Generation "..(p.generation or 1).."   ·   "..C.age(s,p).." yr",lc,y+363,25,B.light,"serif","center",width)
+    u:text(p.from and "From "..p.from or s.name,lc,y+399,21,B.sub,"regular","center",width)
+    local skill=p.family_skill
+    local note
+    if skill and not C.adult(s,p) then
+        note="Learning "..skill.." at home   ·   "..floor(T.level(p,skill)).." practice. Lessons continue while a parent is well and shares this house."
+    elseif skill then note="Family trade   ·   "..skill..". Children can gain up to 48 practice at home."
+    else note="A child can learn a parent’s trade each season they share a home." end
+    u:wrap(note,lc,y+449,width,21,B.paper,"regular","center",4,25)
+    B.button(a,"move_home",lc,y+h-63,width,70,"Choose home","home","gold")
+    local list=a.focus
+    B.small(u,right,y+122,"FAMILY RECORD")
+    local first,last=B.pages(a,#list,5,rc,y+h-60,275)
+    for i=first,last do
+        local item=list[i]
+        local q=item.p
+        local dead=q.cause
+        local near=item.province==s.province
+        local key=item.province and not dead and (near and "person:"..q.id or "kin_town:"..item.province)
+        local yy=y+189+(i-first)*79
+        u:rect(rc,yy,rw,73,key and B.down(a,key) and B.mid or B.base,1,9)
+        u:icon(item.face or "leaf",right+42,yy,62,dead and B.dull or "FFFFFF")
+        u:text(q.name,right+84,yy-14,23,B.text,"bold","left",rw-239)
+        local detail
+        if dead then detail="Died at "..q.age.."  ·  "..dead
+        elseif near then detail=item.age.." yr  ·  "..(q.home==p.home and p.home>0 and "Same home" or item.place)
+        else detail=item.place or "Earlier generation" end
+        u:text(detail,right+84,yy+15,20,B.sub,"regular","left",rw-139)
+        u:text(item.role,right+rw-40,yy-14,19,B.gold,"bold","right",132)
+        if key then u:icon("next",right+rw-22,yy,21,B.gold);u:hit(key,rc,yy,rw,76) end
+    end
+    if #list==0 then
+        u:icon("scroll",rc,y+258,111)
+        u:wrap("No relatives recorded here yet. This page follows the family into the next generation.",rc,y+371,rw-72,24,B.sub,"regular","center",4,29)
+    end
+    B.done(a)
+end
+function M.move_home(a)
+    local u,s=a.ui,a.s
+    local p=C.getperson(s,a.person)
+    local list,group=H.addresses(s,p)
+    local x,y,w,h,cx=B.start(a,"Choose a home",1010,639,"home",C.units(#group,"person","people"))
+    local note=group[1].name..(#group>1 and " and "..C.units(#group-1,"child","children") or "")
+    u:text(note,cx,y+120,26,B.light,"serif","center",w-72)
+    u:text("Chosen homes stay fixed. Distance is measured from work, or the hall if idle.",cx,y+161,21,B.sub,"regular","center",w-72)
+    local first,last=B.pages(a,#list,4,cx,y+h-57,238)
+    for i=first,last do
+        local v=list[i]
+        local b=v.home
+        local yy=y+237+(i-first)*87
+        u:rect(cx,yy,w-61,79,B.base,1,12)
+        u:icon(b.type,x+86,yy,76)
+        local xx,zy=W.xy(b.k)
+        u:text(D.building[b.type].name.."   ("..xx..", "..zy..")",x+144,yy-14,22,B.text,"bold","left",302)
+        u:text(services(s,b),x+144,yy+16,20,B.sub,"regular","left",301)
+        u:text(C.units(v.room,"bed").." free",x+476,yy-14,22,B.light,"bold","left",158)
+        u:text(C.units(v.distance,"tile").." away",x+476,yy+16,20,B.sub,"regular","left",158)
+        B.button(a,"look:"..b.k,x+w-273,yy,105,60,"View")
+        B.button(a,"relocate:"..b.k,x+w-132,yy,154,60,"Move","home","green")
+    end
+    if #list==0 then u:wrap("No other home has enough free beds. Build more housing to move this family together.",cx,y+311,w*.65,26,B.sub,"regular","center",3,32) end
+    if group[1].pinned then B.button(a,"unpin_home",x+162,y+h-57,248,65,"Allow upgrades","loop") end
+    B.button(a,"browse:cabin",x+w-159,y+h-57,242,65,"Build housing","cabin")
+    B.done(a)
+end
+return M

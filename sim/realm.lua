@@ -229,7 +229,7 @@ local function camp(s,from)
     add(spec.gift)
     S.offers(s)
 end
-local personal={"kin","name","trait","outfit","practice","skill","health","coat","lifespan","learning","apprentice","lineage","parent_name","calling","trades","certificates"}
+local personal={"kin","name","trait","outfit","practice","skill","health","coat","lifespan","learning","apprentice","lineage","parent_name","calling","trades","certificates","face","parent","grandparent","grandparent_name","generation","children","family_skill","origin"}
 local function settle(s,other,party)
     local depart={}
     for _,p in ipairs(party) do
@@ -237,7 +237,7 @@ local function settle(s,other,party)
         local q=C.add_person(other,22,p.kin)
         for _,key in ipairs(personal) do q[key]=p[key] end
         q.born=other.day-(s.day-p.born)
-        q.from=s.name;q.arrival=other.day
+        q.from=s.name;q.arrival=other.day;q.origin=p.origin or s.name
         q.lineage=p.lineage or s.province.."-"..p.id
         q.k=W.center
     end

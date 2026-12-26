@@ -261,14 +261,19 @@ local function inspector(a)
         B.button(a,"priority",x+w-53,base+159,63,62,false,"star",b.priority and "gold" or nil)
     elseif d.beds then
         local i=0
+        local residents=b.residents or 0
         for _,p in ipairs(s.people) do
-            if p.home==b.k then
-                local step=math.min(28,197/d.beds)
-                i=i+1;u:text(p.name,x+24,base+i*step,21,B.text,"bold","left",w-106)
-                u:text(C.age(s,p).." yr",x+w-26,base+i*step,20,B.sub,"regular","right")
+            if p.home==k then
+                local count=math.min(4,residents)
+                local w1=(w-47)/count
+                local yy=base+54+(residents>4 and math.floor(i/4)*77-24 or 0)
+                u:icon(G.homes.portrait(s,p),x+24+w1*(i%4+.5),yy,math.min(76,w1-4))
+                u:hit("person:"..p.id,x+24+w1*(i%4+.5),yy,w1,71)
+                i=i+1
             end
         end
         if i==0 then u:text("Beds available",cx,base+60,22,B.sub) end
+        B.button(a,"members:"..k,cx,base+174,w-48,59,"Household","people","green")
     else
         u:icon(b.type,cx,base+89,146)
     end

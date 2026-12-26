@@ -11,5 +11,6 @@ textures { name: "homecoming" texture: "/assets/art/return.png" }
 textures { name: "vale" texture: "/assets/art/vale.png" }
 textures { name: "atlas" texture: "/assets/art/atlas.png" }
 textures { name: "terrain" texture: "/assets/art/terrain.png" }
+textures { name: "faces" texture: "/assets/faces.atlas" }
 textures { name: "world" texture: "/assets/world.atlas" }
 materials { name: "land" material: "/main/land.material" }

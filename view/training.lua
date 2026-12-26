@@ -41,7 +41,7 @@ function M.roster(a,x,y,w,h,cx)
         local yy=y+297+(i-first)*77
         local id="pupil:"..p.id
         u:rect(rc,yy,rw,71,B.down(a,id) and B.mid or B.base,1,8)
-        u:icon("walker"..p.outfit.."02",rx+39,yy,61)
+        u:icon(G.homes.portrait(s,p),rx+39,yy,61)
         u:text(p.name,rx+83,yy-13,22,B.text,"bold","left",rw-339)
         local detail=p.course and ("Studying "..p.course.skill) or p.calling and ("Prefers "..p.calling) or D.traits[p.trait].name
         u:text(C.age(s,p).." yrs   ·   "..detail,rx+83,yy+15,19,B.sub,"regular","left",rw-339)
@@ -72,7 +72,7 @@ function M.pupil(a)
     local rw=x+w-36-right
     local rc=right+rw/2
     u:rect(right-27,y+353,1.6,346,B.edge,.85)
-    u:icon("walker"..p.outfit.."02",left+63,y+238,159)
+    u:icon(G.homes.portrait(s,p),left+63,y+238,159)
     u:text(C.age(s,p).." years   ·   "..D.traits[p.trait].name,left+146,y+201,22,B.text,"bold","left",wide-147)
     u:text("Current skill",left+146,y+249,19,B.dull,"bold","left")
     u:text(p.skill.."  "..floor(p.practice),left+146,y+285,25,B.light,"bold","left")

@@ -82,6 +82,19 @@ function M.act(a,key,arg,x,y)
     elseif key=="clear_order" then a.rule={keep=0,line=0,mode=1,volume=2,requests=false}
     elseif key=="save_order" then
         if a:result(G.orders.set(s,a.item,a.rule)) then a:changed();a:back() end
+    elseif action=="members" then a:open("members");a.focus=n
+    elseif key=="family" then a:open("family");a.focus=G.homes.relatives(s,C.getperson(s,a.person))
+    elseif action=="kin_town" then a:open("roads");a.placeId=n
+    elseif key=="move_home" then a:open("move_home")
+    elseif key=="unpin_home" then
+        for _,p in ipairs(G.homes.group(s,C.getperson(s,a.person))) do p.pinned=nil end
+        a:toast("May move into new warmer homes");a:changed()
+    elseif action=="relocate" then
+        local p=C.getperson(s,a.person)
+        if a:result(G.homes.move(s,p,n)) then
+            C.log(s,p.name.." moved to a new home.","home",n)
+            G.life.morale(s,true);a:changed();a:back()
+        end
     elseif action=="training" then
         a:open("work");a.tab=5;a.classFilter=1;a.focus=val
     elseif action=="specialty" then a.focus=val;a.index=1

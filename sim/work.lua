@@ -341,7 +341,7 @@ local function finish_build(s,b)
     b.done=true; b.remaining=0; b.since=s.day; b.staff=0
     if b.clearing=="tree" then C.adjust(s,"log",3,"production") end
     b.clearing=nil; b.growth_before=nil
-    W.index(s); C.house(s); s.reassign=true
+    W.index(s); C.house(s,b); s.reassign=true
     C.log(s,D.building[b.type].name.." finished.","build",b.k)
     C.fx(s,b.k,"ready",1)
     s.built=s.built+1

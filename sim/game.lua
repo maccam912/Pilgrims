@@ -9,6 +9,7 @@ local Regions=require("sim.regions")
 local Realm=require("sim.realm")
 local G={data=D,core=C,world=W,work=E,life=L,story=S,regions=Regions,realm=Realm,version=1}
 Realm.engine(G)
+G.homes=require("sim.households")
 G.training=require("sim.training")
 G.projects=require("sim.projects")
 G.orders=require("sim.orderbook")
@@ -44,6 +45,7 @@ function G.new(seed,region,mode,province)
     for i,age in ipairs({31,28,25,24,36,43,23,21,19,17,10,7}) do
         local p=C.add_person(s,age,i>10 and s.people[i-10].kin or nil)
         p.k=W.key((i%4)-2,math.floor((i-1)/4)-1)
+        if i>10 then G.homes.child(s,p,s.people[i-10]);s.people[i-10].parented=p.born end
         if i<=4 then p.coat=96+21*i end
     end
     s.temp,s.sky,s.weather=C.weather(s)

@@ -2,6 +2,13 @@
 -- view are logical pixels from the top left; the engine may run at any aspect ratio.
 local sprites=require("view.sprites")
 local M={sprites=sprites}
+local portraits={}
+for i=1,24 do
+    for j=1,4 do
+        local id="portrait_"..i.."_"..j
+        portraits[id]=true;sprites[id]={156,156,0,0}
+    end
+end
 local v3,v4=vmath.vector3,vmath.vector4
 local min,max,floor=math.min,math.max,math.floor
 local white="FFFFFF"
@@ -123,14 +130,14 @@ function Pool:box(id,x,y,w,h,col,alpha,slice,angle)
     local flip=w<0
     if flip then w=-w end
     w=w*self.sx;h=h*self.sy
-    local tex=(id=="homecoming" or id=="vale" or id=="terrain" or id=="minimap" or id=="atlas") and id or "world"
+    local tex=(id=="homecoming" or id=="vale" or id=="terrain" or id=="minimap" or id=="atlas") and id or portraits[id] and "faces" or "world"
     if q.tex~=tex then
         gui.set_texture(n,tex); q.tex=tex
         if tex=="terrain" then gui.set_material(n,"land")
         elseif q.image=="terrain" then gui.reset_material(n) end
     end
     if q.image~=id then
-        if tex=="world" then gui.play_flipbook(n,id) end
+        if tex=="world" or tex=="faces" then gui.play_flipbook(n,id) end
         q.image=id; q.w=nil
     end
     if q.w~=w or q.h~=h then

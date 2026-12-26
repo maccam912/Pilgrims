@@ -163,7 +163,7 @@ function M.party(a)
     for i,p in ipairs(party) do
         local xx=left+floor((i-1)/5)*lw*.5
         local yy=y+299+(i-1)%5*48
-        u:icon("walker"..p.outfit.."02",xx+15,yy,43)
+        u:icon(G.homes.portrait(s,p),xx+15,yy,43)
         u:text(p.name,xx+36,yy-9,19,B.text,"bold","left",lw*.5-41)
         u:text(p.skill.."  ·  "..C.age(s,p).." yr",xx+36,yy+11,16,B.sub,nil,"left",lw*.5-44)
     end

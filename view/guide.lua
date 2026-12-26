@@ -68,7 +68,11 @@ local topics={
     {"Training","school","Teaching a trade",{
         "Choose Training in People. Tap a trade and then a candidate. Give a worker a free job preference, or pay for lessons until they reach 67 practice.",
         "A school has two seats. A college has four. Keep teachers at work and supply books to the college. Paused workshops can resume when stocked.",
-        "A master of the same trade helps students learn faster. People remember each trade they have practised and can carry it to a new town."}}
+        "A master of the same trade helps students learn faster. People remember each trade they have practised and can carry it to a new town."}},
+    {"Families","home","Under one roof",{
+        "Tap a house to see who lives there. Choose a portrait, then Family. The family record follows a parent, children and close relatives across the passes.",
+        "Children gain practice in a family trade when they live with a healthy parent. Lessons happen at the turn of each season, up to 48 practice.",
+        "New warm homes take families from colder quarters. Choose a home to move a household and keep it there. Allow upgrades to let the family move again."}}
 }
 function M.guide(a)
     local u=a.ui

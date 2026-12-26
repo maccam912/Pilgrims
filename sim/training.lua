@@ -160,6 +160,22 @@ function T.work(s,p,skill,work)
         if p.course and p.practice>=T.master then graduate(s,p) end
     end
 end
+-- A child can learn a family trade alongside their ordinary schooling.
+function T.family(s)
+    local parents={}
+    for _,p in ipairs(s.people) do if p.lineage then parents[p.lineage]=p end end
+    for _,p in ipairs(s.people) do
+        if p.parent and not C.adult(s,p) and p.home>0 and p.family_skill then
+            local parent=parents[p.parent]
+            local skill=p.family_skill
+            if parent and not parent.away and parent.sick==0 and parent.home==p.home then
+                local n=T.level(p,skill)
+                local cap=math.min(48,T.level(parent,skill))
+                if n<cap then set(p,skill,math.min(cap,n+1.5)) end
+            end
+        end
+    end
+end
 function T.roster(s,skill,filter)
     local list={}
     for _,p in ipairs(s.people) do

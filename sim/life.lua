@@ -5,6 +5,8 @@ local E=require("sim.work")
 local V=require("sim.wards")
 local Q=require("sim.commons")
 local L={}
+local H=require("sim.households")
+local Training=require("sim.training")
 local floor,min,max=math.floor,math.min,math.max
 local function preserve(s)
     local keep=1
@@ -162,7 +164,7 @@ local function grow(s)
     if #parents>=2 and W.rand(s)<chance then
         local parent=parents[W.rand(s,#parents)]
         local child=C.add_person(s,0,parent.kin)
-        parent.parented=s.day
+        H.child(s,child,parent)
         C.log(s,"A cradle for "..child.name..". The village welcomes a child.","people",parent.home)
         s.births=s.births+1; s.cheer=min(19,s.cheer+4); C.house(s)
     end
@@ -193,7 +195,7 @@ function L.advance(s)
             table.remove(s.people,i); s.deaths=s.deaths+1
             s.grief=min(31,s.grief+8)
             C.log(s,p.name.." died of "..cause..", aged "..C.age(s,p)..".","heart",p.home>0 and p.home or W.center)
-            table.insert(s.memorial,1,{name=p.name,age=C.age(s,p),day=s.day,cause=cause})
+            table.insert(s.memorial,1,H.remember(s,p,cause))
             if #s.memorial>40 then table.remove(s.memorial) end
             s.last_death=cause; C.house(s)
         elseif C.adult(s,p) then adult=true end
@@ -213,6 +215,7 @@ function L.advance(s)
         s.despair=0
     end
     if s.day%24==0 then
+        Training.family(s)
         C.knowledge(s,1); L.summary(s)
         if s.map.count.scriptorium then C.knowledge(s,5) end
         if C.season(s)==1 then

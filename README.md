@@ -2,7 +2,7 @@
 
 A single-player settlement game for Android built with Defold. Twelve people have come to a mountain valley. Four of them have nowhere to sleep. Before the river freezes, you need a reliable source of food, warm homes and someone left to chop wood.
 
-[Android APK, version 1.2.0](dist/Pilgrims-1.2.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
+[Android APK, version 1.3.0](dist/Pilgrims-1.3.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
 
 ![A town in winter on Android](docs/winter-town.png)
 
@@ -14,6 +14,12 @@ Install the signed APK on an ARM Android device running Android 7 or newer. Play
 - Build a cabin on clear land. Put a fishing pier on the highlighted bank and add a second fisher. Try a hunting lodge beside the trees, a woodcutter to split logs and a forester to keep the woods alive. Keep one adult free to build.
 - Drag to pan and pinch to zoom. Use the eye to see through roofs and the house to find your hall. Tap a building for workers, priority, recipes and the reason work has stopped. Swipe across long lists to turn a page.
 - Look in the pause menu for the field guide. Follow the charter or set your own pace. A town can keep growing after the charter and the final journey.
+
+## The people in the valley
+
+Tap a home or open People to meet a resident. [Households](docs/household.png) stay put as neighbours come and go. Children can learn a trade at home. The [family record](docs/family.png) follows a parent, grandparents, children, siblings and grandchildren across valleys. Move a family into a spare house to keep them there, or allow moves to newly built, warmer homes.
+
+Under Training, a job preference is free. It gives that person first choice of suitable work when there is a vacancy. A teacher can also train two apprentices at a school or four at a college. A master can help them learn faster. Workers keep previous trades when changing careers.
 
 ## Across the passes
 
@@ -48,7 +54,8 @@ tools/render.sh --winter
 tools/render.sh --save --gallery --no-render
 node tools/draw.cjs
 node tools/pack.cjs
+node tools/portraits.cjs
 node tools/landmarks.cjs
 ```
 
-The illustrated menu, travel map, ending and small inventory illustrations used ImageGen. Prompts and source sheets are in [art/source](art/source/). Architectural concepts were modeled separately in Blender. Original instrumental cues, ambience and sound effects used the Sound plugin. The processed audio ships with the project.
+The illustrated menu, travel map, ending, character portraits and small inventory illustrations used ImageGen. Prompts and source sheets are in [art/source](art/source/). Architectural concepts were modeled separately in Blender. Original instrumental cues, ambience and sound effects used the Sound plugin. The processed audio ships with the project.

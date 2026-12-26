@@ -3,6 +3,7 @@ local W=require("sim.world")
 local Regions=require("sim.regions")
 local V=require("sim.wards")
 local C={}
+local Homes=require("sim.households")
 local min,max,floor=math.min,math.max,math.floor
 function C.clamp(n,a,b) return min(b,max(a,n)) end
 function C.units(n,word,plural)
@@ -117,16 +118,41 @@ function C.eat(s,need)
     end
     return fed
 end
-local initials={"Alda","Cas","Pella","Lio","Tove","Marek","Zia","Bo","Aster","Flint","Jori","Runa","Nell","Kitt","Asa","Otto","Roe","Leif","Dara","Kit","Orrin","Nika","Sella","Alba","Eider","Irma","Adrien","Pearl","Lark","Eben","Nora","Bram","Olive","Rain","Edda","Rafe","Cora","Luz","Sage","Sabin","Bryn","Tam","Fen","Una","Moss","Kaya","Leonie","Ari","Ina","Milo"}
+local names={
+    {"Cas","Lio","Bo","Marek","Flint","Jori","Kit","Asa","Otto","Roe","Leif","Orrin","Eider","Adrien","Eben","Bram","Rain","Rafe","Sabin","Tam","Fen","Moss","Ari","Milo","Tarn","Jan","Basil","Ivan","Sten","Perrin","Mikal","Silas","Erik","Hans","Heath","Nils","Pip","Ioan","Marten","Hugh"},
+    {"Alda","Pella","Tove","Zia","Aster","Runa","Nell","Kitt","Dara","Nika","Sella","Alba","Irma","Pearl","Lark","Nora","Olive","Edda","Cora","Luz","Sage","Bryn","Una","Kaya","Leonie","Ina","Hana","Bea","Eli","Tilda","Anja","Ivy","Mara","Marta","Faye","Lotte","Eira","Yara","Mira","Mabel"}
+}
+local function identity(s,p)
+    local set=names[1+p.outfit%2]
+    local first=(p.id*13+s.seed)%#set
+    local taken,pictures={},{}
+    for _,q in ipairs(s.people) do
+        taken[q.name]=true
+        if q.face then pictures[q.face]=(pictures[q.face] or 0)+1 end
+    end
+    for i=0,#set-1 do
+        local name=set[(first+i)%#set+1].." "..p.kin
+        if not taken[name] then p.name=name;break end
+    end
+    p.name=p.name or (set[first+1].." "..p.kin.." "..p.id)
+    local f=Homes.face(s,p)
+    local start=f>12 and 2+(f-1)%2 or (f-1)%2
+    for i=0,3 do
+        local variant=(start+i)%4
+        local id=1+p.outfit*2+variant%2+12*math.floor(variant/2)
+        if (pictures[id] or 0)<(pictures[f] or 0) then f=id end
+    end
+    p.face=f
+end
 local families={"Reed","Grove","Stone","Pike","Barrow","Bell","West","Cairn","Frost","Baker","Pond","Cartwright","Finch","Thorn","Wells","Ash","Hawke","Larch","Page","Fox","Wood","Dale","Hill","Ford","Birch","Wick","Grey","Heath"}
 function C.add_person(s,age,kin)
     local id=s.next_person; s.next_person=id+1
     local surname=kin or families[W.rand(s,#families)]
-    local first=initials[(id*13+s.seed)%#initials+1]
-    local p={id=id,born=s.day-age*96-(age==0 and 0 or W.rand(s,94)),name=first.." "..surname,kin=surname,
+    local p={id=id,born=s.day-age*96-(age==0 and 0 or W.rand(s,94)),kin=surname,
         k=W.center,trait=W.rand(s,#D.traits),outfit=W.rand(s,6)-1,skill=D.skills[W.rand(s,#D.skills)],
         practice=age>=12 and 24+W.rand(s,26) or 0,health=100,hunger=0,cold=0,sick=0,coat=0,progress=0,
         lifespan=(58+W.rand(s,18))*96,home=0}
+    identity(s,p)
     s.people[#s.people+1]=p
     s.high=max(s.high,#s.people)
     return p
@@ -134,19 +160,7 @@ end
 function C.getperson(s,id)
     for _,p in ipairs(s.people) do if p.id==id then return p end end
 end
-function C.house(s)
-    local homes={}
-    for _,id in ipairs(D.homes) do
-        for _,b in ipairs(s.map.bytype[id] or {}) do
-            b.residents=0
-            for i=1,D.building[id].beds do homes[#homes+1]=b end
-        end
-    end
-    for i,p in ipairs(s.people) do
-        local h=homes[i]
-        if h then p.home=h.k; h.residents=h.residents+1 else p.home=0 end
-    end
-end
+C.house=Homes.arrange
 function C.lowest(s,key)
     local n=100
     for _,p in ipairs(s.people) do n=min(n,p[key]) end
