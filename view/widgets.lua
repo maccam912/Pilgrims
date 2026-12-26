@@ -9,6 +9,10 @@ local B={
     cream="FFF0C8",bronze="F5C87B",oak="381C0B"
 }
 local floor,min,max=math.floor,math.min,math.max
+local fields={roots="rootsplot",grain="field",flax="flaxplot"}
+function B.source(kind,id)
+    return kind=="field" and fields[id] or kind
+end
 function B.card(u,x,y,w,h,color,border,alpha,r)
     r=r or 6
     local lifted=color==B.panel or color==B.ink and h>96 or color==B.dark

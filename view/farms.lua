@@ -23,7 +23,7 @@ local function land(a,x,y,w,k)
     local mid=x+w/2
     local state=status(s,b)
     local name=D.item[id].name
-    u:figure(b.type,x+76,y+171,131)
+    u:figure(B.source(b.type,id),x+76,y+171,131)
     u:text(name,x+155,y+139,32,B.light,"serif","left",w-236)
     u:text(state,x+155,y+181,21,r and B.red or B.text,"bold","left",w-243)
     B.progress(u,x+155+(w-233)/2,y+217,w-233,13,meter(s,b),B.green)
@@ -134,7 +134,7 @@ function M.schedule(a)
         local enabled=unlocked or i==1
         B.card(u,xx,y+302,step-24,267,B.down(a,key) and B.mid or B.base,enabled and B.gold or B.edge)
         u:text("Spring  ·  "..(start+i-1),xx,y+204,22,B.sub,"bold",nil,step-56)
-        u:figure(({grain="field",roots="rootsplot",flax="flaxplot"})[id],xx,y+289,155)
+        u:figure(B.source("field",id),xx,y+289,155)
         u:icon(id,xx+58,y+323,59)
         u:text(D.item[id].name,xx-(enabled and 15 or 0),y+390,26,B.light,"serif",nil,step-141)
         if enabled then

@@ -15,6 +15,20 @@ end
 local function materials(a,p,l,y,w)
     local u,s=a.ui,a.s
     local mid=l+w/2
+    if #p.rows==1 then
+        local row=p.rows[1]
+        local kind=row.route.kind
+        u:text("Source",mid,y+124,30,B.light,"serif")
+        B.line(u,mid,y+159,w)
+        u:figure(B.source(kind,row.id),mid,y+298,212)
+        u:wrap(D.building[kind].desc,mid,y+447,w-68,23,B.text,"regular","center",4,29)
+        if kind=="field" or kind=="orchard" then
+            B.button(a,"farms",mid,y+597,w*.72,66,"Farm book","field","green")
+        else
+            B.button(a,"browse:"..kind,mid,y+597,w*.72,66,D.building[kind].name,"tool_build")
+        end
+        return
+    end
     u:text("Materials",l+7,y+124,30,B.light,"serif","left")
     u:text("Need",l+w-182,y+124,20,B.sub,"bold")
     u:text("Free",l+w-109,y+124,20,B.sub,"bold")
@@ -38,11 +52,6 @@ local function materials(a,p,l,y,w)
             u:text(n,l+w-182+(j-1)*74,yy,21,j<3 and B.sub or ready and B.green or B.red,"bold",nil,68)
         end
         u:hit(key,mid,yy,w,75)
-    end
-    if #p.rows<=1 then
-        local row=p.rows[1]
-        u:figure(row.route.kind,mid,y+298,205)
-        u:wrap(D.building[row.route.kind].desc,mid,y+447,w-68,23,B.text,"regular","center",4,29)
     end
     if #p.rows<=6 then
         u:wrap("Estimates use current recipes, reserves and goods on the way. Tap a material to trace its supply.",mid,y+589,w-32,20,B.sub,"regular","center",3,24)

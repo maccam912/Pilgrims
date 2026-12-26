@@ -49,7 +49,7 @@ local function recipe(a,f,x,y,w)
             u:hit(key,x+width*.5,row,width,step-2)
         end
     else
-        local kind=f.kind
+        local kind=B.source(f.kind,f.id)
         u:figure(kind,x+w*.304,yc-39,155)
         u:icon("arrow",x+w*.623,yc-39,42,B.gold)
         u:wrap(f.building.desc,mid,yc+69,w-45,21,B.sub,"regular","center",3,26)
@@ -69,7 +69,7 @@ local function works(a,f,x,y,w)
     local u,s=a.ui,a.s
     local mid=x+w/2
     local sites=f.sites
-    u:figure(f.kind,x+48,y+138,88)
+    u:figure(B.source(f.kind,f.id),x+48,y+138,88)
     u:text(f.building.name,x+114,y+117,29,B.text,"serif","left",w-133)
     local caption=C.units(f.staff,"worker").." here    ·    "..C.units(f.want,"post")
     if #sites==0 then caption=f.started>0 and "Under construction" or "None in town" end
@@ -77,7 +77,7 @@ local function works(a,f,x,y,w)
     B.line(u,mid,y+192,w)
     if #sites==0 then
         local ok,reason=E.available(s,f.kind)
-        u:figure(f.kind,mid,y+321,187)
+        u:figure(B.source(f.kind,f.id),mid,y+321,187)
         u:text(f.started>0 and "A crew is building here" or ok and "Ready to build" or reason,mid,y+448,23,ok and B.green or B.red,"bold",nil,w-35)
         B.cost(u,f.building.cost,mid,y+504,w-13,40,s,true)
     end
