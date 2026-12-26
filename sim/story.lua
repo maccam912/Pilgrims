@@ -5,6 +5,7 @@ local W=require("sim.world")
 local C=require("sim.core")
 local S={}
 local Orderbook=require("sim.orderbook")
+local Commons=require("sim.commons")
 local min,max,floor,ceil=math.min,math.max,math.floor,math.ceil
 local function chapter(tip,name,text,pass,ideas,silver,icon)
     return {tip=tip,name=name,text=text,pass=pass,ideas=ideas,silver=silver,icon=icon}
@@ -103,7 +104,7 @@ function S.offers(s)
         repeat id=ids[W.rand(s,#ids)] until not prior[id]
         prior[id]=true
         local amount=max(2,floor((19+min(34,C.year(s)*4)+W.rand(s,12))/D.item[id].price))
-        s.offers[i]={id=id,n=amount,pay=ceil(amount*D.item[id].price*1.32),ideas=i>2 and 2 or 1}
+        s.offers[i]={id=id,n=amount,pay=ceil(amount*D.item[id].price*1.32*(1+.24*(s.benefits and s.benefits.credit or 0))),ideas=i>2 and 2 or 1}
     end
 end
 function S.fulfill(s,index)
@@ -272,6 +273,7 @@ end
 function S.day(s)
     local d=s.day%96
     if s.day%24==0 then
+        Commons.season(s)
         S.offers(s)
         Orderbook.season(s,S)
         if s.boons.stars then C.knowledge(s,2) end

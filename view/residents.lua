@@ -6,6 +6,7 @@ local floor,min,max=math.floor,math.min,math.max
 local function role(s,p)
     if p.away then return "On the trail" end
     if not C.adult(s,p) then return W.count(s,"school")>0 and "Pupil" or "Child" end
+    if p.duty then return G.commons.offices[p.duty].role end
     if not p.job then return "Available" end
     if p.job<0 then return "Gathering" end
     local b=s.map.build[p.job]
@@ -18,6 +19,10 @@ local function current(s,p)
         local what=C.items(p.load)
         if what~="" then return "Delivering "..what end
         return "Restocking supplies"
+    end
+    if p.duty then
+        local b=p.visit and s.map.build[p.visit]
+        return b and "Serving the "..D.building[b.type].name:lower() or "On local rounds"
     end
     if p.job then
         if p.job<0 then return "Collecting from the wilds" end

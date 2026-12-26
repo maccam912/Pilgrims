@@ -127,6 +127,11 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     assert(s.rules.tools.keep==1 and s.rules.tools.line==10 and s.rules.tools.requests)
     tap("trade");tap("tab:3");tap("instructions:tools");tap("clear_order");tap("save_order")
     assert(not s.rules)
+    page("council");tap("commons");tap("funding:2");tap("service:2");tap("save_budget")
+    assert(s.commons[1].plan==2 and s.commons[1].mode==2)
+    tap("budget");tap("instructions:coin");tap("back");tap("back");tap("office:3")
+    tap("funding:3");tap("projects");tap("back")
+    s.commons=nil
     s.chapterwork.stage=stage
     page("roads")
     tap("tab:2");tap("tab:3");tap("tab:1")

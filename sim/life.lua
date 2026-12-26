@@ -3,6 +3,7 @@ local C=require("sim.core")
 local W=require("sim.world")
 local E=require("sim.work")
 local V=require("sim.wards")
+local Q=require("sim.commons")
 local L={}
 local floor,min,max=math.floor,math.min,math.max
 local function preserve(s)
@@ -87,9 +88,11 @@ local function person(s,p)
     p.cold=C.clamp(p.cold+cold*.344-(cold<.05 and .25 or 0),0,1.25)
     p.hunger=C.clamp(p.hunger+lack*.337-(lack<.01 and .318 or 0),0,1.25)
     ailment(s,p)
-    local harm=p.hunger*5.4+p.cold*4.2+(p.sick>0 and (p.treated and 1.2 or 2.3) or 0)
+    local care=s.benefits and s.benefits.care or 0
+    local harm=p.hunger*5.4+p.cold*4.2+(p.sick>0 and (p.treated and 1.2 or 2.3)*(1-.38*care) or 0)
     if p.sick>0 and p.cold>.25 then harm=harm+1.78 end
     local heal=harm<.15 and (1.63+min(4,s.variety)*.27+(s.buff.clinic>0 and .97 or 0)) or 0
+    heal=heal*(1+care)
     if s.policy.shift==3 then heal=heal*.7 end
     p.health=min(100,p.health+heal-harm*hard)
     if p.health<=0 then
@@ -132,7 +135,9 @@ local function morale(s,preview)
         {"Chapel",W.count(s,"chapel")>0 and 6 or 0},
         {"Recent events",math.ceil(s.cheer)},
         {"Mourning",-math.ceil(s.grief)},
-        {"Legacy",s.boons.haven and 5 or 0}
+        {"Legacy",s.boons.haven and 5 or 0},
+        {"Public services",Q.morale(s)},
+        {"Feast days",floor(8*(s.benefits and s.benefits.feast or 0)+.5)}
     }
     local target=38
     for _,v in ipairs(parts) do target=target+v[2] end

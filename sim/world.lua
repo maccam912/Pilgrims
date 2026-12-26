@@ -359,7 +359,7 @@ function W.walk(s,p,goal)
         p.at=1; p.to=goal; p.pace=0
     end
     if not p.path then return false end
-    p.pace=(p.pace or 0)+(p.trait==1 and 1.2 or 1)*(p.sick>0 and .71 or 1)*(p.freight and 1.95 or 1)
+    p.pace=(p.pace or 0)+(p.trait==1 and 1.2 or 1)*(p.sick>0 and .71 or 1)*(p.freight and 1.95 or 1)*(1+.16*(s.benefits and s.benefits.pace or 0))
     while p.path[p.at] do
         local k=p.path[p.at]
         local cost=stepcost(s,k,goal)

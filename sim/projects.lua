@@ -3,12 +3,13 @@ local C=require("sim.core")
 local W=require("sim.world")
 local R=require("sim.realm")
 local V=require("sim.wards")
+local Q=require("sim.commons")
 local P={stories=require("sim.chronicles")}
 P.years={2,8,22,48,82,120}
 P.grants={85,370,1460,3900,8140,14500}
 P.ideas={0,28,98,255,420,815}
 P.reward={
-    "Set standing orders for passing merchants and join the chartered towns.",
+    "Seal a charter. Set standing trade orders and fund the commons.",
     "A training fund helps workers learn a new trade 25% faster.",
     "The town may now build its own landmark.",
     "A permanent relay crew adds a caravan slot and lowers freight costs.",
@@ -146,6 +147,7 @@ function P.complete(s,stage)
     C.pay(s,t.goods)
     C.adjust(s,"coin",-P.grants[n]);s.ideas=s.ideas-P.ideas[n]
     s.chapterwork.stage=n;s.chartered=true
+    Q.init(s)
     s.chapterwork.dates=s.chapterwork.dates or {}
     s.chapterwork.dates[n]=s.day
     s.realm.fame=s.realm.fame+n

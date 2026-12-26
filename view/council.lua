@@ -27,7 +27,11 @@ function M.council(a)
         u:text(v[4],xx,yy+60,19,B.sub,"regular","center",step-25)
         u:hit(v[1],xx,yy,step-12,191)
     end
-    u:text(s.ideas.." knowledge    ·    "..C.units(s.relics,"relic").."    ·    "..C.units(s.winters,"winter"),x+39,y+h-64,21,B.gold,"bold","left",w*.48)
+    if s.chapterwork.stage>0 then
+        B.button(a,"commons",x+w*.253,y+h-64,w*.408,72,"Commons","station","green")
+    else
+        u:text(s.ideas.." knowledge    ·    "..C.units(s.relics,"relic").."    ·    "..C.units(s.winters,"winter"),x+39,y+h-64,21,B.gold,"bold","left",w*.48)
+    end
     B.button(a,"roads",x+w*.756,y+h-64,w*.413,72,"Lantern Roads","chart","gold")
     B.done(a)
 end

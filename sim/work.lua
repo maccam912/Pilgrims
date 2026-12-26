@@ -3,6 +3,7 @@ local C=require("sim.core")
 local W=require("sim.world")
 local Regions=require("sim.regions")
 local V=require("sim.wards")
+local Commons=require("sim.commons")
 local E={services={
     station={good="cart",days=48},lamp={good="lantern",days=24},port={good="boat",days=96}
 }}
@@ -329,6 +330,7 @@ function E.assign(s)
     fill(regular)
     while #free>0 and builder() do end
     for _,p in ipairs(free) do p.job=nil; p.progress=0 end
+    Commons.assign(s,free)
     s.reassign=false
 end
 
@@ -524,6 +526,8 @@ function E.tick(s)
             local wear=1
             if p.drop then
                 if W.walk(s,p,p.drop) then deliver(s,p) end
+            elseif p.duty then
+                Commons.work(s,p)
             elseif not p.job then
                 relax(s,p)
             elseif p.job<0 then
@@ -544,7 +548,7 @@ function E.tick(s)
                         local work=E.rate(s,b,p)/12
                         if not b.done then
                             working=true
-                            b.remaining=b.remaining-work
+                            b.remaining=b.remaining-work*(1+.45*(s.benefits and s.benefits.raise or 0))
                             if b.remaining<=0 then finish_build(s,b) end
                         elseif not b.wait and b.staff>0 then
                             working=true
@@ -559,7 +563,7 @@ function E.tick(s)
                             end
                             local skill=D.roles[b.type]
                             wear=1-(b.care_tools or 0)
-                            work=work*(1+(b.mentor or 0))
+                            work=work*(1+(b.mentor or 0))*(1+.85*(s.benefits and s.benefits.learn or 0))
                             if p.skill~=skill then
                                 if p.apprentice~=skill then p.learning=0;p.apprentice=skill end
                                 p.learning=p.learning+work*(s.chapterwork.stage>=2 and 1.25 or 1)*(s.map.count.scriptorium and 2 or 1)

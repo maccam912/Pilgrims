@@ -150,13 +150,34 @@ local function errands(s,a)
         if st.coal<68 and count(s,"kiln")<4 then P.place(s,"kiln") end
     end
 end
+local funding=os.getenv("PILGRIMS_OFFICES") or "mixed"
+local function services(s)
+    if funding=="off" or not s.commons or s.day%24~=0 then return end
+    local Q=G.commons
+    local budget=s.stock.coin-(s.chapterwork.stage==5 and s.chapterwork.years>113 and 15500 or 2100)
+    local slack=C.summary(s).idle
+    for i=1,#Q.offices do
+        if Q.available(s,i) then
+            local costs,n=Q.quote(s,i,2)
+            local mode=1
+            local quote=costs
+            if budget>costs.coin then
+                mode=2
+                local rich=budget>7000 and (slack<n or budget>17500 or not Q.check(s,i,2))
+                if (rich and funding~="local") or funding=="hire" then mode=3;quote=Q.quote(s,i,3) else slack=slack-n end
+                budget=budget-quote.coin
+            end
+            assert(Q.set(s,i,mode,i==2 and s.mood<70 and 2 or 1))
+        end
+    end
+end
 function T.manage(s,a)
     K.manage(s,a)
     if s.day%6~=0 then return end
     if #s.people>30 then s.policy.builders=3 end
     if #s.people>105 then s.policy.arrivals=false elseif #s.people<90 then s.policy.arrivals=true end
     if s.day%24==0 and s.winters>0 then
-        errands(s,a);stores(s,a)
+        errands(s,a);stores(s,a);services(s)
     end
     local i=0
     for _,b in ipairs(s.buildings) do
@@ -191,6 +212,7 @@ function T.report(s)
     end
     local str=string.format("%2d y%3d c%d, %3d prosperous years, %3d residents, %3d coming of age, %4d treatments, %3d works, %2d idle, %5d silver",
         s.province,s.winters,p.stage,p.years,#s.people,p.grown or 0,p.healed or 0,#s.buildings,C.summary(s).idle,s.stock.coin)
-    print(str,table.concat(labels," · "))
+    local note=s.commons and (" · mood "..floor(s.mood).." · services "..s.commons.paid) or ""
+    print(str..note,table.concat(labels," · "))
 end
 return T

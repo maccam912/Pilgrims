@@ -30,6 +30,7 @@ function C.adult(s,p) return (s.day-p.born)>=12*96 end
 function C.needs(s,p)
     local a=C.adult(s,p) and .693 or (s.tech.midwives and .326 or .407)
     return a*(p.trait==4 and .85 or 1)*(s.policy.ration==1 and .8 or s.policy.ration==3 and 1.19 or 1)*D.modes[s.mode].needs
+        *(1-.12*(s.benefits and s.benefits.meal or 0))
 end
 function C.consumption(s)
     local n=0
@@ -158,7 +159,8 @@ function C.summary(s)
         elseif not C.adult(s,p) then m.young=m.young+1
         else
             m.adults=m.adults+1
-            if not p.job then m.idle=m.idle+1
+            if p.duty then m.workers=m.workers+1
+            elseif not p.job then m.idle=m.idle+1
             elseif p.job<0 or s.map.build[p.job] and not s.map.build[p.job].done then m.builders=m.builders+1
             else m.workers=m.workers+1 end
         end
@@ -204,7 +206,7 @@ function C.heat(s,p,temp)
     local district=m.boiler and .68 or m.windwall and .82 or m.sundial and .6 or s.province==11 and 1.3 or 1
     return .611*cold*home*(p.coat>0 and .71 or 1)*(p.trait==2 and .75 or 1)*(1-V.power(s,p.home,"hearthcourt",1))
         *(s.tech.stoves and .8 or 1)*(s.policy.heat==1 and .8 or s.policy.heat==3 and 1.16 or 1)
-        *D.modes[s.mode].needs*district
+        *D.modes[s.mode].needs*district*(1-.22*(s.benefits and s.benefits.hearth or 0))
 end
 function C.forecast(s,days)
     local f=0

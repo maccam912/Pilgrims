@@ -28,6 +28,16 @@ function M.act(a,key,arg,x,y)
         if key=="knowledge" then a.focus=nil end
         if key=="journal" then a.lastnotice=s.notice end
         if a.stack[#a.stack] and a.stack[#a.stack].page==key then a:back() else a:open(key) end
+    elseif key=="commons" or action=="office" then
+        if key=="commons" then a:open("commons") end
+        a.tab=n or 1
+        local r=G.commons.read(s,a.tab)
+        a.funding=r.mode;a.service=r.plan
+    elseif key=="budget" then a:open("budget")
+    elseif action=="service" then a.service=n
+    elseif action=="funding" then a.funding=n
+    elseif key=="save_budget" then
+        if a:result(G.commons.set(s,a.tab,a.funding,a.service)) then a:changed() end
     elseif key=="jump" then Map.jump(a,x,y)
     elseif key=="districts" then a:open("map");a.tab=3
     elseif action=="ward" then a.wardId=n;a:open("ward")

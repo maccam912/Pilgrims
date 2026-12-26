@@ -11,6 +11,7 @@ local G={data=D,core=C,world=W,work=E,life=L,story=S,regions=Regions,realm=Realm
 Realm.engine(G)
 G.projects=require("sim.projects")
 G.orders=require("sim.orderbook")
+G.commons=require("sim.commons")
 local names={"Alderwick","Kestrel Ford","Briarhill","Greenweir","Loam","Westmere","Alder Falls","Kingswood","Mistwood",
     "Finch Hollow","Whitewater","Bellstone","Hearthglen","Ironwood","Larkspur","Driftwood","Stonehaven","Foxmere","Rook Hill","Greymill"}
 function G.name(seed) return names[seed%#names+1] end
@@ -64,7 +65,7 @@ function G.restore(s)
     assert(s.schema==G.version,"Unknown village format")
     assert(s.people and s.buildings and s.stock,"Missing village records")
     for _,id in ipairs(D.stock_order) do s.stock[id]=s.stock[id] or 0 end
-    Realm.init(s)
+    Realm.init(s);G.commons.init(s)
     if not s.snowpack then s.snowpack=C.snowcover(s) end
     W.restore(s); C.house(s); E.assign(s); L.morale(s,true)
     return s
@@ -93,6 +94,13 @@ function G.warnings(s)
     if s.stock.tools<1 then add("tools","Out of tools","stores") end
     if m.sick>0 then add("heart",m.sick.." sick","work") end
     if s.mood<35 then add("heart","Morale is low","mood") end
+    if s.commons then
+        for i=1,#G.commons.offices do
+            if s.commons[i].reason and s.commons[i].mode~=1 then
+                add("coin","Unfunded service","commons");break
+            end
+        end
+    end
     return a
 end
 return G
