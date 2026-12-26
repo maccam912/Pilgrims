@@ -84,6 +84,7 @@ draw()
 tap("guide");tap("topic:2");assert(a.tab==2)
 tap("volume_guide:2");for i=9,16 do tap("topic:"..i) end;tap("volume_guide:3");tap("topic:17");tap("topic:18");tap("topic:19");tap("topic:20");tap("topic:21");tap("back")
 tap("guide");tap("volume_guide:3");for n=22,24 do tap("topic:"..n) end;tap("back")
+tap("guide");tap("volume_guide:4");for n=25,29 do tap("topic:"..n) end;tap("back")
 tap("new");tap("climate:3");tap("difficulty:2");tap("found")
 assert(a.s.region==3)
 tap("pause")
@@ -348,6 +349,57 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     s.realm.returned={days=113,people=1556,age=1724}
     draw();tap("homecoming");tap("leave_relay");assert(not a.page)
     s.realm.returned=nil
+end
+-- Reach a remote site from the two different maps, without changing
+-- the selected province in the travelling council.
+for _,size in ipairs({{2400,1080},{1024,768},{1648,720},{1365,768}}) do
+    ww,hh=unpack(size)
+    local v=G.new(7346)
+    a:start(v,1,nil,20)
+    page("map")
+    tap("tab:4")
+    for i,id in ipairs(W.land.types) do
+        tap("hamlet_type:"..i)
+        local k=a.outsite
+        assert(v.map.tiles[k].site==id)
+        tap("hamlet:"..k);tap("pick_patron:2")
+        assert(a.tab==2 and a.focus==k)
+        tap("pick_patron:1");tap("back")
+    end
+    v.tech.freight=true;v.tech.roads=true;v.tech.earth=true
+    for k,n in pairs(D.building.hamlet.cost) do v.stock[k]=n+10 end
+    page("build")
+    tap("group:6");tap("plan:hamlet");tap("prepare")
+    assert(a.page=="map" and a.tab==4)
+    tap("hamlet_type:1")
+    local k=a.outsite
+    tap("hamlet:"..k);tap("stake:"..k)
+    local site=a.sel
+    tap("place")
+    local b=v.map.claimed[k]
+    assert(b and b.k==site and a.page=="hamlet" and a.focus==k)
+    tap("local_road")
+    assert(a.page=="survey_map")
+    tap("survey_lay");tap("finish")
+    b.done=true
+    W.index(v);E.assign(v)
+    a:inspect(site);draw()
+    tap("hamlet:"..k);tap("pick_patron:2");tap("patron:2");tap("confirm")
+    assert(b.patron==2 and a.page=="hamlet" and a.focus==k)
+    tap("settlers:"..k);tap("back")
+    assert(a.tab==2 and a.focus==k)
+    tap("pick_patron:1");tap("patron:1");tap("confirm")
+    assert(b.patron==1)
+    tap("supply:brick");tap("back")
+    tap("patron:0");tap("confirm");assert(not b.patron)
+    local _,_,h1=E.place(v,"rowhouse",G.hamlets.spot(v,b,"rowhouse"),true)
+    C.house(v)
+    assert(h1)
+    tap("settlers:"..k)
+    tap("move_family")
+    tap("members:"..h1.k);tap("back");tap("back")
+    tap("hamlet_map");tap("hamlet:"..k)
+    tap("local_make:1");assert(a.tool=="claypit" and a.sel==k)
 end
 s=before;a:start(s,1,nil,20)
 -- Extreme city scenes at a wide phone aspect. Keep an eye on retained nodes

@@ -62,7 +62,16 @@ local function recipe(a,f,x,y,w)
     local free=floor(C.spare(s,f.id))
     local reserve=C.reserve(s,f.id)
     local line=free.." free    ·    "..reserve.." reserved    ·    "..floor(s.map.cargo[f.id] or 0).." in transit"
-    u:text(line,mid,y+542,20,B.sub,"regular",nil,w-5)
+    local skill=s.map.patrons and s.map.patrons[f.id]
+    u:text(line,mid,y+(skill and 516 or 542),20,B.sub,"regular",nil,w-5)
+    if skill then
+        local q=skill.offer
+        local text=q.lesson.."    +"..q.extra.." every "..(skill.interval==4 and "4th" or "2nd").." batch"
+        u:icon("hamlet",x+39,y+553,43)
+        u:text(text,x+74,y+552,21,B.green,"bold","left",w-118)
+        u:icon("next",x+w-31,y+552,21,B.green)
+        u:hit("hamlet:"..skill.from.source,mid,y+553,w,52)
+    end
 end
 
 local function works(a,f,x,y,w)

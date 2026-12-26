@@ -2,7 +2,7 @@
 
 A single-player settlement game for Android built with Defold. Twelve people have come to a mountain valley. Four of them have nowhere to sleep. Before the river freezes, you need a reliable source of food, warm homes and someone left to chop wood.
 
-[Android APK, version 1.6.0](dist/Pilgrims-1.6.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
+[Android APK, version 1.7.0](dist/Pilgrims-1.7.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
 
 ![Alder Falls in its thirteenth summer on Android](docs/alder-town.png)
 
@@ -45,6 +45,14 @@ Each of thirteen valleys has its own river, resources, local conditions and cale
 
 Regional chapters reward steady supplies, expertise and trade. Build [district halls](docs/district-halls.png), commission a [local landmark](docs/landmarks.png), issue merchant orders and decide how to pay for public services. Earn a council seat in each valley. On [the lantern relay](docs/relay.png) you decide which town to visit next, when to hurry and which gifts will get the party home.
 
+## Settle beyond the town
+
+After learning Heavy haulage, open [Map → Hamlets](docs/hamlets.png). Choose a distant resource and plan a hall. Connect it to the town, build the works on the site and settle at least four residents within seven tiles of the hall. The households page can find a family that fits.
+
+Each site has two [patrons](docs/patron.png). A potter’s bank can ship clay and bricks to the stove builders or clay and jars to the ferry cooks. Only goods delivered from the site and its nearby workshops count. A full [horse cart](docs/cart.png) needs a continuous road home. Follow it, watch it on the map or leave it to its journey. Silver and supplies arrive when it reaches town.
+
+Keep a patron for three deliveries to learn a new skill. A twelfth brings mastery. The bonus works across this valley while the hamlet remains connected, settled and in business.
+
 ## Build and test
 
 Open `game.project` in Defold or use the scripts from the project root. The scripts use the pinned Defold Bob archive, a JDK (tested with 25), curl and a POSIX shell with Bash. The first build downloads Bob unless `BOB` points to an existing jar. A macOS JDK in `.tools/jdk/Contents/Home` takes precedence over the system JDK.
@@ -62,6 +70,9 @@ luajit tests/paths.lua 130
 luajit tests/supply.lua
 luajit tests/crops.lua
 luajit tests/outlook.lua 128
+luajit tests/wildlife.lua 26
+luajit tests/hamlets.lua
+luajit tests/hamlet_sites.lua 130
 ```
 
 The signed APK and checksum go to `dist/`. The debug package uses a separate app ID and saves. Verification uses the Android SDK at `$ANDROID_HOME` or `~/Library/Android/sdk`, with build tools 36.0.0 by default. The local signing key and password file in `~/.android/pilgrims/` must be backed up together to sign future upgrades. A new machine creates a different identity unless the files are restored or the three signing variables used by `tools/build.sh` are set. Keep the key and password outside Git.

@@ -45,6 +45,13 @@ function F.center(a,k,offset)
 end
 function F.update(a,dt)
     local c=a.camera
+    if a.tracking and not a.page then
+        local b=a.s.map.build[a.tracking]
+        if b and b.journey then
+            local x,y=G.hamlets.track(a.s,b,a.part)
+            if x then c.goal={(x-y)*72,(x+y)*36-21} else a.tracking=nil end
+        else a.tracking=nil end
+    end
     if c.goal then
         local k=1-math.exp(-12.5*dt)
         c.x=blend(c.x,c.goal[1],k);c.y=blend(c.y,c.goal[2],k)
@@ -74,6 +81,7 @@ local function land(a,s,u,c)
 end
 local function visual(s,b,anim)
     if not b.done then return "site" end
+    if b.type=="hamlet" then return G.hamlets.figure(b) end
     if b.type=="field" then
         if (b.sown or 0)<1 or b.harvest>=1 then return "furrows" end
         if b.growth<.71 then return "greenplot" end
@@ -146,6 +154,7 @@ local function valid(s,id,t)
     local d=D.building[id]
     if t.site or d and d.site then return d and d.site==t.site end
     if id=="road" then return not t.kind end
+    if id=="hamlet" then return W.survey(s,t.k,id)>0 end
     if d.ward and not V.spaced(s,t.k,W) then return false end
     if d.terrain=="bank" then return t.bank end
     if d.terrain=="far" then return t.far end
@@ -194,6 +203,25 @@ local function people(a,s,rows,u)
             end
         end
     end end
+end
+local function wagons(a,s,rows,u)
+    local watched
+    for _,b in ipairs(s.map.hamlets) do
+        local x,y,dx,dy,k,pos=G.hamlets.track(s,b,min(1,a.part or 0))
+        if x then
+            local sx,sy=F.view(a,x,y)
+            local i=floor(x+y+.29)
+            local row=rows[i]
+            if row and sx>=-135 and sy>=-90 and sx<=u.w+135 and sy<=u.h+142 then
+                local back=dx+dy<0 and "1" or "0"
+                local frame=a.settings.still and 2 or floor(pos*24)%8
+                local q=s.map.tiles[k].kind=="ridge" and 8 or 0
+                row[#row+1]={sx,sy-q*a.camera.z,"wagon"..back..frame,a.camera.z*.96,dx-dy<0,false,x+y,79}
+                if a.tracking==b.k then watched={sx,sy,i,k} end
+            end
+        end
+    end
+    return watched
 end
 local function live(a,s,u,c)
     local z=c.z
@@ -245,7 +273,7 @@ local function live(a,s,u,c)
                 if mode and mode~="mark" and sy>0 and sy<u.h+36*z and sx>0 and sx<u.w+72*z then
                     local ok=valid(s,mode,t)
                     local clr=ok and "FFF5C7" or "A35638"
-                    if ok and (mode=="bridge" or mode=="fish" or mode=="sawyer" or mode=="mine" or mode=="quarry" or t.site) then
+                    if ok and (mode=="bridge" or mode=="fish" or mode=="sawyer" or mode=="mine" or mode=="quarry" or mode=="hamlet" or t.site) then
                         u:box("lozenge",sx,sy,141*z,70*z,"5AFFBC",.47)
                     end
                     u:box("tileline",sx,sy,144*z,72*z,clr,ok and .64 or .145)
@@ -285,16 +313,25 @@ local function live(a,s,u,c)
             end
         end
     end
+    local watched
     if not street then
         Wildlife.draw(a,rows,F.view)
+        watched=wagons(a,s,rows,u)
         people(a,s,rows,u)
     end
     for i=low,high do
         for _,v in ipairs(objects[i]) do
             local id,x,y,sz,alpha,b,k,t=unpack(v,1,8)
             local tint=(a.place==k and mode and "C8DAA5" or nil)
-            image(u,id,x,y,sz,false,tint,alpha)
             local dim=sprites[id]
+            if watched and not t.wet and (i>watched[3] or k==watched[4]) then
+                local dx=abs(watched[1]-x-dim[3]*sz)-.5*dim[1]*sz
+                local dy=abs(watched[2]-17*z-y-dim[4]*sz)-.5*dim[2]*sz
+                -- Part only the slice of foreground crossing the horse.
+                local obscures=min(1,(53-dx/z)/38,(26-dy/z)/24)
+                if obscures>0 then alpha=alpha*(1-.81*obscures) end
+            end
+            image(u,id,x,y,sz,false,tint,alpha)
             if b or t.site or m.queue[k] or t.kind and t.kind~="ridge" then
                 local top=dim[4]-.5*dim[2]
                 local w=dim[1]*sz

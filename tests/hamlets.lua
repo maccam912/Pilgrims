@@ -1,0 +1,122 @@
+-- A compact fixture for interactions. tests/settle.lua sends a real workforce.
+local G=require("sim.game")
+local C,W,E,H,D,P=G.core,G.world,G.work,G.hamlets,G.data,G.paths
+local L=H.land
+local function new(kind,index)
+    local s=G.new()
+    local site=L.sites(s,W,kind)[1]
+    local k=assert(L.site(s,site,W))
+    assert(not E.available(s,"hamlet"))
+    local b=select(3,E.place(s,"hamlet",k,true))
+    assert(b.source==site and H.houses(s,b)==0 and not H.ready(s,b))
+    local src=select(3,E.place(s,W.land.sites[kind].works,site,true))
+    local order=H.offer(s,b,index)
+    local id=order.needs[2].maker
+    local k2=H.spot(s,b,id)
+    local maker=select(3,E.place(s,id,k2,true))
+    assert(H.maker(s,b,order.needs[2])==maker)
+    for i,r in ipairs(D.building[id].recipes) do if r.out[order.needs[2].id] then maker.recipe=i end end
+    for i,r in ipairs(D.building[src.type].recipes) do if r.out[order.needs[1].id] then src.recipe=i end end
+    local home=select(3,E.place(s,"rowhouse",H.spot(s,b,"rowhouse"),true))
+    C.house(s)
+    for i=1,8 do
+        if H.houses(s,b)>=4 then break end
+        local pick=assert(H.invite(s,b,true))
+        assert(pick.person.pinned==home.k)
+    end
+    assert(H.houses(s,b)>=4)
+    s.tech.roads=true
+    local path=assert(P.plan(s,W.center,k))
+    local spare
+    for _,step in ipairs(path.steps) do
+        if not s.map.build[step] then
+            if s.map.tiles[step].kind~="ridge" then
+                W.change(s,step,0);if W.distance(W.center,step)<19 then spare=step end
+            end
+            s.roads[step]=true
+        end
+    end
+    W.index(s);E.assign(s)
+    assert(H.ready(s,b) and s.map.roadsHome[k][1]==k)
+    assert(H.sign(s,b,index));E.assign(s)
+    assert(H.demand(s,site,order.needs[1].id)==order.needs[1].n)
+    assert(spare and not H.demand(s,W.center,order.needs[1].id))
+    return s,b,order,src,maker,spare
+end
+local function pack(s,b,q,src,maker)
+    for i,spec in ipairs(q.needs) do
+        local k=(i==1 and src or maker).k
+        local start=s.stock[spec.id]
+        assert(H.demand(s,k,spec.id)==spec.n)
+        local n=spec.n+2
+        local bundle={[spec.id]=n}
+        C.give(s,bundle,"production")
+        local wrong=H.collect(s,W.center,bundle)
+        assert(wrong[spec.id]==n and not b.bundles[spec.id])
+        local rest=H.collect(s,k,bundle)
+        assert(rest[spec.id]==2 and b.bundles[spec.id]==spec.n)
+        assert(s.stock[spec.id]==start+2)
+    end
+    assert(H.filled(b,q))
+end
+local function day(s)
+    s.day=s.day+1
+    H.day(s);E.assign(s)
+end
+local total=0
+for _,kind in ipairs(W.land.types) do
+    for index=1,2 do
+        local s,b,q,src,maker,gap=new(kind,index)
+        local value,cost=0,0
+        for key,n in pairs(q.gift) do value=value+n*D.item[key].price end
+        for _,t in ipairs(q.needs) do cost=cost+t.n*D.item[t.id].price end
+        assert(value>cost and value<cost*1.54,q.title.." "..value.."/"..cost)
+        local sign=s.stock.coin
+        pack(s,b,q,src,maker)
+        day(s);day(s)
+        assert(b.journey and not H.sign(s,b,0) and not E.remove(s,b.k))
+        local phase=b.journey
+        assert(E.road(s,gap,false));day(s)
+        assert(not s.map.roadsHome[b.k] and b.journey==phase and s.stock.coin==sign)
+        s=G.restore(G.pack(s));b=s.map.build[b.k]
+        assert(b.journey==phase and not s.map.roadsHome[b.k])
+        assert(E.road(s,gap,true))
+        for i=1,32 do day(s) end
+        assert(not b.journey and b.sales[index]==1 and s.stock.coin==sign+q.gift.coin)
+        assert(not H.demand(s,src.k,q.needs[1].id))
+        assert(H.sign(s,b,3-index))
+        assert(H.delay(s,b)>0)
+        assert(H.sign(s,b,index))
+        for j=2,12 do
+            s.day=b.opens
+            E.assign(s)
+            pack(s,b,q,src,maker)
+            for i=1,32 do day(s) end
+            assert(H.count(b)==j)
+            local a=H.extra(s,{cycle=1},q.bonus)
+            local c=H.extra(s,{cycle=3},q.bonus)
+            assert(a==(j>=12 and q.extra or 0) and c==(j>=3 and q.extra or 0))
+            assert(H.figure(b)==(j>=12 and "hamlet3" or j>=3 and "hamlet2" or "hamlet"))
+        end
+        s.day=b.opens
+        E.assign(s)
+        pack(s,b,q,src,maker)
+        local keep=s.stock[q.needs[1].id]
+        assert(H.sign(s,b,0));E.assign(s)
+        assert(s.stock[q.needs[1].id]==keep+q.needs[1].n)
+        assert(not s.map.patrons[q.bonus] and not next(b.bundles))
+        assert(E.remove(s,b.k))
+        assert(not s.map.claimed[b.source] and W.allowed(s,"hamlet",b.k))
+        total=total+1
+    end
+end
+local s,b,q,src,maker=new("hotspring",2)
+for _,id in ipairs(D.food) do s.stock[id]=0 end
+E.assign(s)
+assert(not H.demand(s,src.k,"roots") and not H.demand(s,maker.k,"bread"))
+s.stock.roots=500;s.rules={roots={keep=498}}
+E.assign(s)
+assert(H.demand(s,src.k,"roots"))
+local left=H.collect(s,src.k,{roots=5})
+assert(left.roots==3 and s.stock.roots==498 and b.bundles.roots==2)
+print(total.." patrons, 144 loads. Checked local output, broken paths, restarts, reserves, tiers and changes of patron.")

@@ -96,7 +96,27 @@ local topics={
     {"Farm book","field","Plan the next spring",{
         "A harvest notice lists the plots it covers. Tap one to check staff, fertility, yield and time to storage. Before frost, a red alert marks crops that may be lost.",
         "Set a planting plan before sowing or for next spring. Changing crops adds ten points to the yield bonus. Growing all three in three years adds five more.",
-        "Stagger all fields repeats the plan across the village. Each plot starts one year later in the cycle than the previous one. Keep a mix of food and weaving crops every year."}}
+        "Stagger all fields repeats the plan across the village. Each plot starts one year later in the cycle than the previous one. Keep a mix of food and weaving crops every year."}},
+    {"Hamlets","hamlet","Make a second home",{
+        "Learn Heavy haulage. Open Map and choose Hamlets. Each kind of site attracts two patrons. Tap the arrows to compare locations. Build a bridge to develop the far bank.",
+        "Choose a site at least 32 tiles from town and place a hall within four tiles of it. Leave more than 14 tiles between halls. A finished hall takes deliveries like a depot.",
+        "The local hall button appears when you visit. Open the hamlet book to order a path, add homes and build the two workshops your patron wants."}},
+    {"Neighbours","rowhouse","Settle the outlying land",{
+        "Tap the beds in a hamlet book. Build homes on the same bank within seven tiles of the hall. Four residents can keep a trade agreement going.",
+        "Only households with no pinned address are invited. Tap Move here to keep a family together and pin their new home. You can also visit a resident’s record to choose a home yourself.",
+        "Crews prefer local work. Households still share the valley’s stores. A well, market or district hall can help a hamlet grow."}},
+    {"Patrons","scroll","A promise each year",{
+        "Compare the two patrons in a hamlet book. Each needs output from the named deposit and a nearby workshop. Tap each supplier to build it or see why it has stopped.",
+        "An agreement takes new local goods above stock targets. Workers still respect reserves and keep twelve days of food. Only what stays in town can count for a guild order.",
+        "Pay attention to the weather. A sun pan needs warmth and dry skies. Use the second recipe to make salt with firewood through winter."}},
+    {"Carts","cart","Bring the load home",{
+        "In the hamlet book choose Survey path. Link the two halls with paths, bridges and finished yards. Let the crews finish clearing obstacles along the route.",
+        "A loaded wagon covers four tiles a day. Follow cart keeps it in sight. Drag away to leave. If a link breaks, the cart waits. Repair road will plan another path.",
+        "Payment arrives when the cart reaches town. The next order opens a year after departure. End an agreement between trips to reclaim any goods already packed."}},
+    {"Lessons","gearworks","Trade secrets",{
+        "After three loads for one patron, workshops in this valley receive extra goods every fourth batch. Twelve loads improve that to every second batch. See the bonus on the Supply page.",
+        "Switching patrons keeps the record of deliveries but only your current patron teaches. Keep the road open and the hamlet settled. If two halls teach the same lesson, only the stronger one applies.",
+        "After three deliveries your loading bay gets a roof. After twelve, look for the bell tower."}}
 }
 local pictures={
     {"tool_build","cabin","fish","hunt","cutter","forester"},
@@ -106,7 +126,7 @@ function M.guide(a)
     local u=a.ui
     local x,y,w,h,cx=B.start(a,"Field guide",1090,675,"tool_help")
     local start=math.floor((a.tab-1)/8)*8
-    B.tabs(a,{"Settlers","Towns","People"},"volume_guide",1+start/8,cx+47,y+39,509,58)
+    B.tabs(a,{"Settlers","Towns","People","Hamlets"},"volume_guide",1+start/8,cx+99,y+39,w-426,58)
     for i=start+1,math.min(#topics,start+8) do
         local v=topics[i]
         local yy=y+119+(i-start-1)*71.8

@@ -9,6 +9,7 @@ local T=require("sim.training")
 local Supply=require("sim.supply")
 local Guild=require("sim.workorders")
 local Crops=require("sim.crops")
+local H=require("sim.hamlets")
 local E={services={
     station={good="cart",days=48},lamp={good="lantern",days=24},port={good="boat",days=96}
 }}
@@ -44,6 +45,7 @@ function E.place(s,id,k,starter)
     local b={type=id,k=k,staff=0,want=min(1,d.jobs),priority=false,recipe=1,done=starter or false,
         remaining=d.labor,work=d.labor,since=s.day,delivered=0,produced={},cycle=0}
     if id=="smith" then b.recipe=3 end
+    if id=="hamlet" then H.start(b,assert(H.land.anchor(s,k,W))) end
     if id=="field" then b.crop="roots"; b.next_crop="roots"; b.sown=0; b.growth=0; b.harvest=0 end
     if id=="orchard" then b.care=0; b.harvest=0 end
     if t.kind=="tree" or t.kind=="sapling" then
@@ -67,6 +69,10 @@ function E.remove(s,k)
     if not b or b.type=="hall" or (b.type=="beacon" or D.building[b.type].monument) and b.done then return false,"This landmark must stay" end
     if b.type=="bridge" and b.done then return false,"Travellers rely on this crossing" end
     if b.type=="camp" and s.trip then return false,"Scouts are still away" end
+    if b.type=="hamlet" then
+        if b.journey then return false,"A loaded cart still needs this road" end
+        H.release(s,b)
+    end
     local d=D.building[b.type]
     for i,v in ipairs(s.buildings) do if v==b then table.remove(s.buildings,i); break end end
     for id,n in pairs(d.cost) do C.adjust(s,id,b.done and floor(n*.5) or n) end
@@ -220,7 +226,9 @@ function E.block(s,b)
     local r=E.recipe(s,b)
     if not r then return end
     local limited=next(r.out)~=nil
-    for key in pairs(r.out) do if not outputfull(s,key) then limited=false end end
+    for key in pairs(r.out) do
+        if not outputfull(s,key) or s.map.ordersDue and H.demand(s,b.k,key) then limited=false end
+    end
     if limited then
         for key in pairs(r.out) do
             if D.item[key].rot and s.stock[key]+(s.map.cargo[key] or 0)<C.target(s,key)-.01 then
@@ -309,10 +317,12 @@ function E.assign(s)
     local function enlist(job,skill)
         if #free==0 then return false end
         local index,best=1,-1e6
+        local hall=m.outlying[abs(job)]
         for i,p in ipairs(free) do
             local level=skill and T.level(p,skill) or 0
             local score=(p.job==job and 88 or 0)+(level>0 and 44+level*.24 or 0)
                 +(p.calling and (p.calling==skill and 211 or -179) or 0)
+                +(hall and m.outlying[p.home]==hall and 102 or 0)
                 -W.distance(p.k,abs(job))*.53-(p.sick>0 and 25 or 0)
             if score>best then best=score; index=i end
         end
@@ -321,6 +331,7 @@ function E.assign(s)
         p.job=job
         return true
     end
+    if #m.hamlets>0 then H.refresh(s) end
     local plan=Guild.prepare(s)
     local sites,priority,regular={},{},{}
     for _,b in ipairs(s.buildings) do
@@ -406,8 +417,9 @@ local function haul(s,p,k,load)
 end
 local function deliver(s,p)
     C.give(s,p.load,"production")
-    if s.workorder then Guild.collect(s,p.load) end
-    if s.almanac.front then Almanac.collect(s,p.load) end
+    local load=s.map.ordersDue and H.collect(s,p.from,p.load) or p.load
+    if s.workorder then Guild.collect(s,load) end
+    if s.almanac.front then Almanac.collect(s,load) end
     local b=s.map.build[p.from]
     if b then b.delivered=b.delivered+1 end
     for id,n in pairs(p.load) do s.map.cargo[id]=max(0,(s.map.cargo[id] or 0)-n) end
@@ -450,7 +462,9 @@ local function process(s,p,b)
         if b.type=="forester" then load=cut(s,b)
         else
             for id,n in pairs(r.out) do
-                if not outputfull(s,id) then load[id]=n end
+                if not outputfull(s,id) or H.demand(s,b.k,id) then
+                    load[id]=n+(s.map.patrons and H.extra(s,b,id) or 0)
+                end
             end
         end
     elseif E.services[b.type] then

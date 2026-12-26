@@ -2,6 +2,7 @@
 local D=require("sim.data")
 local Land=require("sim.land")
 local V=require("sim.wards")
+local Outlands=require("sim.outlands")
 local R=64
 local N=2*R+1
 local W={R=R,N=N,center=R*N+R+1,land=Land}
@@ -119,6 +120,7 @@ function W.index(s)
     end
     for _,v in ipairs(s.orders) do m.queue[v.k]=v end
     V.index(s,W)
+    Outlands.index(s,W)
     m.revision=m.revision+1
     m.paths={}; m.depots={}
 end
@@ -182,6 +184,10 @@ function W.survey(s,k,id)
     local d=D.building[id]
     local t=s.map.tiles[k]
     if not t then return 0,"Outside the valley" end
+    if id=="hamlet" then
+        local anchor,why=Outlands.anchor(s,k,W)
+        return anchor and 1 or 0,why
+    end
     if d and d.ward then return V.survey(s,k,id,W) end
     if d and d.site then
         local info=Land.sites[d.site]

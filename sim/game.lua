@@ -20,6 +20,7 @@ G.workorders=require("sim.workorders")
 G.crops=require("sim.crops")
 G.outlook=require("sim.outlook")
 G.commons=require("sim.commons")
+G.hamlets=require("sim.hamlets")
 G.crossing=require("sim.crossing")
 local names={"Alderwick","Kestrel Ford","Briarhill","Greenweir","Loam","Westmere","Alder Falls","Kingswood","Mistwood",
     "Finch Hollow","Whitewater","Bellstone","Hearthglen","Ironwood","Larkspur","Driftwood","Stonehaven","Foxmere","Rook Hill","Greymill"}
@@ -90,7 +91,10 @@ function G.step(s)
     if s.tick>=D.ticks then
         s.tick=0
         L.advance(s)
-        if not s.over then S.day(s);Realm.day(s);G.almanac.day(s) end
+        if not s.over then
+            S.day(s);Realm.day(s);G.almanac.day(s)
+            if #s.map.hamlets>0 then G.hamlets.day(s) end
+        end
         if s.reassign then E.assign(s) end
     end
     return true

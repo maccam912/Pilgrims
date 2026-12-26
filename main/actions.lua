@@ -47,7 +47,7 @@ function M.press(a,key,arg)
         a.cutaway=not a.cutaway
         a:toast(a.cutaway and "Street view  ·  Tap any footprint" or "Roofs restored")
     elseif action=="nav" then
-        if val=="home" then Valley.center(a,W.center) else Valley.zoom(a,a.camera.z*(val=="plus" and 1.21 or 1/1.21)) end
+        if val=="home" then a.tracking=nil;Valley.center(a,W.center) else Valley.zoom(a,a.camera.z*(val=="plus" and 1.21 or 1/1.21)) end
     elseif key=="build" or key=="build_here" then
         a.anchor=key=="build_here" and a.sel or nil
         a:open("build")
@@ -59,6 +59,10 @@ function M.press(a,key,arg)
         local ok,msg=E.available(s,a.plan)
         if not ok then a:toast(msg,true); return end
         local k=a.anchor
+        if a.plan=="hamlet" and (not k or not W.allowed(s,"hamlet",k)) then
+            a:open("map");a.tab=4
+            return
+        end
         local site=D.building[a.plan].site
         if site and (not k or not s.map.tiles[k] or s.map.tiles[k].site~=site) then
             k=W.land.closest(s,W,site,Valley.tile(a,a.ui.w*.5,a.ui.h*.5),true)
@@ -70,12 +74,16 @@ function M.press(a,key,arg)
     elseif key=="repeat" then a.repeatBuild=not a.repeatBuild
     elseif key=="place" then
         if not a.sel then a:toast("Tap a site on the map first",true);return end
-        local ok,msg=E.place(s,a.tool,a.sel)
+        local ok,msg,b=E.place(s,a.tool,a.sel)
         if not ok then a:toast(msg,true);return end
         local id=a.tool
         if a.repeatBuild and not D.building[a.tool].unique then a.sel=nil else a:clear() end
         a:toast(D.building[id].name.." ordered"..(a.speed==0 and "  ·  Press play to work" or ""))
         a:changed()
+        if id=="hamlet" then
+            a.outsite=b.source
+            a:open("hamlet");a.focus=b.source
+        end
     elseif key=="mark" or key=="road" then a:clear();a.tool=key
     elseif key=="survey" or key=="survey_to" then
         local dest=key=="survey_to" and a.sel

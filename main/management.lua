@@ -5,6 +5,7 @@ local Map=require("view.map")
 local Routes=require("main.routes")
 local Guild=require("main.workorders")
 local Farms=require("main.farms")
+local Hamlet=require("main.hamlets")
 local V=require("sim.wards")
 local M={}
 local function trade(a,name)
@@ -46,6 +47,7 @@ function M.act(a,key,arg,x,y)
     elseif key=="save_budget" then
         if a:result(G.commons.set(s,a.tab,a.funding,a.service)) then a:changed() end
     elseif key=="jump" then Map.jump(a,x,y)
+    elseif Hamlet.commands[action] then Hamlet.act(a,action,n)
     elseif key=="districts" then a:open("map");a.tab=3
     elseif action=="ward" then a.wardId=n;a:open("ward")
     elseif action=="program" then

@@ -43,7 +43,7 @@ function App:open(name,replace)
     self.camera.dx=0;self.camera.dy=0
 end
 function App:clear(keep)
-    self.page=nil; self.stack={}; self.maxpage=1
+    self.page=nil; self.stack={}; self.maxpage=1; self.tracking=nil
     if not keep then self.sel=nil; self.radius=nil; self.tool=nil; self.anchor=nil; self.survey=nil; self.origin=nil end
 end
 function App:back()

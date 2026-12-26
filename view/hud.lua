@@ -1,6 +1,7 @@
 local B=require("view.widgets")
 local V=require("sim.wards")
 local Survey=require("view.survey")
+local Valley=require("view.valley")
 local G=require("sim.game")
 local W,C,D,E,S=G.world,G.core,G.data,G.work,G.story
 local H={}
@@ -189,7 +190,8 @@ local function tools(a)
         B.cost(u,d.cost,x+166,y+19,236,31,s)
         u:rect(x+418,y,1.5,70,B.edge,.81)
         u:wrap(text,x+438,y-12,w-733,22,(ok and B.green or a.sel and B.red or B.sub),"bold","left",2,26)
-        if d.site then B.button(a,"next_site",x+w-236,y,60,66,false,"compass","select")
+        if id=="hamlet" then B.button(a,"hamlet_map",x+w-236,y,60,66,false,"tool_map","select")
+        elseif d.site then B.button(a,"next_site",x+w-236,y,60,66,false,"compass","select")
         else B.button(a,"repeat",x+w-236,y,60,66,false,"loop",a.repeatBuild and "select" or "plain") end
         B.button(a,"place",x+w-111,y,185,69,"Build","check",ok and "gold" or "muted")
     end
@@ -249,9 +251,11 @@ local function inspector(a)
         return
     end
     local d=D.building[b.type]
-    u:figure(b.type,x+67,y+70,99)
-    u:text(d.name,x+130,y+52,31,B.text,"serif","left",w-186)
+    local outpost=b.type=="hamlet"
+    u:figure(outpost and G.hamlets.figure(b) or b.type,x+67,y+70,99)
+    u:text(outpost and G.hamlets.name(s,b) or d.name,x+130,y+52,31,B.text,"serif","left",w-186)
     local state=not b.done and "Construction" or b.wait or (d.jobs>0 and (b.staff>0 and "Working" or "Needs workers") or d.beds and (b.residents or 0).." / "..d.beds.." beds filled" or "In service")
+    if outpost then state=G.hamlets.status(s,b) end
     u:text(state,x+131,y+91,21,(b.wait and B.gold or B.green),"bold","left",w-158)
     B.line(u,cx,y+128,w-39)
     u:wrap(d.desc,x+23,y+158,w-46,21,B.sub,"regular","left",3,25)
@@ -261,6 +265,9 @@ local function inspector(a)
         B.progress(u,cx,base+52,w-70,18,1-b.remaining/b.work)
         u:text(C.units(ceil(b.remaining),"worker-day").." left",cx,base+87,21,B.sub)
         B.button(a,"priority",cx,base+160,w-48,61,b.priority and "Urgent" or "Make urgent","star",b.priority and "select" or nil)
+    elseif outpost then
+        u:figure(G.hamlets.figure(b),cx,base+77,151)
+        u:text(C.units(G.hamlets.houses(s,b),"resident").."    ·    "..C.units(b.sales[1]+b.sales[2],"delivery","deliveries"),cx,base+174,21,B.text,"bold")
     elseif d.jobs>0 then
         B.button(a,"less",x+54,base+19,65,61,false,"minus")
         B.button(a,"more",x+w-54,base+19,65,61,false,"plus")
@@ -327,7 +334,9 @@ local function inspector(a)
         local text=({trade="Trade",trails="Trails",knowledge="Learn",work="Jobs",stores="Stores",districts="Districts"})[act]
         B.button(a,"remove",cx-w*.208,footer,w*.488,62,b.done and "Dismantle" or "Cancel build",nil,"red")
         local product=b.done and G.supply.first(s,b)
-        if b.done and (b.type=="field" or b.type=="orchard") then
+        if outpost then
+            B.button(a,"hamlet:"..b.source,cx+w*.258,footer,w*.391,62,"Hamlet","hamlet","green")
+        elseif b.done and (b.type=="field" or b.type=="orchard") then
             B.button(a,"farms",cx+w*.258,footer,w*.391,62,"Farm book",product,"green",b.k)
         elseif product then B.button(a,"supply:"..product,cx+w*.258,footer,w*.391,62,"Supply",product,"green",b.k)
         else B.button(a,act,cx+w*.258,footer,w*.391,62,text) end
@@ -338,7 +347,23 @@ function H.draw(a)
     H.top(a)
     if a.tool then tools(a)
     elseif a.sel then inspector(a)
-    else advisor(a);toolbar(a) end
+    else
+        advisor(a);toolbar(a)
+        local s=a.s
+        if #s.map.hamlets>0 then
+            local center=Valley.tile(a,u.w/2,u.h/2)
+            local hall=s.map.build[a.tracking]
+            if not hall then
+                for _,b in ipairs(s.map.hamlets) do if W.within(b.k,center,9) then hall=b;break end end
+            end
+            if hall then
+                local x,y=u.w-u.pad-48,u.h-u.bottom-162
+                u:stamp("seal_oak",x,y,91)
+                u:icon("hamlet",x,y-2,65)
+                u:hit("hamlet:"..hall.source,x,y,96,98,nil,nil,G.hamlets.name(s,hall))
+            end
+        end
+    end
     if not a.sel or a.tool then
         local x=u.pad+33; local y=u.h-u.bottom-157
         for i,ic in ipairs({"eye","plus","minus","home"}) do

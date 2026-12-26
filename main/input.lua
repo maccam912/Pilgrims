@@ -26,6 +26,7 @@ local function drag(a,x,y)
     local dx,dy=x-t.x,y-t.y
     if not t.dragged and dx*dx+dy*dy>=13*13 then t.dragged=true end
     if t.dragged and not t.hit and not a.page and a.s then
+        a.tracking=nil
         if a.tool=="road" or a.tool=="mark" then
             local n=max(1,ceil((abs(x-t.px)+abs(y-t.py))/(16*a.camera.z)))
             for i=0,n do

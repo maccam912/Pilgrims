@@ -5,6 +5,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from buildings import *
 from wilds import WILDS
 from reeds import CREATURES
+from caravan import HALLS,WAGONS
+CREATURES.update(WAGONS)
+BUILDINGS.update(HALLS)
 from industry import WORKS,SITES
 from districts import DISTRICTS
 from monuments import LANDMARKS
@@ -17,7 +20,7 @@ BUILDINGS.update(CREATURES)
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 names=[x for x in args if not x.startswith('--')] or list(BUILDINGS)
 if '--save' in args and not any(not x.startswith('--') for x in args):
-    names=[x for x in BUILDINGS if x not in WILDS and x not in CREATURES and x not in SITES and not (x.startswith('mill') and len(x)>4) and x not in ('greenplot','rootsplot','flaxplot','furrows')]+['fir1','birch','deer']
+    names=[x for x in BUILDINGS if x not in WILDS and x not in CREATURES and x not in ("hamlet2","hamlet3") and x not in SITES and not (x.startswith('mill') and len(x)>4) and x not in ('greenplot','rootsplot','flaxplot','furrows')]+['fir1','birch','deer']
 scene=studio(int(os.environ.get('SAMPLES','12')))
 objects=[]
 for name in names:

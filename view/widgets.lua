@@ -61,7 +61,7 @@ function B.button(a,key,x,y,w,h,label,icon,tone,arg)
     if icon and (compact[key] or label=="View" and icon=="target" or key=="back" and (label=="Back" or label=="Cancel" or label=="Done")) then
         label=false
     end
-    local mark=icon and not label and symbols[icon] and w<=h*1.35 and tone~="muted"
+    local mark=icon and (icon~="back" or key=="back") and not label and symbols[icon] and w<=h*1.35 and tone~="muted"
     if mark then
         u:stamp(symbols[icon],x,y+dy,min(w,h)*(press and .87 or .96))
     else
