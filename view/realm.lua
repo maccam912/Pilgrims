@@ -181,7 +181,7 @@ function M.party(a)
             local yy=y+299+floor(j/5)*70
             local can=s.stock[key]>=n
             local link="stock:"..key
-            u:rect(xx,yy,rw*.2-6,64,can and B.base or "54332B",1,8)
+            u:rect(xx,yy,rw*.2-6,64,can and B.base or "E5B48C",1,8)
             u:icon(key,xx,yy-11,36)
             u:text(n,xx,yy+18,19,can and B.text or B.red,"bold")
             u:hit(link,xx,yy,rw*.2-4,66)

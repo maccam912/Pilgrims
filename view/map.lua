@@ -38,7 +38,7 @@ end
 function M.map(a)
     paint(a)
     local u,s=a.ui,a.s
-    local x,y,w,h,cx=B.start(a,"Valley map",1082,678,"compass",s.name)
+    local x,y,w,h,cx=B.start(a,"Valley map",1082,678,"tool_map",s.name)
     B.tabs(a,{"Terrain","Sites","Districts"},"tab",a.tab,cx+19,y+39,451,57)
     local d=min(w*.52,h-133)
     local left=x+30; local top=y+101

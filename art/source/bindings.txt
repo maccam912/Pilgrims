@@ -1,0 +1,14 @@
+Create a high-resolution orthographic sprite sheet on a transparent background for an original alpine medieval strategy game. Perfectly square canvas. Exactly 3 columns × 3 rows of nine separate circular interface tokens shown perfectly front-on, all same size, centered on an invisible even grid, with generous clear gaps, no touching. Each icon is a jewel of crisply painted old-world craftsmanship. Dark oxblood red wax, honey pine wood, warm gold brass, rich walnut, ivory parchment and pine green, painterly realism of a detailed historical game. No scenery. The tokens must read very clearly even at 80 pixels.
+Top row, left to right:
+1. A sculptural red sealing wax disk on a round antique beveled brass base with a very large clear bright raised ivory PLAY TRIANGLE pointing right embossed in its middle. Bold simple play triangle. Small dotted gilding around the outer rim.
+2. A round brass-bound pine green enamel medallion with one very large raised gold PLUS SIGN in its center. Simple thick plus.
+3. A round dark walnut wooden disk with an ornate brass rim holding a clearly recognizable big gold eight-toothed CLOCKWORK GEAR cog in the center.
+Middle row:
+4. Round brass rim with dark walnut center, with a relief of a fully OPEN cream book with a red ribbon bookmark.
+5. Round brass rim with dark walnut center, a stack of three CLOSED embossed LEATHER JOURNALS tied with a strap, each lying flat one on top of another.
+6. Round brass rim with dark walnut center and a thick ivory LEFT CHEVRON pointing left.
+Bottom row:
+7. A perfectly BLANK round brass rimmed walnut token with a very dark warm wooden center and no symbol or markings inside.
+8. A perfectly BLANK round brass rimmed green leather token with NO symbol in the pine green center.
+9. A perfectly BLANK round brass rimmed red wax seal with absolutely NO markings on the empty red wax center.
+All nine tokens concentric, full circles, straight overhead camera. Restrained high contrast gold edging, subtle material grain patina and highlights. No extra objects, no square tiles, no text, no letters or numbers, no divider lines, no drop shadow on background.

@@ -9,7 +9,7 @@ for i,g in ipairs(D.build_groups) do
 end
 function M.build(a)
     local u,s=a.ui,a.s
-    local x,y,w,h,cx=B.start(a,"Build",1134,678,"build")
+    local x,y,w,h,cx=B.start(a,"Build",1134,678,"tool_build")
     local shelf=a.group>6 and 2 or 1
     B.tabs(a,{"Village","Industry"},"shelf",shelf,x+w-338,y+39,461,59)
     local group=D.build_groups[a.group]
@@ -26,13 +26,12 @@ function M.build(a)
         local chosen=id==selected
         local key="plan:"..id
         local locked=d.tech and not s.tech[d.tech]
-        local can=E.available(s,id)
         B.card(u,px,py,step-12,tall-12,chosen and B.mid or B.base,chosen and B.gold or B.edge)
         if chosen then
             u:box("glow",px,py-23,step*.876,tall*.8,"B6B475",.25)
             u:icon("check",px+step/2-34,py-tall*.5+33,24,B.light)
         end
-        u:icon(id,px,py-29,icon,locked and "ADC2BD" or "FFFFFF")
+        u:figure(id,px,py-29,icon,locked and "A99076" or "FFFFFF")
         u:text(d.name,px,py+tall*.181,24,chosen and B.light or B.text,"bold",nil,step-31)
         if locked then
             u:text(D.tech[d.tech].name,px,py+tall*.35,19,B.dull,"regular",nil,step-45)

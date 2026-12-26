@@ -1,7 +1,8 @@
 -- A retained pool behind a small immediate drawing API. Coordinates throughout the
 -- view are logical pixels from the top left; the engine may run at any aspect ratio.
 local sprites=require("view.sprites")
-local M={sprites=sprites}
+local bindings=require("view.bindings")
+local M={sprites=sprites,bindings=bindings}
 local portraits={}
 for i=1,24 do
     for j=1,4 do
@@ -130,14 +131,14 @@ function Pool:box(id,x,y,w,h,col,alpha,slice,angle)
     local flip=w<0
     if flip then w=-w end
     w=w*self.sx;h=h*self.sy
-    local tex=(id=="homecoming" or id=="vale" or id=="terrain" or id=="minimap" or id=="atlas") and id or portraits[id] and "faces" or "world"
+    local tex=(id=="homecoming" or id=="journal" or id=="terrain" or id=="minimap" or id=="atlas") and id or bindings[id] and "bindings" or portraits[id] and "faces" or "world"
     if q.tex~=tex then
         gui.set_texture(n,tex); q.tex=tex
         if tex=="terrain" then gui.set_material(n,"land")
         elseif q.image=="terrain" then gui.reset_material(n) end
     end
     if q.image~=id then
-        if tex=="world" or tex=="faces" then gui.play_flipbook(n,id) end
+        if tex=="world" or tex=="bindings" or tex=="faces" then gui.play_flipbook(n,id) end
         q.image=id; q.w=nil
     end
     if q.w~=w or q.h~=h then
@@ -158,16 +159,22 @@ function Pool:rect(x,y,w,h,col,alpha,radius)
     local t=r<=4 and 4 or r<=10 and 10 or r<=18 and 18 or 32
     self:box("round"..t,x,y,w,h,col,alpha,min(t+1,w*.42,h*.42))
 end
-function Pool:icon(id,x,y,size,col,alpha)
-    if not id then return end
-    local item="i_"..id
-    local sprite=sprites[item] and item or id
-    local a=sprites[sprite]
+function Pool:stamp(id,x,y,width,col,alpha,angle)
+    local dim=bindings[id]
+    return self:box(id,x,y,width,math.abs(width)*dim[2]/dim[1],col,alpha,nil,angle)
+end
+function Pool:figure(sprite,x,y,size,col,alpha)
+    local a=sprites[sprite] or bindings[sprite]
     if a then
         local d=size/max(a[1],a[2])
         return self:box(sprite,x,y,a[1]*d,a[2]*d,col,alpha)
     end
-    return self:box("u_"..id,x,y,size,size,col,alpha)
+    return self:box("u_"..sprite,x,y,size,size,col,alpha)
+end
+function Pool:icon(id,x,y,size,col,alpha)
+    if not id then return end
+    local item="i_"..id
+    return self:figure(sprites[item] and item or id,x,y,size,col,alpha)
 end
 function Pool:text(label,x,y,size,col,font,align,limit,alpha)
     if label==nil or label=="" or alpha==0 then return end
@@ -206,8 +213,8 @@ function Pool:wrap(label,x,y,width,size,col,font,align,maxlines,leading)
     end
     return y
 end
-function Pool:hit(key,x,y,w,h,action,arg)
-    self.hits[#self.hits+1]={key=key,x=x+self.dx,y=y+self.dy,w=w,h=h,action=action or key,arg=arg}
+function Pool:hit(key,x,y,w,h,action,arg,hint)
+    self.hits[#self.hits+1]={key=key,x=x+self.dx,y=y+self.dy,w=w,h=h,action=action or key,arg=arg,hint=hint}
 end
 function Pool:pick(x,y)
     for i=#self.hits,1,-1 do

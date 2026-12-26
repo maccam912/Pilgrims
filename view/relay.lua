@@ -203,16 +203,16 @@ function M.homecoming(a)
     local w,h=u.w,u.h
     local z=max(w*.5,h)
     u:box("homecoming",w*.5,h*.5,z*2,z)
-    u:box("shade",w*.304,h*.5,w*.757,h,"061922",.71)
+    u:box("shade",w*.304,h*.5,w*.757,h,"23110B",.71)
     u:hit("panel",w*.5,h*.5,w,h,"noop")
     local cx=max(w*.244,u.pad+258)
     local y=h*.5
-    u:box("crest",cx,y-263,189,65,B.gold)
-    u:text("The Long Return",cx,y-178,59,B.light,"serif","center",503)
-    u:box("ornament",cx,y-122,390,29,B.gold)
-    u:wrap("On the night they came over the ridge, a child held a candle to the glass. In every valley a window answered.",cx,y-56,469,26,B.text,"serif","center",5,34)
-    u:text("THIRTEEN TOWNS   ·   "..record.people.." PEOPLE",cx,y+105,20,B.gold,"bold","center",465)
-    u:text(record.age.." winters together   ·   "..record.days.." days on the road",cx,y+147,22,B.paper,"regular",nil,485)
+    u:box("crest",cx,y-263,189,65,B.bronze)
+    u:text("The Long Return",cx,y-178,59,B.cream,"serif","center",503)
+    u:box("ornament",cx,y-122,390,29,B.bronze)
+    u:wrap("On the night they came over the ridge, a child held a candle to the glass. In every valley a window answered.",cx,y-56,469,26,B.cream,"serif","center",5,34)
+    u:text("THIRTEEN TOWNS   ·   "..record.people.." PEOPLE",cx,y+105,20,B.bronze,"bold","center",465)
+    u:text(record.age.." winters together   ·   "..record.days.." days on the road",cx,y+147,22,B.cream,"regular",nil,485)
     B.button(a,"leave_relay",cx,y+244,404,72,"Keep playing","play","gold")
 end
 return M

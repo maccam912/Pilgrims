@@ -2,19 +2,20 @@
 
 A single-player settlement game for Android built with Defold. Twelve people have come to a mountain valley. Four of them have nowhere to sleep. Before the river freezes, you need a reliable source of food, warm homes and someone left to chop wood.
 
-[Android APK, version 1.4.0](dist/Pilgrims-1.4.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
+[Android APK, version 1.5.0](dist/Pilgrims-1.5.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
 
-![A town in winter on Android](docs/winter-town.png)
+![Alder Falls in its thirteenth summer on Android](docs/alder-town.png)
 
 ## Play
 
 Install the signed APK on an ARM Android device running Android 7 or newer. Play in landscape. The game works offline. Saves live in the app's private storage. Installing an update with the same signature keeps them. Uninstalling clears that storage.
 
-- Start in the first climate at the middle difficulty. The top left date opens the calendar. Tap the food basket to see how long supplies will last. Pause or cycle 1×, 3× and 8× at the top right.
+- Press the wax seal on the [journal](docs/journal.png) to play. Once you have a town, the bound books open saved games and the green plus starts a new one. Try [Alder Vale at Settler difficulty](docs/valleys.png).
+- Hold any main tool until its name appears. Slide along the strip to read the others, then release safely. The top left date opens the calendar. Tap the food basket to see how long supplies will last. Pause or cycle 1×, 3× and 8× at the top right.
 - Build a cabin on clear land. Put a fishing pier on the highlighted bank and add a second fisher. Try a hunting lodge beside the trees, a woodcutter to split logs and a forester to keep the woods alive. Keep one adult free to build.
 - Drag to pan and pinch to zoom. Use the eye to see through roofs and the house to find your hall. Tap a building for workers, priority, recipes and the reason work has stopped. Swipe across long lists to turn a page.
 - For long connections, choose Paths, Connect, then [Map](docs/route-chart.png). Tap a destination. Clear land takes paths immediately. Workers gather the marked trees and rocks before finishing other sections. With Cobbled paths, workers can carve steps into a ridge.
-- Look in the pause menu for the field guide. Follow the charter or set your own pace. A town can keep growing after the charter and the final journey.
+- Open the [field guide](docs/guide.png) with the book in the pause menu. Follow the charter or set your own pace. A town can keep growing after the charter and the final journey.
 
 ## The people in the valley
 
@@ -63,6 +64,10 @@ node tools/draw.cjs
 node tools/pack.cjs
 node tools/portraits.cjs
 node tools/landmarks.cjs
+tools/journal.sh --save
+node tools/bindery.cjs
 ```
 
-The illustrated menu, travel map, ending, character portraits and small inventory illustrations used ImageGen. Prompts and source sheets are in [art/source](art/source/). Architectural concepts were modeled separately in Blender. Original instrumental cues, ambience and sound effects used the Sound plugin. The processed audio ships with the project.
+The [journal scene](art/Journal.blend) and buildings are modeled in Blender. The live menu adds buildings and inhabitants based on your save. The painted sign, seals, tools, landscapes, travel map, ending and portraits used ImageGen. Prompts and source sheets are in [art/source](art/source/). Original instrumental cues, ambience and sound effects used the Sound plugin. The processed audio ships with the project.
+
+The typefaces are static instances of [Bitter](https://github.com/google/fonts/tree/main/ofl/bitter) and [Alegreya](https://github.com/google/fonts/tree/main/ofl/alegreya) under the SIL Open Font License. See [assets/fonts](assets/fonts/) for the licenses. To recreate the static fonts, run `python3 tools/fonts.py` with fonttools 4.69.1.

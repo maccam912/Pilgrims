@@ -46,7 +46,15 @@ end
 local function meta(record,slot)
     if not record then return end
     local s=record.state
-    return {slot=slot,stamp=record.stamp,name=s.name,date=C.date(s),people=#s.people,mode=s.mode,region=s.region,seed=s.seed,
+    local town={}
+    for _,b in ipairs(s.buildings) do
+        if b.done then town[b.type]=true end
+    end
+    local monument=G.data.monuments[s.province or 1]
+    local silhouette=town[monument] and monument or town.clocktower and "clocktower" or
+        town.chapel and "chapel" or town.school and "school" or "cabin"
+    local quay=town.trade and "trade" or town.market and "market" or town.barn and "barn" or "shed"
+    return {display={silhouette,quay},slot=slot,stamp=record.stamp,name=s.name,date=C.date(s),people=#s.people,mode=s.mode,region=s.region,seed=s.seed,
         over=s.over,towns=s.realm and s.realm.founded or 1}
 end
 function M.list()

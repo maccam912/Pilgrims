@@ -50,6 +50,7 @@ function update(self,dt)
         u:text(a.message,u.w/2,y,22,a.bad and B.red or B.light,"bold","center",w-32)
         u.opacity=1
     end
+    Input.hint(a)
     u:finish()
 end
 function on_input(self,id,value) return Input.input(self.a,id,value) end

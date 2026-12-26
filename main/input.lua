@@ -7,12 +7,22 @@ end
 local function begin(a,x,y)
     if a.page then a.flash=0 end
     local hit=a.ui:pick(x,y)
-    a.touch={x=x,y=y,px=x,py=y,time=a.time,key=hit and hit.key,hit=hit}
+    a.touch={x=x,y=y,px=x,py=y,time=a.time,began=a.time,key=hit and hit.key,hit=hit}
     a.camera.goal=nil;a.camera.dx=0;a.camera.dy=0
 end
 local function drag(a,x,y)
     local t=a.touch
     if not t then return end
+    if t.hinted then
+        -- After the first label appears the whole strip is safe to explore.
+        -- Never start a brush gesture, flip a page or act on release.
+        local hit=a.ui:pick(x,y)
+        if hit and hit.action~="noop" then
+            t.hit=hit;t.key=hit.key
+        end
+        t.px=x;t.py=y
+        return
+    end
     local dx,dy=x-t.x,y-t.y
     if not t.dragged and dx*dx+dy*dy>=13*13 then t.dragged=true end
     if t.dragged and not t.hit and not a.page and a.s then
@@ -47,6 +57,7 @@ local function finish(a,x,y)
         elseif t.draw~=nil then a:changed() end
         return
     end
+    if t.hinted then return end
     if t.hit then
         local current=a.ui:pick(x,y)
         if current and t.hit.key==current.key then a:action(current.action,current.arg,x,y) end
@@ -109,5 +120,35 @@ function M.input(a,id,v)
         elseif v.pressed then a:action(key=="home" and "nav:home" or key) end
         return true
     end
+end
+local help={
+    guide="Field guide",settings="Settings",new="New settlement",slots="Saved settlements",continue="Resume settlement",
+    build="Build",mark="Gather resources",road="Lay paths",work="People and jobs",stores="Stores",council="Council",
+    trade="Trade",map="Valley map",charter="Charter",projects="Civic chapters",roads="Lantern Roads",cutaway="See through roofs",
+    ["nav:plus"]="Zoom in",["nav:minus"]="Zoom out",["nav:home"]="Return to the hall",more="Add one worker",
+    less="Remove one worker",priority="Toggle priority",menu="Pause menu",survey_to="Survey a path",finish="Done",
+    ["repeat"]="Keep building",next_site="Next site",back="Back",cancel="Close",roll="Try another map",save="Save now",
+    ["cap:more"]="Raise target",["cap:less"]="Lower target",prev="Previous page",next="Next page",calendar="Almanac",mood="Morale",
+    ["stock:firewood"]="Firewood",["stock:log"]="Logs",["stock:stone"]="Stone",["stock:tools"]="Tools",food="Food and heat",
+    recipe="Change recipe",confirm="Confirm",warnings="Warnings",knowledge="Knowledge",policy="Policies",
+    survey_map="Survey on the map"
+}
+local prefixes={star="Toggle priority",plus="Add one worker",minus="Remove one worker"}
+function M.hint(a)
+    local t=a.touch
+    if not t or not t.hit or t.dragged or a.time-(t.began or a.time)<.46 then return end
+    local id=t.hit.key
+    local name=t.hit.hint or help[id] or prefixes[id:match("^[^:]+")]
+    if id=="pause" then name=a.speed==0 and "Resume" or "Pause" end
+    if id=="cutaway" and a.cutaway then name="Restore roofs" end
+    if id=="speed" then name="Change speed" end
+    if not name then return end
+    t.hinted=true
+    local u=a.ui
+    local width=math.max(134,require("view.draw").width(name,23,"bold")+47)
+    local x=math.max(u.pad+width/2,math.min(u.w-u.pad-width/2,t.hit.x))
+    local y=t.hit.y>u.top+137 and t.hit.y-t.hit.h*.5-48 or t.hit.y+t.hit.h*.5+54
+    u:box("band",x,y,width,60,nil,1,12)
+    u:text(name,x,y,23,"FFF1CF","bold",nil,width-20)
 end
 return M

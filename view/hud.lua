@@ -17,12 +17,11 @@ function H.top(a)
     local glyph=s.weather==1 and "rain" or (s.weather==7 or s.weather==11) and "wind" or s.weather>=8 and "snow" or weather
     local x=u.pad
     B.card(u,x+dw*.5,y,dw,76,B.ink,B.brass,.973,14)
-    u:icon(glyph,x+37,y,41,s.temp<2 and "BAE7F7" or B.gold)
+    u:icon(glyph,x+37,y,41,s.temp<2 and "245677" or B.gold)
     u:text(D.seasons[C.season(s)].."  "..(s.day%24+1),x+72,y-15,24,B.text,"bold","left",dw-80)
     u:text("Year "..C.year(s).."  ·  "..s.temp.."°C",x+72,y+14,20,B.sub,"regular","left",dw-81)
     u:hit("calendar",x+dw/2,y,dw,77)
     x=x+dw+12
-    local health=C.summary(s)
     local list={
         {"people",#s.people.."/"..C.beds(s),"work",#s.people>C.beds(s)},
         {"food",floor(C.food(s)),"food",C.days(s)<9},
@@ -68,7 +67,7 @@ local function advisor(a)
     if c and a.settings.advice then
         local width=math.min(418,u.w*.34)
         B.card(u,x+width*.5,y,width,59,B.ink,"8C744B",.94)
-        u:icon("scroll",x+33,y,39)
+        u:icon(c.icon,x+33,y,48)
         u:text(c.tip,x+63,y,21,B.light,"bold","left",width-103)
         u:icon("next",x+width-22,y,22,B.gold)
         u:hit("charter",x+width*.5,y,width,63)
@@ -87,10 +86,10 @@ local function advisor(a)
     if item then
         local width=260
         local r=u.w-u.pad
-        B.card(u,r-width*.5,y,width,57,"58352B","A46245",.96)
+        u:box("key_wax",r-width*.5,y,width,57,nil,.987,12)
         u:icon(item.icon,r-width+28,y,34)
         u:text(item.text,r-width+56,y,21,"FFE3C2","bold","left",width-88)
-        if #warnings>1 then u:text("+"..(#warnings-1),r-25,y,18,B.gold,"bold") end
+        if #warnings>1 then u:text("+"..(#warnings-1),r-25,y,18,B.bronze,"bold") end
         u:hit("warnings",r-width*.5,y,width,63)
     end
     local q=s.almanac.front
@@ -107,30 +106,35 @@ local function advisor(a)
         u:hit("almanac:1",r-width*.5,yy,width,61)
     end
     if a.speed==0 then
-        u:rect(u.w/2,y,129,46,B.dark,.89,10)
-        u:text("PAUSED",u.w/2,y,19,B.gold,"bold")
-        u:hit("pause",u.w/2,y,145,60)
+        u:box("key_wax",u.w/2,y-8,71,64,nil,.96,12)
+        u:icon("pause",u.w/2,y-8,34,B.cream)
+        u:hit("pause",u.w/2,y-8,81,64)
     end
 end
-local commands={{"build","Build","build"},{"mark","Gather","axe"},{"road","Paths","path"},{"work","People","people"},
-    {"stores","Stores","barn"},{"council","Council","book"},{"trade","Trade","coin"},{"map","Map","compass"}}
+local commands={{"build","tool_build",85},{"mark","axe",76},{"road","tool_road",82},{"work","people",78},
+    {"stores","tool_stores",82},{"council","tool_council",82},{"trade","tool_trade",83},{"map","tool_map",85}}
 local function toolbar(a)
     local u=a.ui
     local y=u.h-u.bottom-48
-    local width=min(1054,u.w-2*u.pad-14)
-    local seg=(width-12)/#commands
-    local x=u.w/2-width/2+6
-    B.card(u,u.w/2,y,width,96,B.ink,B.brass,.979,16)
+    local width=min(988,u.w-2*u.pad-14)
+    local seg=(width-30)/#commands
+    local x=u.w/2-width/2+15
+    u:box("panel_oak",u.w/2,y+4,width+4,97,"481C07",.82,19)
+    u:box("panel_oak",u.w/2,y,width,99,nil,1,19)
     u:hit("toolbar",u.w/2,y,width,99,"noop")
     for i,row in ipairs(commands) do
         local cx=x+seg*(i-.5)
-        local gold=i==1
-        if gold or B.down(a,row[1]) then
-            u:rect(cx,y,seg-4,84,gold and B.gold or B.mid,1,10)
-            u:rect(cx,y+1,seg-7,79,gold and "DBA058" or B.mid,1,10)
-        elseif i>2 then u:rect(cx-seg*.5,y,1.4,58,B.edge,.7) end
-        u:icon(row[3],cx,y-13,gold and 50 or 45,i==3 and B.gold or "FFFFFF")
-        u:text(row[2],cx,y+25,21,gold and B.deep or B.text,"bold","center",seg-8)
+        if i>1 then
+            u:rect(cx-seg*.5,y,2,57,"321609",.91)
+            u:rect(cx-seg*.5+2,y,1.5,57,B.bronze,.57)
+            u:box("lozenge",cx-seg*.5+1,y,8,12,B.bronze,.83)
+        end
+        local down=B.down(a,row[1])
+        local size=row[3]*(down and .9 or 1)
+        local py=y+(down and 3 or -1)
+        u:box("glow",cx,py,seg*1.23,118,"FFC65B",down and .93 or .32)
+        if row[2]=="axe" or row[2]=="people" then u:icon(row[2],cx,py,size)
+        else u:stamp(row[2],cx,py,size) end
         u:hit(row[1],cx,y,seg-2,94)
     end
 end
@@ -148,7 +152,7 @@ local function tools(a)
     elseif id=="mark" or id=="road" then
         local harvest=id=="mark"
         local n=#s.orders
-        u:icon(harvest and "axe" or "path",x+117,y,61,harvest and "FFFFFF" or B.gold)
+        u:icon(harvest and "axe" or "tool_road",x+117,y,68)
         u:text(harvest and "Gather resources" or "Lay paths",x+172,y-19,28,B.light,"serif","left")
         if harvest then
             u:text("Tap or brush trees, rocks and ruins. Tap again to unmark.",x+172,y+19,21,B.sub,"regular","left",w-415)
@@ -159,10 +163,11 @@ local function tools(a)
             B.button(a,"survey",x+w-321,y,186,69,"Connect","target","green")
             if undo then B.button(a,"survey_undo",x+w-485,y,115,69,"Undo") end
         end
-        B.button(a,"finish",x+w-114,y,192,69,"Done","check","gold")
+        u:stamp("tool_sign",x+w-111,y,B.down(a,"finish") and 75 or 89)
+        u:hit("finish",x+w-111,y,174,88)
     else
         local d=D.building[id]
-        u:icon(id,x+114,y,79)
+        u:figure(id,x+114,y,79)
         local ok,text=false,"Tap a clear tile"
         if d.site and not a.sel then text="Find "..W.land.sites[d.site].name:lower()
         elseif not a.sel then
@@ -238,7 +243,7 @@ local function inspector(a)
         return
     end
     local d=D.building[b.type]
-    u:icon(b.type,x+67,y+70,99)
+    u:figure(b.type,x+67,y+70,99)
     u:text(d.name,x+130,y+52,31,B.text,"serif","left",w-186)
     local state=not b.done and "Construction" or b.wait or (d.jobs>0 and (b.staff>0 and "Working" or "Needs workers") or d.beds and (b.residents or 0).." / "..d.beds.." beds filled" or "In service")
     u:text(state,x+131,y+91,21,(b.wait and B.gold or B.green),"bold","left",w-158)
@@ -326,12 +331,13 @@ function H.draw(a)
     else advisor(a);toolbar(a) end
     if not a.sel or a.tool then
         local x=u.pad+33; local y=u.h-u.bottom-157
-        B.button(a,"cutaway",x,y-209,65,65,false,"eye",a.cutaway and "gold" or nil)
-        B.card(u,x,y-67,65,204,B.ink,B.edge,.925,12)
-        for i,ic in ipairs({"plus","minus","home"}) do
-            local yy=y+(i-3)*67
-            B.button(a,"nav:"..ic,x,yy,64,65,false,ic,"plain")
-            if i<3 then B.line(u,x,yy+33,39) end
+        for i,ic in ipairs({"eye","plus","minus","home"}) do
+            local yy=y+(i-4)*71
+            local key=i==1 and "cutaway" or "nav:"..ic
+            local size=B.down(a,key) and 63 or 69
+            u:stamp(i==1 and a.cutaway and "seal_pine" or "seal_oak",x,yy,size)
+            u:icon(ic,x,yy,size*.51,B.cream)
+            u:hit(key,x,yy,70,70)
         end
     end
 end

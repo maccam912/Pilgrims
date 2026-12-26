@@ -51,12 +51,12 @@ function M.bar(a,x,y,w)
     u:text(title,x+100,y-18,28,B.light,"serif","left",w-650)
     u:text(line,x+100,y+20,21,B.sub,"regular","left",w-650)
     B.button(a,a.origin and "survey_start" or "survey_home",x+w-441,y,174,69,a.origin and "New start" or "From hall")
-    B.button(a,"survey_map",x+w-273,y,136,69,"Map","compass","green")
+    B.button(a,"survey_map",x+w-273,y,136,76,false,"tool_map","plain")
     B.button(a,"survey_lay",x+w-104,y,177,69,"Lay path","check",G.paths.ready(a.s,p) and "gold" or "muted")
 end
 function M.chart(a)
     local u,s,p=a.ui,a.s,a.survey
-    local x,y,w,h,cx=B.start(a,"Survey a path",1082,678,"path",s.name)
+    local x,y,w,h,cx=B.start(a,"Survey a path",1082,678,"tool_road",s.name)
     local d=min(w*.52,h-133)
     local left,top=x+30,y+101
     local mx,my=left+d/2,top+d/2

@@ -21,7 +21,7 @@ local function row(a,key,x,y,w,id,num,caption,emphasis)
 end
 function M.stores(a)
     local s,u=a.s,a.ui
-    local x,y,w,h,cx=B.start(a,"Stores",1138,674,"barn",floor(s.stock.coin).." SILVER")
+    local x,y,w,h,cx=B.start(a,"Stores",1138,674,"tool_stores",floor(s.stock.coin).." SILVER")
     B.tabs(a,{"Village","Industry"},"tab",a.tab,cx-21,y+39,388,60)
     local step=(w-34)/5
     for i=1,25 do
@@ -139,7 +139,7 @@ function M.calendar(a)
 end
 function M.trade(a)
     local s,u=a.s,a.ui
-    local x,y,w,h,cx=B.start(a,"Trade at the pass",1100,680,"coin",floor(s.stock.coin).." SILVER")
+    local x,y,w,h,cx=B.start(a,"Trade at the pass",1100,680,"tool_trade",floor(s.stock.coin).." SILVER")
     B.tabs(a,{"Exchange","Requests","Orders"},"tab",a.tab,x+332,y+111,623,58)
     local post=W.count(s,"trade")>0
     u:text("New caravan in "..C.units(24-s.day%24,"day"),x+w-32,y+111,21,B.sub,"regular","right")

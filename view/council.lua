@@ -13,7 +13,7 @@ local bookmarks={
 }
 function M.council(a)
     local s,u=a.s,a.ui
-    local x,y,w,h,cx=B.start(a,"Council",992,625,"hall",s.name)
+    local x,y,w,h,cx=B.start(a,"Council",992,625,"tool_council",s.name)
     local step=(w-48)/3
     for i,v in ipairs(bookmarks) do
         if i==1 and not S.chapter(s) then
@@ -70,7 +70,7 @@ function M.knowledge(a)
         local got=s.tech[key]
         local blocked=tech.need and not s.tech[tech.need]
         local afford,why=C.study(s,key)
-        B.card(u,xx,yy,step-13,134,got and "304E44" or B.base,a.focus==key and B.gold or got and "729778" or B.edge)
+        B.card(u,xx,yy,step-13,134,got and "C3CF91" or B.base,a.focus==key and B.gold or got and "6D8741" or B.edge)
         u:icon(tech.icon,left+41,yy-4,83,blocked and "A8B9AE" or "FFFFFF")
         u:text(tech.name,left+102,yy-39,23,got and B.green or B.text,"bold","left",step-271)
         u:wrap(tech.desc,left+102,yy-1,step-155,19,B.sub,"regular","left",2,21)

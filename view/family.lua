@@ -108,7 +108,7 @@ function M.move_home(a)
         u:text(services(s,b),x+144,yy+16,20,B.sub,"regular","left",301)
         u:text(C.units(v.room,"bed").." free",x+476,yy-14,22,B.light,"bold","left",158)
         u:text(C.units(v.distance,"tile").." away",x+476,yy+16,20,B.sub,"regular","left",158)
-        B.button(a,"look:"..b.k,x+w-273,yy,105,60,"View")
+        B.button(a,"look:"..b.k,x+w-273,yy,105,60,"View","target","plain")
         B.button(a,"relocate:"..b.k,x+w-132,yy,154,60,"Move","home","green")
     end
     if #list==0 then u:wrap("No other home has enough free beds. Build more housing to move this family together.",cx,y+311,w*.65,26,B.sub,"regular","center",3,32) end

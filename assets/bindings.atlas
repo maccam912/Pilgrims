@@ -1,0 +1,43 @@
+extrude_borders: 2
+inner_padding: 0
+margin: 0
+images { image: "/assets/bindings/band.png" }
+images { image: "/assets/bindings/card_fade.png" }
+images { image: "/assets/bindings/climate_1.png" }
+images { image: "/assets/bindings/climate_2.png" }
+images { image: "/assets/bindings/climate_3.png" }
+images { image: "/assets/bindings/climate_4.png" }
+images { image: "/assets/bindings/key_amber.png" }
+images { image: "/assets/bindings/key_faint.png" }
+images { image: "/assets/bindings/key_light.png" }
+images { image: "/assets/bindings/key_oak.png" }
+images { image: "/assets/bindings/key_pine.png" }
+images { image: "/assets/bindings/key_wax.png" }
+images { image: "/assets/bindings/landscape_1.png" }
+images { image: "/assets/bindings/landscape_2.png" }
+images { image: "/assets/bindings/landscape_3.png" }
+images { image: "/assets/bindings/landscape_4.png" }
+images { image: "/assets/bindings/leaf_page.png" }
+images { image: "/assets/bindings/panel_oak.png" }
+images { image: "/assets/bindings/panel_page.png" }
+images { image: "/assets/bindings/panel_russet.png" }
+images { image: "/assets/bindings/seal_back.png" }
+images { image: "/assets/bindings/seal_guide.png" }
+images { image: "/assets/bindings/seal_new.png" }
+images { image: "/assets/bindings/seal_oak.png" }
+images { image: "/assets/bindings/seal_options.png" }
+images { image: "/assets/bindings/seal_pine.png" }
+images { image: "/assets/bindings/seal_play.png" }
+images { image: "/assets/bindings/seal_saves.png" }
+images { image: "/assets/bindings/seal_wax.png" }
+images { image: "/assets/bindings/sign_pilgrims.png" }
+images { image: "/assets/bindings/tool_build.png" }
+images { image: "/assets/bindings/tool_council.png" }
+images { image: "/assets/bindings/tool_help.png" }
+images { image: "/assets/bindings/tool_map.png" }
+images { image: "/assets/bindings/tool_road.png" }
+images { image: "/assets/bindings/tool_save.png" }
+images { image: "/assets/bindings/tool_sign.png" }
+images { image: "/assets/bindings/tool_stores.png" }
+images { image: "/assets/bindings/tool_trade.png" }
+images { image: "/assets/bindings/vignette.png" }

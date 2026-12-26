@@ -1,4 +1,4 @@
-font: "/assets/fonts/atkinsonhyperlegible_AtkinsonHyperlegible-Regular.ttf"
+font: "/assets/fonts/regular.ttf"
 material: "/builtins/fonts/font.material"
 size: 46
 antialias: 1

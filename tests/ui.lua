@@ -16,6 +16,7 @@ for line in io.lines('assets/faces.atlas') do
     local id=line:match('/([^/]+)%.png')
     if id then known[id]=true end
 end
+for id in pairs(require("view.bindings")) do known[id]=true end
 local count,hi=0,0
 local mapdata
 local function node()
@@ -86,6 +87,27 @@ tap("new");tap("climate:3");tap("difficulty:2");tap("found")
 assert(a.s.region==3)
 tap("pause")
 local s=a.s
+do
+    local u=a.ui
+    local function finger(key,pressed,released)
+        for _,hit in ipairs(u.hits) do
+            if hit.key==key then
+                local pt={x=hit.x*u.sx,y=720-hit.y*u.sy,id=1,pressed=pressed,released=released}
+                on_input(self,"touches",{touch={pt}})
+                return
+            end
+        end
+        error(key)
+    end
+    for _,key in ipairs({"build","mark","road","work","stores","council","trade","map","pause"}) do
+        finger(key,true)
+        a.time=a.time+.51;draw()
+        assert(a.touch.hinted,key)
+        finger("map");draw();assert(a.touch.key=="map")
+        finger("map",false,true);draw()
+        assert(not a.page and not a.tool and a.speed==0,"Long press triggered "..key)
+    end
+end
 tap("cutaway");assert(a.cutaway);tap("cutaway");assert(not a.cutaway)
 local F=require("view.valley")
 for _,h in ipairs(a.hulls) do if h.building then

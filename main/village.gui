@@ -8,7 +8,8 @@ fonts { name: "regular" font: "/assets/fonts/regular.font" }
 fonts { name: "bold" font: "/assets/fonts/bold.font" }
 fonts { name: "serif" font: "/assets/fonts/serif.font" }
 textures { name: "homecoming" texture: "/assets/art/return.png" }
-textures { name: "vale" texture: "/assets/art/vale.png" }
+textures { name: "journal" texture: "/assets/art/journal.png" }
+textures { name: "bindings" texture: "/assets/bindings.atlas" }
 textures { name: "atlas" texture: "/assets/art/atlas.png" }
 textures { name: "terrain" texture: "/assets/art/terrain.png" }
 textures { name: "faces" texture: "/assets/faces.atlas" }

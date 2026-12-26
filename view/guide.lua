@@ -2,12 +2,12 @@ local B=require("view.widgets")
 local M={}
 local topics={
     {"First spring","hall","Your first settlement",{
-        "Twelve people begin with eight beds. Tap Build, choose a log cabin, tap clear land and confirm. A crew walks out with the materials.",
+        "Twelve people begin with eight beds. Tap the mallet and saw, choose a log cabin, tap clear land and confirm. A crew brings the materials.",
         "Add a fishing pier on the highlighted bank. Tap it and use + for a second fisher. Place a hunting lodge beside the woods.",
         "Build a woodcutter and a forester. Gatherers stop in winter. Have spare food, logs and firewood before snow arrives."}},
     {"Controls","compass","Move and inspect",{
-        "Drag the land to pan. Pinch or use + and − to zoom. The eye reveals footprints on crowded streets. The house finds the hall. Map jumps anywhere.",
-        "Tap a building for staffing and recipes. Select the star for priority. Select Gather to tap or brush trees, rocks and ruins. Tap a marked resource again to unmark it.",
+        "Hold a tool until its name appears. Slide to read the others and release safely. Drag land to pan. Pinch to zoom. The eye reveals footprints. The house finds the hall.",
+        "Tap a building for staffing and recipes. Select the star for priority. Use the axe to tap or brush trees, rocks and ruins. Tap again to unmark.",
         "The clock pauses inside menus. Use the top right controls to pause or cycle 1×, 3× and 8×. Swipe across long lists for the next page."}},
     {"Workers","people","Hands and hauling",{
         "Available adults build and gather. Priority jobs fill first, then reserved work crews, then regular jobs. A spare worker can help at a site.",
@@ -86,9 +86,13 @@ local topics={
         "Green marks new paths. Gold means workers will gather wood or rock first. Blue uses an existing link or yard. Finish a bridge to cross rivers. Learn Cobbled paths to carve red steps for one tool each.",
         "Undo lifts the latest connection and stops unfinished work on it. Goods already collected stay in town. You can also cancel a single clearance with Gather."}}
 }
+local pictures={
+    {"tool_build","cabin","fish","hunt","cutter","forester"},
+    {"tool_build","i_axe","tool_road","i_people","tool_stores","tool_council","tool_trade","tool_map"}
+}
 function M.guide(a)
     local u=a.ui
-    local x,y,w,h,cx=B.start(a,"Field guide",1090,675,"book","PILGRIMS")
+    local x,y,w,h,cx=B.start(a,"Field guide",1090,675,"tool_help")
     local start=math.floor((a.tab-1)/8)*8
     B.tabs(a,{"Settlers","Towns","People"},"volume_guide",1+start/8,cx+47,y+39,509,58)
     for i=start+1,math.min(#topics,start+8) do
@@ -104,6 +108,12 @@ function M.guide(a)
     for i,paragraph in ipairs(t[4]) do
         u:box("lozenge",tx-14,yy,10,10,B.gold)
         yy=u:wrap(paragraph,tx+7,yy,width,22,B.text,"regular","left",5,27)+28
+    end
+    local list=pictures[a.tab]
+    if list then
+        local step=width/#list
+        u:box("panel_oak",tx+width*.5,y+583,width+16,106,nil,1,19)
+        for i,id in ipairs(list) do u:figure(id,tx+step*(i-.5),y+583,math.min(step-4,83)) end
     end
     B.done(a)
 end

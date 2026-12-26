@@ -62,7 +62,7 @@ function M.work(a)
             local d=D.building[v.type]
             local label=not v.done and "Building" or v.wait or (v.staff==0 and "Needs hands" or v.staff.." working")
             local color=v.wait and B.gold or v.staff==0 and B.red or B.green
-            u:icon(v.done and v.type or "site",x+72,yy,63)
+            u:figure(v.done and v.type or "site",x+72,yy,63)
             u:text(d.name,x+126,yy-13,23,B.text,"bold","left",w-682)
             u:text(label,x+126,yy+16,20,color,"regular","left",w-682)
             u:hit("look:"..v.k,x+(w-535)/2,yy,w-569,74)
