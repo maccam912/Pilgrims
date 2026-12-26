@@ -35,6 +35,7 @@ function M.map(a)
     paint(a)
     local u,s=a.ui,a.s
     local x,y,w,h,cx=B.start(a,"Valley map",1082,678,"compass",s.name)
+    B.tabs(a,{"Terrain","Sites"},"tab",a.tab,cx-9,y+39,360,57)
     local d=min(w*.52,h-133)
     local left=x+30; local top=y+101
     local half=d*.5
@@ -47,13 +48,51 @@ function M.map(a)
     u:box("coinback",left+half,top+half,12,12,B.dark)
     u:box("coinback",left+half,top+half,8,8,B.gold)
     u:icon("target",fx,fy,44,"FFFFFF")
-    for _,t in ipairs(s.map.tiles) do
-        if t.kind=="ruin" then
+    if a.tab==1 then
+        for _,k in ipairs(s.map.ruins) do
+            local t=s.map.tiles[k]
+            if t.kind=="ruin" then
             u:box("lozenge",left+half+t.x*d/W.N,top+half+t.y*d/W.N,11,11,B.light)
+            end
+        end
+    else
+        for _,k in ipairs(s.map.sites) do
+            local t=s.map.tiles[k]
+            local spec=W.land.sites[t.site]
+            local xx,yy=left+half+t.x*d/W.N,top+half+t.y*d/W.N
+            local selected=W.land.types[a.siteType or 1]==t.site
+            if selected then
+                u:box("coinback",xx,yy,44,44,B.gold)
+                u:box("coinback",xx,yy,39,39,B.dark)
+                u:icon(spec.icon,xx,yy,33)
+                if s.map.build[k] then u:icon("check",xx+18,yy-14,18,B.green) end
+                u:hit("look:"..k,xx,yy,50,50)
+            else
+                u:box("coinback",xx,yy,14,14,B.ink)
+                u:box("coinback",xx,yy,10,10,spec.col)
+            end
         end
     end
     local rx=left+d+40
     local rw=x+w-30-rx
+    if a.tab==2 then
+        local selected=a.siteType or 1
+        for i,kind in ipairs(W.land.types) do
+            local spec=W.land.sites[kind]
+            local xx=rx+((i-1)%2+.5)*rw*.5
+            local yy=y+140+floor((i-1)/2)*86
+            B.button(a,"site:"..i,xx,yy,rw*.5-8,72,spec.short,spec.icon,i==selected and "select" or nil)
+        end
+        local kind=W.land.types[selected]
+        local spec=W.land.sites[kind]
+        u:text(spec.name,rx+5,y+393,30,B.gold,"serif","left",rw-8)
+        u:wrap(spec.text,rx+6,y+439,rw-13,21,B.sub,"regular","left",4,25)
+        local closest=W.land.closest(s,W,kind,W.center,true)
+        local text=closest and ("Nearest site  ·  "..W.distance(closest,W.center).." tiles") or "View workshop"
+        B.button(a,closest and "look:"..closest or "browse:"..spec.works,rx+rw/2,y+h-78,rw-9,73,text,closest and "compass" or spec.works,"gold")
+        B.done(a)
+        return
+    end
     u:text(G.data.climates[s.region].name,rx,y+127,29,B.gold,"serif","left")
     u:text((W.N-2).." × "..(W.N-2).." ground tiles  ·  Map "..s.seed,rx,y+170,19,B.sub,"regular","left",rw)
     local legend={{"tree","Woods"},{"water","River"},{"stone","Stone"},{"ore","Iron"},{"ridge","Ridge"},{"ruin","Ruins"},{"home","Homes"},{"town","Worksites"}}
@@ -64,7 +103,7 @@ function M.map(a)
         u:text(r[2],xx+38,yy,21,B.text,"regular","left")
     end
     B.line(u,rx+rw/2,y+394,rw)
-    u:wrap("Tap the map to travel. A bridge opens the east bank. Search the pale ruins with Gather.",rx,y+436,rw,21,B.sub,"regular","left",4,26)
+    u:wrap("Tap to travel. Search pale ruins with Gather. Choose Sites to locate deposits and springs.",rx,y+436,rw,21,B.sub,"regular","left",4,26)
     B.button(a,"thinner",rx+rw*.5,y+h-132,rw,61,a.thin and "Show trees" or "Fade trees","leaf")
     B.button(a,"goto:"..W.center,rx+rw*.5,y+h-55,rw,60,"Centre on hall","home","green")
     B.done(a)

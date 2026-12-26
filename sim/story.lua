@@ -43,7 +43,17 @@ function S.advance(s)
 end
 local basic={"log","stone","firewood","fish","roots","grain","ore","hide","tools","coat","herbs","smoked"}
 local wares={"log","stone","firewood","plank","ore","coal","tools","coat","herbs","hide","wool","flax","cloth","grain","flour","ale","roots","bread","smoked","honey","meat","apple","fish"}
-function S.wares(s) return W.count(s,"trade")>0 and wares or basic end
+function S.wares(s)
+    if W.count(s,"trade")==0 then return basic end
+    if s.winters==0 and not s.joined then return wares end
+    local ids={}
+    for _,id in ipairs(wares) do ids[#ids+1]=id end
+    for _,id in ipairs(D.stock_order) do
+        local item=D.item[id]
+        if item.craft and (s.tech[D.building[item.maker].tech] or s.stock[id]>=1) then ids[#ids+1]=id end
+    end
+    return ids
+end
 function S.market(s,id)
     local season=floor(s.day/24)
     local index=0
@@ -80,6 +90,7 @@ local basic_orders={"log","fish","meat","stone","firewood","hide","herbs","smoke
 local later_orders={"ale","plank","wool","grain","cloth","coat","coal","apple","flax","bread","honey","flour"}
 function S.offers(s)
     s.purse=W.count(s,"trade")>0 and 330 or 110; s.bought={}; s.offers={}
+    if W.active(s,nil,"port") then s.purse=s.purse+420 end
     local prior={}
     local n=W.count(s,"trade")>0 and 4 or 2
     for i=1,n do

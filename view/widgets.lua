@@ -56,11 +56,11 @@ function B.button(a,key,x,y,w,h,label,icon,tone,arg)
     end
     u:hit(key,x,y,w+2,max(h,52),key,arg)
 end
-function B.tabs(a,labels,prefix,index,x,y,w,h)
+function B.tabs(a,labels,prefix,index,x,y,w,h,offset)
     local u=a.ui
     local seg=w/#labels
     for i,name in ipairs(labels) do
-        local key=prefix..":"..i
+        local key=prefix..":"..(i+(offset or 0))
         local selected=i==index
         local cx=x-w/2+(i-.5)*seg
         if selected or B.down(a,key) then

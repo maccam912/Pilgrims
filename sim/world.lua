@@ -1,8 +1,9 @@
 -- Terrain is regenerated from the charter seed. Only changes to it are saved.
 local D=require("sim.data")
+local Land=require("sim.land")
 local R=64
 local N=2*R+1
-local W={R=R,N=N,center=R*N+R+1}
+local W={R=R,N=N,center=R*N+R+1,land=Land}
 local floor,abs,min,max,sin,cos=math.floor,math.abs,math.min,math.max,math.sin,math.cos
 function W.key(x,y)
     if x < -R or x>R or y < -R or y>R then return 0 end
@@ -33,6 +34,12 @@ function W.river(s,y)
     local p=s.phase
     local center=5.42+1.42*sin(y*.284+p)+.67*sin(y*.571+p*.5)
     local width=s.width+.132*cos(y*.473+p)
+    if s.map and abs(y)>8 then
+        local u=min(1,(abs(y)-8)/24)
+        local mix=u*u*(3-2*u)
+        center=center+mix*(y*s.map.sweep+s.map.bend*sin(y*.128+p))
+        width=width+mix*s.map.bend*.087*(1+cos(y*.201+p))
+    end
     return center,width
 end
 local function tile(s,x,y,region)
@@ -50,10 +57,12 @@ local function tile(s,x,y,region)
     elseif abs(x)==R or abs(y)==R then t.base="ridge"
     elseif not t.bank and dist>13 then
         local high=sin((x+y)*.292+s.phase)+cos(x*.46-y*.34)+r*.75
+        local timber=richness*.116
+        if dist>119 and s.map.shade>0 then high,timber=Land.habitat(s,t,high,richness) end
         if dist>113 and high>2.075 or dist>30 and high>2.456 then t.base="ridge"
         elseif r<.058+max(0,high)*.018 then t.base="stone"
         elseif r<.09+max(0,high)*.018+(s.region==2 and .038 or 0) and (t.far or s.region~=4) then t.base="ore"
-        elseif n<.43+richness*.116+region.wood then t.base="tree"
+        elseif n<.43+timber+region.wood then t.base="tree"
         end
     end
     if not t.wet and not t.bank then
@@ -63,6 +72,7 @@ local function tile(s,x,y,region)
         if s.region~=4 and x==3 and y==-4 then t.base="ore" end
         if x==-5 and y==-4 or x==13 and y==-2 or x==9 and y==12 or x==-13 and y==5 then t.base="ruin" end
     end
+    t.kind=t.base
     return t
 end
 local function rebuild(s,t)
@@ -114,12 +124,17 @@ function W.restore(s)
     local region=D.climates[s.region]
     s.phase=region.phase+(s.seed%71)*.081
     s.width=(s.region==4 and 1.515 or 1.056)
-    s.map={tiles={},revision=0,frame={},effects={}}
+    s.map={tiles={},revision=0,frame={},effects={},build={}}
+    Land.profile(s,W)
     for y=-R,R do for x=-R,R do
         local t=tile(s,x,y,region)
-        rebuild(s,t)
         s.map.tiles[t.k]=t
     end end
+    Land.lay(s,W)
+    for _,t in ipairs(s.map.tiles) do
+        rebuild(s,t)
+        if t.kind=="ruin" then s.map.ruins[#s.map.ruins+1]=t.k end
+    end
     W.index(s)
 end
 function W.near(s,k,r,visit)
@@ -138,10 +153,20 @@ function W.service(s,k,id,r)
     end
     return false
 end
+function W.active(s,k,id)
+    for _,b in ipairs(s.map.bytype[id] or {}) do
+        if (b.until_day or 0)>s.day and (not k or W.within(k,b.k,D.building[id].radius)) then return true end
+    end
+    return false
+end
 function W.survey(s,k,id)
     local d=D.building[id]
     local t=s.map.tiles[k]
     if not t then return 0,"Outside the valley" end
+    if d and d.site then
+        local info=Land.sites[d.site]
+        return t.site==d.site and 1 or 0,info.name
+    end
     if id=="field" or id=="orchard" then
         local f=t.fert*D.climates[s.region].farm
         if W.service(s,k,"hives",4) then f=f*1.18 end
@@ -182,6 +207,10 @@ function W.allowed(s,id,k)
     end
     if t.wet then return false,"Choose dry land" end
     if t.far and not s.map.far then return false,"Build a bridge to cross" end
+    if b and b.site and t.site~=b.site then return false,"Find a "..Land.sites[b.site].name:lower() end
+    if t.site and (not b or b.site~=t.site) and not (id=="road" and s.roads[k]) then
+        return false,"Reserved for a "..Land.sites[t.site].name:lower()
+    end
     if t.kind=="ridge" then return false,"Steep ridge" end
     if t.kind=="ruin" then return false,"Search the ruin first" end
     if t.kind=="stone" or t.kind=="ore" then return false,"Gather the rocks first" end
@@ -288,7 +317,7 @@ function W.walk(s,p,goal)
         p.at=1; p.to=goal; p.pace=0
     end
     if not p.path then return false end
-    p.pace=(p.pace or 0)+(p.trait==1 and 1.2 or 1)*(p.sick>0 and .71 or 1)
+    p.pace=(p.pace or 0)+(p.trait==1 and 1.2 or 1)*(p.sick>0 and .71 or 1)*(p.freight and 1.95 or 1)
     while p.path[p.at] do
         local k=p.path[p.at]
         local cost=stepcost(s,k,goal)

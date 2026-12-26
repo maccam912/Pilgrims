@@ -144,4 +144,6 @@ branch("Society",{
     {"guilds","Trade guilds",10,"roads","Workers pick up skills twice as fast. Better export prices.","trade"},
     {"beacons","Signal fires",14,"guilds","Raise a great beacon across the river.","beacon"}
 })
+require("sim.industry")(D,def,recipe,group,branch,item)
+D.homes={"rowhouse","house","cabin","hall"}
 return D

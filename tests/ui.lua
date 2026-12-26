@@ -103,7 +103,7 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     for _,id in ipairs({"guide","menu","settings","credits","charter","policy","work","stores","map","calendar","mood","food","warnings","journal","trails","trade","ledger","council","slots"}) do
         page(id)
     end
-    for id,n in pairs({work=4,knowledge=#D.branches,trade=2,ledger=5}) do
+    for id,n in pairs({work=4,knowledge=#D.branches,trade=2,ledger=5,stores=2,map=2}) do
         for i=1,n do
             page(id,i)
             for j=2,a.maxpage do a.index=j;draw() end
@@ -115,6 +115,11 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
         end
     end
     for _,id in ipairs(D.stock_order) do a.item=id;page("stock") end
+    for id in pairs(D.tech) do a.focus=id;page("discovery") end
+    for i,kind in ipairs(W.land.types) do
+        a.siteType=i;page("map",2)
+        a:inspect(s.map.lodes[kind][1]);draw()
+    end
     for i=1,#S.chapters+1 do s.chapter=i;page("charter") end
     for _,p in ipairs(s.people) do a.person=p.id;page("person") end
     a:clear();a.camera.z=.56

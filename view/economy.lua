@@ -20,9 +20,12 @@ local function row(a,key,x,y,w,id,num,caption,emphasis)
 end
 function M.stores(a)
     local s,u=a.s,a.ui
-    local x,y,w,h,cx=B.start(a,"Stores",1138,674,"stores",floor(s.stock.coin).." SILVER")
+    local x,y,w,h,cx=B.start(a,"Stores",1138,674,"barn",floor(s.stock.coin).." SILVER")
+    B.tabs(a,{"Village","Industry"},"tab",a.tab,cx-21,y+39,388,60)
     local step=(w-34)/5
-    for i,id in ipairs(D.stock_order) do
+    for i=1,25 do
+        local id=D.stock_order[(a.tab-1)*25+i]
+        if not id then break end
         local xx=x+17+((i-1)%5+.5)*step
         local yy=y+131+floor((i-1)/5)*84
         local val=s.stock[id]
@@ -66,7 +69,7 @@ function M.stock(a)
         B.button(a,"cap:more",x+w-213,y+445,63,63,false,"plus")
         B.button(a,"cap:auto",x+w-106,y+445,115,63,"Auto",nil,not s.limits[id] and "select" or nil)
     else u:text("Spend silver at the pass. Orders earn knowledge too.",cx,y+447,22,B.sub) end
-    local producer=makers[id]
+    local producer=makers[id] or d.maker
     B.button(a,"browse:"..producer,cx-w*.226,y+h-59,w*.428,66,D.building[producer].name,producer,"green")
     B.button(a,"trade",cx+w*.226,y+h-59,w*.428,66,"Trade","coin")
     B.done(a)

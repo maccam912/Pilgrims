@@ -1,7 +1,9 @@
 local D=require("sim.data")
 local C=require("sim.core")
 local W=require("sim.world")
-local E={}
+local E={services={
+    station={good="cart",days=48},lamp={good="lantern",days=24},port={good="boat",days=96}
+}}
 local floor,min,max,abs=math.floor,math.min,math.max,math.abs
 local function countopen(s,id)
     local n=0
@@ -132,7 +134,7 @@ local function tree_options(s,b)
     local trees,empty={},{}
     local t=s.map.tiles[b.k]
     W.near(s,b.k,4,function(q)
-        if q.far==t.far and not q.wet and not s.map.build[q.k] and not s.map.queue[q.k] and not s.roads[q.k] then
+        if q.far==t.far and not q.wet and not q.site and not s.map.build[q.k] and not s.map.queue[q.k] and not s.roads[q.k] then
             if q.kind=="tree" then trees[#trees+1]=q.k
             elseif not q.kind then empty[#empty+1]=q.k end
         end
@@ -159,6 +161,17 @@ function E.block(s,b)
     if b.want==0 then return "Paused" end
     if id=="field" or id=="orchard" then return E.field_status(s,b) end
     local season=C.season(s)
+    if id=="saltpan" and b.recipe==1 and (s.temp<=7 or s.weather==1) then return "Needs warm, dry days" end
+    if id=="garden" and (season==1 or season==4) then return "Flowers in summer" end
+    if E.services[id] then
+        local f=E.services[id]
+        if (b.until_day or 0)>s.day then return "Active for "..(b.until_day-s.day).." days" end
+        if s.stock[f.good]<1 then return "Needs "..D.item[f.good].name:lower() end
+    end
+    if id=="college" then
+        if s.stock.folio<1 then return "Needs books" end
+        if (b.until_day or 0)>s.day then return "In session" end
+    end
     if season==4 and (id=="gather" or id=="hives" or id=="healer") then return "Winter rest" end
     if id=="hives" and s.temp<6 then return "Bees are resting" end
     if id=="bath" or id=="tavern" then
@@ -206,6 +219,9 @@ function E.rate(s,b,p)
         if b.type=="hives" and W.service(s,b.k,"orchard",4) then speed=speed*1.19 end
         if b.type=="mill" and s.weather==4 then speed=speed*1.38 end
         if s.boons.stream and b.type=="fish" then speed=speed*1.22 end
+        if b.lit then speed=speed*(C.season(s)==4 and 1.18 or 1.08) end
+        if W.count(s,"clocktower")>0 then speed=speed*1.11 end
+        if b.type=="fish" and W.active(s,nil,"port") then speed=speed*1.3 end
         if s.boons.anvil and (b.type=="smith" or b.type=="mine") then speed=speed*1.25 end
     end
     if s.weather==9 then speed=speed*.86 end
@@ -241,6 +257,7 @@ function E.assign(s)
             sites[#sites+1]=b
         elseif D.building[b.type].jobs>0 then
             b.quality=W.survey(s,b.k,b.type)
+            b.lit=W.active(s,b.k,"lamp") or nil
             b.wait=E.block(s,b)
             if not b.wait then
                 local list=b.priority and priority or regular
@@ -292,6 +309,7 @@ local function finish_build(s,b)
 end
 local function haul(s,p,k,load)
     p.drop=W.depot(s,k); p.load=load; p.from=k
+    p.freight=next(load)~=nil and W.active(s,k,"station") or nil
     for id,n in pairs(load) do
         s.map.cargo[id]=(s.map.cargo[id] or 0)+n
         local b=s.map.build[k]
@@ -304,7 +322,7 @@ local function deliver(s,p)
     local b=s.map.build[p.from]
     if b then b.delivered=b.delivered+1 end
     for id,n in pairs(p.load) do s.map.cargo[id]=max(0,(s.map.cargo[id] or 0)-n) end
-    p.drop=nil; p.load=nil; p.from=nil
+    p.drop=nil; p.load=nil; p.from=nil;p.freight=nil
 end
 local function cut(s,b)
     local trees,empty=tree_options(s,b)
@@ -334,6 +352,18 @@ local function process(s,p,b)
             for id,n in pairs(r.out) do
                 if not outputfull(s,id) then load[id]=n end
             end
+        end
+    elseif E.services[b.type] then
+        local f=E.services[b.type]
+        C.adjust(s,f.good,-1)
+        b.until_day=s.day+f.days;s.reassign=true
+        C.fx(s,b.k,f.good,1)
+    elseif d.service=="teach" then
+        C.adjust(s,"folio",-1);b.until_day=s.day+6;s.reassign=true
+        C.knowledge(s,1.65);C.fx(s,b.k,"book",1)
+        for _,q in ipairs(s.people) do
+            if C.adult(s,q) then q.practice=min(100,q.practice+1.1)
+            else q.practice=min(96,q.practice+4) end
         end
     elseif d.service=="study" then
         C.knowledge(s,.19)

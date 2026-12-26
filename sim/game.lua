@@ -13,7 +13,7 @@ function G.new(seed,region,mode)
     seed=math.floor(seed or 7346)%1000000
     region=region or 1
     mode=mode or 2
-    local s={schema=G.version,seed=seed,name=G.name(seed),region=region,mode=mode,rng=seed+21373,
+    local s={schema=G.version,terrain_version=2,seed=seed,name=G.name(seed),region=region,mode=mode,rng=seed+21373,
         roads={},buildings={},orders={},changes={},people={},next_person=1,stock={},limits={},made={},used={},spoiled=0,wear=0,
         day=0,tick=0,tick_count=0,history={},journal={},memorial={},notice=0,totals={},high=0,
         chapter=1,ideas=1,study=0,tech={},buff={tavern=0,bath=0,clinic=0},boons={},requests=0,
@@ -50,6 +50,7 @@ end
 function G.restore(s)
     assert(s.schema==G.version,"Unknown village format")
     assert(s.people and s.buildings and s.stock,"Missing village records")
+    for _,id in ipairs(D.stock_order) do s.stock[id]=s.stock[id] or 0 end
     W.restore(s); C.house(s); E.assign(s); L.morale(s,true)
     return s
 end

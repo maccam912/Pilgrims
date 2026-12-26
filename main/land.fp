@@ -5,6 +5,7 @@ uniform highp sampler2D terrain;
 uniform fs_uniforms {
     highp vec4 camera;
     highp vec4 climate;
+    highp vec4 valley;
 };
 
 // Continuous meadow and river in the same coordinates as sim/world.lua.
@@ -23,13 +24,24 @@ void main() {
     highp float autumn=smoothstep(42.0,61.0,day);
     highp float center=5.42+1.42*sin(grid.y*0.284+phase)+0.67*sin(grid.y*0.571+phase*0.5);
     highp float width=climate.y+0.132*cos(grid.y*0.473+phase);
+    highp float extent=smoothstep(8.0,32.0,abs(grid.y));
+    center+=extent*(grid.y*valley.x+valley.y*sin(grid.y*.128+phase));
+    width+=extent*valley.y*.087*(1.0+cos(grid.y*.201+phase));
     highp float d=abs(grid.x-center)-width+(a.r-0.5)*0.25+(c.r-0.5)*0.1;
     highp float light=0.605*a.r+0.51*b.b+0.202*(a.g-0.5)+0.10*(c.g-0.5);
     highp vec3 grass=mix(vec3(.216,.395,.232),vec3(.683,.755,.359),smoothstep(.071,1.02,light));
     grass=mix(grass,vec3(.718,.693,.356),smoothstep(.58,.89,b.r+.22*(a.r-.5))*.49);
     grass+=vec3(.122,.092,.015)*(b.g-.53)+vec3(.097,.106,.067)*(c.r-.5);
+    highp float zone=sin(.156*grid.x+phase)+cos(.193*grid.y-phase*.53)+.74*sin(.111*grid.x+.259*grid.y);
+    highp float hills=sin(.182*grid.x-.086*grid.y+phase)+cos(.101*grid.x+.107*grid.y);
+    highp float farLand=smoothstep(6.,16.,length(grid));
+    grass=mix(grass,grass*vec3(.73,.94,.97),farLand*smoothstep(.72,1.8,zone));
+    grass=mix(grass,vec3(.705,.655,.507)*(.68+.44*light),farLand*smoothstep(1.,1.84,hills+.32*a.b)*.62);
+    if (valley.z==2.0) grass=grass*vec3(.89,.93,1.09)+vec3(.006,.017,.029);
+    if (valley.z==3.0) grass=mix(grass,vec3(.957,.773,.373)*(.64+.51*light),.37+.21*a.r);
+    if (valley.z==4.0) grass=grass*vec3(.78,.94,1.)+vec3(.0,.013,.091);
     grass=mix(grass,grass*vec3(1.15,.95,.88)+vec3(.078,-.024,.012),autumn);
-    highp float snow=clamp((winter*1.85+.35*b.r+.35*a.g-.49)*1.15,0.0,1.0);
+    highp float snow=clamp((winter*1.85+.35*b.r+.35*a.g-.49+valley.w)*1.15,0.0,1.0);
     highp vec3 powder=mix(vec3(.57,.739,.802),vec3(.964,.966,.934),clamp(light,0.,1.));
     highp vec3 edge=mix(vec3(.605,.504,.333),vec3(.816,.752,.486),a.g);
     grass=mix(edge,grass,smoothstep(.015,.4,d+.21*(a.g-.44)));

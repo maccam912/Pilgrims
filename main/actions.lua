@@ -48,12 +48,20 @@ function M.press(a,key,arg)
     elseif key=="build" or key=="build_here" then
         a.anchor=key=="build_here" and a.sel or nil
         a:open("build")
-    elseif action=="group" then a.group=n;a.plan=D.build_groups[n].ids[1]
+    elseif action=="group" or action=="shelf" then
+        a.group=action=="shelf" and (n==1 and 1 or 7) or n
+        a.plan=D.build_groups[a.group].ids[1]
     elseif action=="plan" then a.plan=val
     elseif key=="prepare" then
         local ok,msg=E.available(s,a.plan)
         if not ok then a:toast(msg,true); return end
         local k=a.anchor
+        local site=D.building[a.plan].site
+        if site and (not k or not s.map.tiles[k] or s.map.tiles[k].site~=site) then
+            k=W.land.closest(s,W,site,Valley.tile(a,a.ui.w*.5,a.ui.h*.5),true)
+            if not k then return a:toast("All known sites are occupied",true) end
+            Valley.center(a,k)
+        end
         a:clear();a.tool=a.plan;a.sel=k;a.radius=D.building[a.tool].radius
         a.repeatBuild=false
     elseif key=="repeat" then a.repeatBuild=not a.repeatBuild

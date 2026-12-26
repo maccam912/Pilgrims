@@ -89,7 +89,7 @@ local function advisor(a)
     end
 end
 local commands={{"build","Build","build"},{"mark","Gather","axe"},{"road","Paths","path"},{"work","People","people"},
-    {"stores","Stores","stores"},{"council","Council","book"},{"trade","Trade","coin"},{"map","Map","compass"}}
+    {"stores","Stores","barn"},{"council","Council","book"},{"trade","Trade","coin"},{"map","Map","compass"}}
 local function toolbar(a)
     local u=a.ui
     local y=u.h-u.bottom-48
@@ -105,7 +105,7 @@ local function toolbar(a)
             u:rect(cx,y,seg-4,84,gold and B.gold or B.mid,1,10)
             u:rect(cx,y+1,seg-7,79,gold and "DBA058" or B.mid,1,10)
         elseif i>2 then u:rect(cx-seg*.5,y,1.4,58,B.edge,.7) end
-        u:icon(row[3],cx,y-13,gold and 50 or 45,(i==3 or i==5) and B.gold or "FFFFFF")
+        u:icon(row[3],cx,y-13,gold and 50 or 45,i==3 and B.gold or "FFFFFF")
         u:text(row[2],cx,y+25,21,gold and B.deep or B.text,"bold","center",seg-8)
         u:hit(row[1],cx,y,seg-2,94)
     end
@@ -133,7 +133,8 @@ local function tools(a)
         local d=D.building[id]
         u:icon(id,x+114,y,79)
         local ok,text=false,"Tap a clear tile"
-        if not a.sel then
+        if d.site and not a.sel then text="Find "..W.land.sites[d.site].name:lower()
+        elseif not a.sel then
             if d.terrain=="bank" then text="Tap a highlighted bank tile"
             elseif id=="bridge" then text="Tap a river tile"
             elseif d.terrain=="wood" then text="Choose a tile near trees"
@@ -146,7 +147,8 @@ local function tools(a)
         B.cost(u,d.cost,x+166,y+19,236,31,s)
         u:rect(x+418,y,1.5,70,B.edge,.81)
         u:wrap(text,x+438,y-12,w-733,22,(ok and B.green or a.sel and B.red or B.sub),"bold","left",2,26)
-        B.button(a,"repeat",x+w-236,y,60,66,false,"loop",a.repeatBuild and "select" or "plain")
+        if d.site then B.button(a,"next_site",x+w-236,y,60,66,false,"compass","select")
+        else B.button(a,"repeat",x+w-236,y,60,66,false,"loop",a.repeatBuild and "select" or "plain") end
         B.button(a,"place",x+w-111,y,185,69,"Build","check",ok and "gold" or "muted")
     end
 end
@@ -163,6 +165,15 @@ local function inspector(a)
     u:hit("inspector",cx,y+h/2,w,h,"noop")
     B.button(a,"cancel",x+w-39,y+38,56,59,false,"x","plain")
     if not b then
+        if t.site then
+            local spec=W.land.sites[t.site]
+            u:icon(t.site,x+58,y+53,75)
+            u:text(spec.name,x+107,y+44,30,B.text,"serif","left",w-164)
+            u:text(W.distance(k,W.center).." tiles from the hall",x+108,y+78,18,B.gold,"bold","left")
+            u:wrap(spec.text,x+23,y+125,w-46,21,B.sub,"regular","left",4,26)
+            B.button(a,"at_site:"..spec.works,cx,y+h-52,w-40,67,D.building[spec.works].name,spec.works,"gold")
+            return
+        end
         local ids={tree="fir1",stone="boulder",ore="ironstone",ridge="ridge",ruin="ruin",sapling="fir2",water="fish"}
         local msgs={tree={"Woodland","One tree yields seven logs. Clearing woodland reduces forage and game nearby."},
             stone={"Stone outcrop","Take six stone now or keep it to support a nearby quarry."},
@@ -231,8 +242,9 @@ local function inspector(a)
         local i=0
         for _,p in ipairs(s.people) do
             if p.home==b.k then
-                i=i+1;u:text(p.name,x+24,base+i*28,21,B.text,"bold","left",w-106)
-                u:text(C.age(s,p).." yr",x+w-26,base+i*28,20,B.sub,"regular","right")
+                local step=math.min(28,197/d.beds)
+                i=i+1;u:text(p.name,x+24,base+i*step,21,B.text,"bold","left",w-106)
+                u:text(C.age(s,p).." yr",x+w-26,base+i*step,20,B.sub,"regular","right")
             end
         end
         if i==0 then u:text("Beds available",cx,base+60,22,B.sub) end

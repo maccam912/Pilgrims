@@ -7,13 +7,12 @@ local screens={work=true,policy=true,stores=true,calendar=true,food=true,council
     knowledge=true,mood=true,charter=true,ledger=true,map=true,journal=true,trade=true,warnings=true,trails=true}
 local function tech(a,key)
     local s=a.s
-    local t=D.tech[key]
-    if s.tech[key] then return end
-    local missing=t.need and not s.tech[t.need]
     local ok,msg=C.learn(s,key)
     a:result(ok,msg)
-    if missing then a.focus=t.need end
-    if ok then a:changed();a.focus=nil end
+    if ok then
+        if a.page=="discovery" then a:back() end
+        a:changed();a.focus=nil
+    end
 end
 function M.act(a,key,arg,x,y)
     local s=a.s
@@ -27,6 +26,20 @@ function M.act(a,key,arg,x,y)
         if key=="journal" then a.lastnotice=s.notice end
         if a.stack[#a.stack] and a.stack[#a.stack].page==key then a:back() else a:open(key) end
     elseif key=="jump" then Map.jump(a,x,y)
+    elseif action=="site" then a.siteType=n
+    elseif key=="next_site" then
+        local site=D.building[a.tool].site
+        local list=s.map.lodes[site]
+        local start=0
+        for i,k in ipairs(list) do if k==a.sel then start=i end end
+        for j=1,#list do
+            local k=list[(start+j-1)%#list+1]
+            if not s.map.build[k] then
+                a.sel=k;F.center(a,k)
+                return
+            end
+        end
+        a:toast("All known sites are occupied",true)
     elseif key=="thinner" then a.thin=not a.thin
     elseif action=="stock" then a:open("stock");a.item=val
     elseif action=="person" then a:open("person");a.person=n
@@ -38,6 +51,9 @@ function M.act(a,key,arg,x,y)
         end
         s.reassign=true;a:changed()
     elseif action=="browse" then a:open("build");a:pick_plan(val)
+    elseif action=="at_site" then
+        a.anchor=a.sel
+        a:open("build");a:pick_plan(val)
     elseif action=="quantity" then a.qty=({1,5,10})[n]
     elseif action=="buy" or action=="sell" then
         if a:result(S.trade(s,val,a.qty or 1,action=="buy")) then a:changed() end
@@ -54,10 +70,8 @@ function M.act(a,key,arg,x,y)
         a:clear();F.center(a,n)
     elseif key=="study_plan" then
         local id=D.building[a.plan].tech
-        a:open("knowledge");a.focus=id
-        for i,group in ipairs(D.branches) do
-            for _,t in ipairs(group.ids) do if id==t then a.tab=i end end
-        end
+        a:open("discovery");a.focus=id
+    elseif action=="examine" then a:open("discovery");a.focus=val
     elseif action=="learn" then tech(a,val)
     elseif action=="policyset" then
         s.policy[val]=not s.policy[val];a:changed()

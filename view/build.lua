@@ -2,14 +2,19 @@ local G=require("sim.game")
 local D,C,W,E=G.data,G.core,G.world,G.work
 local B=require("view.widgets")
 local M={}
-local labels={}
-for i,g in ipairs(D.build_groups) do labels[i]=g.name end
+local labels={{},{}}
+for i,g in ipairs(D.build_groups) do
+    local list=labels[i>6 and 2 or 1]
+    list[#list+1]=g.name
+end
 function M.build(a)
     local u,s=a.ui,a.s
-    local x,y,w,h,cx=B.start(a,"Build",1134,678,"build","CHOOSE A SITE")
+    local x,y,w,h,cx=B.start(a,"Build",1134,678,"build")
+    local shelf=a.group>6 and 2 or 1
+    B.tabs(a,{"Village","Industry"},"shelf",shelf,x+w-338,y+39,461,59)
     local group=D.build_groups[a.group]
     local selected=a.plan or group.ids[1]
-    B.tabs(a,labels,"group",a.group,cx,y+109,w-35,61)
+    B.tabs(a,labels[shelf],"group",shelf==1 and a.group or a.group-6,cx,y+109,w-35,61,shelf==1 and 0 or 6)
     local across=#group.ids>6 and 4 or 3
     local step=(w-36)/across
     local tall=(h-320)/2

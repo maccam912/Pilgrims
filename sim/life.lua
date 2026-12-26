@@ -57,7 +57,9 @@ local function ailment(s,p)
     if s.weather==1 then chance=chance*1.36 end
     if p.sick<=0 and W.rand(s)<chance then p.sick=7+W.rand(s,5) end
     if p.sick>0 then
-        if s.stock.herbs>=1 and not p.treated then
+        if s.stock.tonic>=1 and not p.treated then
+            C.adjust(s,"tonic",-1); p.sick=min(2,p.sick);p.health=min(100,p.health+12);p.treated=true
+        elseif s.stock.herbs>=1 and not p.treated then
             C.adjust(s,"herbs",-1)
             p.sick=min(4,p.sick); p.treated=true
         end

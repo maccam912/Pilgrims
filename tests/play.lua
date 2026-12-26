@@ -3,9 +3,17 @@ local G=require("sim.game")
 local C,W,E,S,D=G.core,G.world,G.work,G.story,G.data
 local P={}
 function P.site(s,id,edge)
+    local def=D.building[id]
+    if def.site then
+        local k=W.land.closest(s,W,def.site,W.center,true)
+        if k and W.allowed(s,id,k) then return k end
+        return
+    end
     local top,at=-1e9
-    for _,t in ipairs(s.map.tiles) do
-        if (not edge or t.far) and (math.abs(t.x)<12 and math.abs(t.y)<12) and W.allowed(s,id,t.k) then
+    local range=math.min(31,11+math.floor(#s.buildings/60)*3)
+    for y=-range,range do for x=-range,range do
+        local t=s.map.tiles[W.key(x,y)]
+        if (not edge or t.far) and W.allowed(s,id,t.k) then
             local q=W.survey(s,t.k,id)
             local dist=math.abs(t.x)+math.abs(t.y)
             local want=(id=="hunt" or id=="forester" or id=="gather") and 15 or 4
@@ -14,7 +22,7 @@ function P.site(s,id,edge)
             if id=="forester" and W.service(s,t.k,"gather",3) then v=v-4 end
             if v>top then at=t.k;top=v end
         end
-    end
+    end end
     return at
 end
 function P.place(s,id,edge)
@@ -28,10 +36,22 @@ function P.place(s,id,edge)
 end
 function P.mark(s,kind,n)
     local targets={}
-    for _,t in ipairs(s.map.tiles) do
-        if t.kind==kind and not s.map.queue[t.k] and (s.map.far or not t.far) then
-            targets[#targets+1]=t.k
+    local protect=kind=="ore" and "mine" or kind=="stone" and "quarry"
+    for dist=1,W.R*2 do
+        for x=math.max(1-W.R,-dist),math.min(W.R-1,dist) do
+            local y=dist-math.abs(x)
+            if y<W.R then
+                for sign=-1,1,2 do
+                    local t=s.map.tiles[W.key(x,y*sign)]
+                    if t.kind==kind and not s.map.queue[t.k] and (s.map.far or not t.far)
+                        and not (protect and W.service(s,t.k,protect)) then
+                        targets[#targets+1]=t.k
+                    end
+                    if y==0 then break end
+                end
+            end
         end
+        if #targets>=n then break end
     end
     table.sort(targets,function(a,b)
         local da,db=W.distance(a,W.center),W.distance(b,W.center)

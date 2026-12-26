@@ -64,6 +64,7 @@ local function land(a,s,u,c)
     local n=u:box("terrain",u.w*.5,u.h*.5,u.w,u.h)
     gui.set(n,"camera",vmath.vector4(c.x,c.y,u.w/c.z,u.h/c.z))
     gui.set(n,"climate",vmath.vector4(s.phase,s.width,s.day%96,a.ambient%2048))
+    gui.set(n,"valley",vmath.vector4(s.map.sweep,s.map.bend,s.map.shade,0))
 end
 local function visual(s,b,anim)
     if not b.done then return "site" end
@@ -84,6 +85,7 @@ local function art(s,t,anim,snow)
     if b then
         id=visual(s,b,anim);scale=1
         if b.type=="bridge" and not b.done and b.k~=t.k then return end
+    elseif t.site then id,scale=t.site,1.08
     elseif t.kind=="tree" or t.kind=="sapling" then
         local index=t.alt<.54 and floor(t.flavor*23)%3+1 or (t.flavor>.237 and 4 or 5)
         id=tree[index]
@@ -121,6 +123,7 @@ local function valid(s,id,t)
     if id=="bridge" then return t.wet end
     if t.wet or t.kind and t.kind~="tree" and t.kind~="sapling" then return false end
     local d=D.building[id]
+    if t.site or d and d.site then return d and d.site==t.site end
     if id=="road" then return not t.kind end
     if d.terrain=="bank" then return t.bank end
     if d.terrain=="far" then return t.far end
@@ -195,7 +198,7 @@ local function live(a,s,u,c)
                 local sx,sy=u.w*.5+(j*72-c.x)*z,u.h*.5+(i*36-c.y)*z
                 local b=m.build[k]
                 local id,scale=art(s,t,a.walktime,snow)
-                if not b and id and t.kind~="ridge" then
+                if not b and id and t.kind~="ridge" and not t.site then
                     sx=sx+z*(t.flavor-.5)*28;sy=sy+z*(t.alt-.5)*17
                 end
                 if b and not t.wet then
@@ -215,7 +218,7 @@ local function live(a,s,u,c)
                 if mode and mode~="mark" and sy>0 and sy<u.h+36*z and sx>0 and sx<u.w+72*z then
                     local ok=valid(s,mode,t)
                     local clr=ok and "FFF5C7" or "A35638"
-                    if ok and (mode=="bridge" or mode=="fish" or mode=="sawyer" or mode=="mine" or mode=="quarry") then
+                    if ok and (mode=="bridge" or mode=="fish" or mode=="sawyer" or mode=="mine" or mode=="quarry" or t.site) then
                         u:box("lozenge",sx,sy,141*z,70*z,"5AFFBC",.47)
                     end
                     u:box("tileline",sx,sy,144*z,72*z,clr,ok and .64 or .145)
@@ -254,7 +257,7 @@ local function live(a,s,u,c)
             local tint=(a.place==k and mode and "C8DAA5" or nil)
             image(u,id,x,y,sz,false,tint,alpha)
             local dim=sprites[id]
-            if b or t.kind and t.kind~="ridge" then
+            if b or t.site or t.kind and t.kind~="ridge" then
                 local top=dim[4]-.5*dim[2]
                 local w=dim[1]*sz
                 drawn[#drawn+1]={k=b and b.k or k,x=x+dim[3]*sz,y=y+dim[4]*sz,
@@ -269,7 +272,8 @@ local function live(a,s,u,c)
                     end
                 elseif b then hilites[#hilites+1]={x,y+top*sz-10,1,1-b.remaining/b.work}
                 elseif m.queue[k] then hilites[#hilites+1]={x,y-24*sz,0,"axe"}
-                elseif t.kind=="ruin" then hilites[#hilites+1]={x,y+top*sz-3,0,"compass"} end
+                elseif t.kind=="ruin" then hilites[#hilites+1]={x,y+top*sz-3,0,"compass"}
+                elseif t.site then hilites[#hilites+1]={x,y+top*sz-11,0,W.land.sites[t.site].icon} end
             end
         end
         for _,v in ipairs(rows[i]) do
@@ -294,6 +298,7 @@ function F.pick(a,x,y,only)
     local key=F.tile(a,x,y)
     if a.tool and a.tool~="mark" then return key end
     if a.s.map.build[key] and not only then return a.s.map.build[key].k end
+    if a.s.map.tiles[key] and a.s.map.tiles[key].site and not only then return key end
     if only and a.s.map.tiles[key] and a.s.map.tiles[key].kind then return key end
     local best,dist
     for i=#a.hulls,1,-1 do

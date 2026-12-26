@@ -32,7 +32,11 @@ function C.consumption(s)
     return n
 end
 function C.days(s) return C.food(s)/max(.1,C.consumption(s)) end
-function C.beds(s) return 4+4*W.count(s,"cabin")+6*W.count(s,"house") end
+function C.beds(s)
+    local n=0
+    for _,id in ipairs(D.homes) do n=n+W.count(s,id)*D.building[id].beds end
+    return n
+end
 function C.foodcap(s)
     return 245+W.count(s,"barn")*(s.tech.icehouse and 650 or 450)+W.count(s,"market")*90+W.count(s,"shed")*65
 end
@@ -107,7 +111,7 @@ function C.getperson(s,id)
 end
 function C.house(s)
     local homes={}
-    for _,id in ipairs({"house","cabin","hall"}) do
+    for _,id in ipairs(D.homes) do
         for _,b in ipairs(s.map.bytype[id] or {}) do
             b.residents=0
             for i=1,D.building[id].beds do homes[#homes+1]=b end
@@ -164,7 +168,7 @@ end
 function C.heat(s,p,temp)
     local cold=C.clamp((9-(temp or s.temp))/17,0,1.75)
     local h=s.map.build[p.home]
-    local home=not h and 1.67 or h.type=="house" and .54 or h.type=="hall" and 1.12 or 1
+    local home=not h and 1.67 or h.type=="rowhouse" and .38 or h.type=="house" and .54 or h.type=="hall" and 1.12 or 1
     return .611*cold*home*(p.coat>0 and .71 or 1)*(p.trait==2 and .75 or 1)
         *(s.tech.stoves and .8 or 1)*(s.policy.heat==1 and .8 or s.policy.heat==3 and 1.16 or 1)
         *D.modes[s.mode].needs
@@ -183,11 +187,52 @@ function C.knowledge(s,n)
     s.study=s.study-whole
     s.ideas=s.ideas+whole
 end
-function C.learn(s,id)
+function C.requirements(s,t)
+    local list={}
+    local function add(filled,text,key)
+        list[#list+1]={ok=filled,text=text,icon=key}
+    end
+    if t.need then add(s.tech[t.need],"Learn "..D.tech[t.need].name,D.tech[t.need].icon) end
+    if t.charter then add(s.chartered or s.joined,"Seal the valley charter","scroll") end
+    if t.winters then
+        local n=s.winters+(s.heritage or 0)
+        add(n>=t.winters,math.min(t.winters,n).." / "..t.winters.." winters of experience","snow")
+    end
+    if t.stock then
+        for _,key in ipairs(D.stock_order) do
+            local needed=t.stock[key]
+            if needed then
+                local n=floor(s.totals[key] or 0)
+                add(n>=needed,math.min(n,needed).." / "..needed.." "..D.item[key].name:lower().." made here",key)
+            end
+        end
+    end
+    if t.grant then add(s.stock.coin>=t.grant,t.grant.." silver grant","coin") end
+    add(s.ideas>=t.cost,t.cost.." knowledge","book")
+    return list
+end
+function C.study(s,id)
     local t=D.tech[id]
     if not t or s.tech[id] then return false,"Already learned" end
     if t.need and not s.tech[t.need] then return false,"Learn "..D.tech[t.need].name.." first" end
+    if t.winters and s.winters+(s.heritage or 0)<t.winters then return false,"Requires "..t.winters.." winters of experience" end
+    if t.charter and not (s.chartered or s.joined) then return false,"Seal the valley charter" end
+    if t.stock then
+        for _,key in ipairs(D.stock_order) do
+            if t.stock[key] and (s.totals[key] or 0)<t.stock[key] then
+                return false,"Produce "..t.stock[key].." "..D.item[key].name:lower().." here"
+            end
+        end
+    end
+    if t.grant and s.stock.coin<t.grant then return false,"Need "..t.grant.." silver for the grant" end
     if s.ideas<t.cost then return false,"Need "..(t.cost-s.ideas).." more knowledge" end
+    return true
+end
+function C.learn(s,id)
+    local ok,why=C.study(s,id)
+    if not ok then return false,why end
+    local t=D.tech[id]
+    if t.grant then C.adjust(s,"coin",-t.grant) end
     s.tech[id]=true; s.ideas=s.ideas-t.cost
     if id=="roads" then W.index(s) end
     C.log(s,"Learned "..t.name..". "..t.desc,"book")

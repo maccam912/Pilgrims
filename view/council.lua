@@ -9,7 +9,7 @@ local bookmarks={
     {"policy","Policies","hall","Meals, fuel & work"},
     {"trails","Expeditions","camp","Recover valley relics"},
     {"journal","Journal","bell","Village events"},
-    {"ledger","Ledger","stores","Seasonal reports"}
+    {"ledger","Ledger","folio","Seasonal reports"}
 }
 function M.council(a)
     local s,u=a.s,a.ui
@@ -57,7 +57,7 @@ end
 function M.knowledge(a)
     local u,s=a.ui,a.s
     local x,y,w,h,cx=B.start(a,"Knowledge",1111,677,"book",s.ideas.." AVAILABLE")
-    B.tabs(a,{"Land","Craft","Society"},"tab",a.tab,cx,y+109,w-64,57)
+    B.tabs(a,{"Land","Craft","Society","Industry","Letters","Invention"},"tab",a.tab,cx,y+109,w-64,57)
     local list=D.branches[a.tab].ids
     local step=(w-43)/2
     for i,key in ipairs(list) do
@@ -67,19 +67,58 @@ function M.knowledge(a)
         local left=xx-step/2+24
         local got=s.tech[key]
         local blocked=tech.need and not s.tech[tech.need]
-        local afford=not blocked and s.ideas>=tech.cost
+        local afford,why=C.study(s,key)
         B.card(u,xx,yy,step-13,134,got and "304E44" or B.base,a.focus==key and B.gold or got and "729778" or B.edge)
         u:icon(tech.icon,left+41,yy-4,83,blocked and "A8B9AE" or "FFFFFF")
         u:text(tech.name,left+102,yy-39,23,got and B.green or B.text,"bold","left",step-271)
-        local description=blocked and ("Requires "..D.tech[tech.need].name..". "..tech.desc) or tech.desc
-        u:wrap(description,left+102,yy-2,step-155,19,B.sub,"regular","left",3,21)
+        u:wrap(tech.desc,left+102,yy-1,step-155,19,B.sub,"regular","left",2,21)
+        if not got then
+            u:text(afford and "Ready to study" or why,left+102,yy+45,18,afford and B.green or B.gold,"regular","left",step-152)
+        end
         if got then u:icon("check",xx+step/2-53,yy-36,30,B.green)
         else
-            B.button(a,"learn:"..key,xx+step/2-78,yy-35,98,51,tostring(tech.cost),"book",afford and "gold" or "muted")
-            u:hit("learn:"..key,xx,yy,step-14,134)
+            B.button(a,"examine:"..key,xx+step/2-78,yy-38,98,49,tostring(tech.cost),"book",afford and "gold" or "muted")
         end
+        u:hit("examine:"..key,xx,yy,step-14,134)
     end
     u:text("Earn knowledge each season, at schools, through requests and by searching ruins.",cx,y+h-47,20,B.sub,"regular",nil,w-69)
+    B.done(a)
+end
+function M.discovery(a)
+    local s,u=a.s,a.ui
+    local t=D.tech[a.focus]
+    local got=s.tech[a.focus]
+    local x,y,w,h,cx=B.start(a,t.name,936,657,t.icon,got and "LEARNED" or "DISCOVERY")
+    local wide=w*.47
+    local left=x+wide/2+10
+    u:icon(t.icon,left,y+208,199)
+    u:wrap(t.desc,left,y+346,wide-42,24,B.text,"regular","center",4,28)
+    u:rect(x+wide+17,y+331,1.5,441,B.edge)
+    local xx=x+wide+44
+    local tw=w-wide-80
+    B.small(u,xx,y+121,got and "MASTERED" or "REQUIREMENTS")
+    for i,r in ipairs(C.requirements(s,t)) do
+        local yy=y+121+i*55
+        local full=got or r.ok
+        u:icon(r.icon,xx+19,yy,39)
+        u:text(r.text,xx+49,yy,20,full and B.text or B.gold,"bold","left",tw-88)
+        if full then u:icon("check",xx+tw-11,yy,26,B.green)
+        elseif i==1 and t.need then
+            u:icon("next",xx+tw-11,yy,24,B.gold)
+            u:hit("examine:"..t.need,xx+tw*.5,yy,tw+12,56)
+        end
+    end
+    u:text(s.ideas.." knowledge  ·  "..floor(s.stock.coin).." silver",xx,y+534,21,B.sub,"regular","left",tw)
+    local ok=C.study(s,a.focus)
+    if got then
+        if D.building[t.icon] and D.building[t.icon].tech==a.focus then
+            B.button(a,"browse:"..t.icon,cx,y+h-61,w-66,69,"View plans","build","green")
+        else B.button(a,"back",cx,y+h-61,w-66,69,"Done","check","green") end
+    elseif t.need and not s.tech[t.need] then
+        B.button(a,"examine:"..t.need,cx,y+h-61,w-66,69,"See "..D.tech[t.need].name,D.tech[t.need].icon,"green")
+    else
+        B.button(a,"learn:"..a.focus,cx,y+h-61,w-66,69,"Study "..t.name,"book",ok and "gold" or "muted")
+    end
     B.done(a)
 end
 local policies={
