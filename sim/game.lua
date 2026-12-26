@@ -6,7 +6,9 @@ local E=require("sim.work")
 local L=require("sim.life")
 local S=require("sim.story")
 local Regions=require("sim.regions")
-local G={data=D,core=C,world=W,work=E,life=L,story=S,regions=Regions,version=1}
+local Realm=require("sim.realm")
+local G={data=D,core=C,world=W,work=E,life=L,story=S,regions=Regions,realm=Realm,version=1}
+Realm.engine(G)
 local names={"Alderwick","Kestrel Ford","Briarhill","Greenweir","Loam","Westmere","Alder Falls","Kingswood","Mistwood",
     "Finch Hollow","Whitewater","Bellstone","Hearthglen","Ironwood","Larkspur","Driftwood","Stonehaven","Foxmere","Rook Hill","Greymill"}
 function G.name(seed) return names[seed%#names+1] end
@@ -43,7 +45,13 @@ function G.new(seed,region,mode,province)
     s.snowpack=C.snowcover(s)
     C.house(s); E.assign(s); L.morale(s); S.offers(s)
     C.log(s,"Twelve settlers have reached "..s.name..". Four still need shelter.","people",W.center)
+    Realm.init(s)
     return s
+end
+function G.localstate(s)
+    local out={}
+    for k,v in pairs(s) do if k~="map" and k~="archives" and k~="realm" then out[k]=v end end
+    return out
 end
 function G.pack(s)
     local out={}
@@ -54,6 +62,7 @@ function G.restore(s)
     assert(s.schema==G.version,"Unknown village format")
     assert(s.people and s.buildings and s.stock,"Missing village records")
     for _,id in ipairs(D.stock_order) do s.stock[id]=s.stock[id] or 0 end
+    Realm.init(s)
     if not s.snowpack then s.snowpack=C.snowcover(s) end
     W.restore(s); C.house(s); E.assign(s); L.morale(s,true)
     return s
@@ -65,7 +74,7 @@ function G.step(s)
     if s.tick>=D.ticks then
         s.tick=0
         L.advance(s)
-        if not s.over then S.day(s) end
+        if not s.over then S.day(s);Realm.day(s) end
         if s.reassign then E.assign(s) end
     end
     return true
