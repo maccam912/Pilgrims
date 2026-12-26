@@ -32,13 +32,48 @@ local topics={
     {"Beyond","camp","Beyond the river",{
         "Saw planks on the bank. Choose a bridge and tap any river tile to span the channel. The new crossing serves both workers and settlers.",
         "A trail camp sends two healthy adults out of the valley. Take care not to send the last farmers at harvest. Returning parties bring silver, goods and discoveries.",
-        "Follow the charter to raise a beacon on the far bank. The valley continues after the beacon is lit. Keep a balance of homes, food and newcomers."}}
+        "Follow the charter to raise a beacon on the far bank. The valley continues after the beacon is lit. Keep a balance of homes, food and newcomers."}},
+    {"Deposits","crystal","Find the right ground",{
+        "Open Map and choose Sites. Tap a deposit type, then one of its locations. Each site has one use. Clear the way with a bridge if you are on the wrong bank.",
+        "Clay becomes bricks or jars. Brine makes salt. Copper and steel become gears. Clear quartz, fuel and a glassworks supply windows, instruments and lanterns.",
+        "Hire carriers by staffing the workplace. A storehouse beside a distant pit saves a long trek with every load. Road links help workers reach it."}},
+    {"Districts","grange","Shape a neighbourhood",{
+        "District halls are on the second shelf in Build. Start among existing customers. Each hall needs nearby workplaces or homes and ten tiles of space from another hall.",
+        "Keep a worker on duty and supply the goods. A successful shift runs a service for 24 days. Choose a different programme on the hall to change the next shift.",
+        "After 9 and 48 shifts, pay for improvements to extend the service area and strengthen its effect. Open Map and choose Districts to find a quiet hall."}},
+    {"Merchants","cart","Orders and reserves",{
+        "Open Stores, choose a good and tap Orders. Workshops leave a reserve untouched. Households can eat reserved food in an emergency. Manual spending can use it too.",
+        "Complete civic chapter one to buy up to a level or sell above one each season. Enable automatic requests per item. Reserve silver to keep purchases within budget.",
+        "Traders have limited stock and silver. Visit Trade to see orders and the last receipt. Raise a production target to make enough for the next grant."}},
+    {"Roads","chart","Establish another valley",{
+        "Complete the home charter, learn Cartography and build a freight yard. Open Lantern Roads in Council. Select a nearby valley and check the party supplies.",
+        "Ten volunteers leave your town, taking their names, skills and supplies. A new town inherits some discoveries and begins its own story. Complete its first chapter to seal its charter.",
+        "Visit a town to run its local calendar. Everyone else waits safely. Cargo keeps moving as long as any town runs. Send a relief party to reopen a lost town."}},
+    {"Chapters","scroll","Earn a seat",{
+        "Every land has six local chapters. Tap each goal for details. Deliver goods, raise children, extend services and grow local industries. Imports never count as locally made.",
+        "Prosperous years add up in each town. For 75 days out of 96, shelter and feed at least 28 residents, keep them warm and hold morale at 60 or more.",
+        "Tap Landmark after chapter three to build a unique local project. Complete chapter six for a seat at the high council. Your villages continue to grow."}},
+    {"Services","station","The commons",{
+        "After civic chapter one, choose Commons in Council. Local crews spend wages and materials to make rounds. Hire an outside team for a higher price if few adults are available.",
+        "Changes start next season. Each funded crew works for one season. You get the benefit in the season after that, in proportion to rounds completed.",
+        "Services repeat until closed. Check Season accounts and reserve silver before the next season. As people come to expect services, unfilled roles lower morale."}},
+    {"Cargo","boat","Send a caravan",{
+        "Select another town on Lantern Roads, then Send cargo. A town’s specialities can keep its neighbours supplied. Gifts of silver help a new community start trading.",
+        "A shipment of goods worth 80 silver or more at base prices counts toward opening further passes. It counts on delivery. Visit the recipient to collect after the due date.",
+        "Freight yards and harbours open more space. Keep them supplied for faster crossings. A staffed quay office can send boats to accompany wagons."}},
+    {"Lanterns","lantern","Plan a winter circuit",{
+        "On Lantern Roads, tap High council. Start with three towns that have completed two civic chapters each. Every route begins and ends in the town you are playing.",
+        "Tap a destination, compare weather and pace, then travel. Choose one gift per stop. If you run low, spend journey days on fresh supplies. You can leave the map and resume later.",
+        "Short circuits give permanent bonuses. The Long Return requires all thirteen seats. Reserve enough food, heat and days for the final stretch home."}}
 }
 function M.guide(a)
     local u=a.ui
     local x,y,w,h,cx=B.start(a,"Field guide",1090,675,"book","PILGRIMS")
-    for i,v in ipairs(topics) do
-        local yy=y+119+(i-1)*71.8
+    local start=math.floor((a.tab-1)/8)*8
+    B.tabs(a,{"Settlers","Chartered towns"},"volume_guide",1+start/8,cx+39,y+39,432,58)
+    for i=start+1,start+8 do
+        local v=topics[i]
+        local yy=y+119+(i-start-1)*71.8
         B.button(a,"topic:"..i,x+166,yy,275,63,v[1],v[2],i==a.tab and "select" or "plain")
     end
     u:rect(x+329,y+h*.56,1.42,h-125,B.edge)

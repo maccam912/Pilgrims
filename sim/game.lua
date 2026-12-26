@@ -12,6 +12,7 @@ Realm.engine(G)
 G.projects=require("sim.projects")
 G.orders=require("sim.orderbook")
 G.commons=require("sim.commons")
+G.crossing=require("sim.crossing")
 local names={"Alderwick","Kestrel Ford","Briarhill","Greenweir","Loam","Westmere","Alder Falls","Kingswood","Mistwood",
     "Finch Hollow","Whitewater","Bellstone","Hearthglen","Ironwood","Larkspur","Driftwood","Stonehaven","Foxmere","Rook Hill","Greymill"}
 function G.name(seed) return names[seed%#names+1] end

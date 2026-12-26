@@ -62,8 +62,8 @@ for _,pair in ipairs(R.links) do
     neighbours[a][#neighbours[a]+1]={b,d}
     neighbours[b][#neighbours[b]+1]={a,d}
 end
-function R.route(s,to)
-    local from=s.province
+function R.route(s,to,origin)
+    local from=origin or s.province
     if to==from then return 0,{from} end
     local dist,back,closed={[from]=0},{},{}
     for _=1,#R.lands do
@@ -289,6 +289,7 @@ function R.freight(s,id,key,n)
     if W.active(s,nil,"port") then rate=rate*.79 end
     if W.active(s,nil,"station") then rate=rate*.8 end
     if s.map.count.milehouse then rate=rate*.7 end
+    if s.realm.crossings and s.realm.crossings[1] then rate=rate*.88 end
     rate=rate*(1-V.power(s,nil,"quay",2))
     days=max(2,ceil(days*rate))
     local fee=ceil((5+days*1.85+n*.091)*rate*(s.chapterwork.stage>=4 and .74 or 1))
@@ -302,6 +303,7 @@ function R.freight(s,id,key,n)
     local busy=0
     for _,f in ipairs(s.realm.freight) do if f.from==s.province and f.due>s.realm.day then busy=busy+1 end end
     local limit=1+min(3,W.count(s,"station"))+W.count(s,"port")+(s.chapterwork.stage>=4 and 1 or 0)
+    if s.realm.crossings and s.realm.crossings[3] then limit=limit+1 end
     if busy>=limit then return false,"All "..limit.." teams on the road",fee,days,cap end
     if s.stock[key]<n then return false,"Not enough "..D.item[key].name:lower(),fee,days,cap end
     if s.stock.coin<fee+(key=="coin" and n or 0) then return false,"Need silver for the team",fee,days,cap end

@@ -1,0 +1,54 @@
+# Pilgrims
+
+A single-player settlement game for Android built with Defold. Twelve people have come to a mountain valley. Four of them have nowhere to sleep. Before the river freezes, you need a reliable source of food, warm homes and someone left to chop wood.
+
+[Android APK, version 1.2.0](dist/Pilgrims-1.2.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
+
+![A town in winter on Android](docs/winter-town.png)
+
+## Play
+
+Install the signed APK on an ARM Android device running Android 7 or newer. Play in landscape. The game works offline. Saves live in the app's private storage. Installing an update with the same signature keeps them. Uninstalling clears that storage.
+
+- Start in the first climate at the middle difficulty. The top left date opens the calendar. Tap the food basket to see how long supplies will last. Pause or cycle 1×, 3× and 8× at the top right.
+- Build a cabin on clear land. Put a fishing pier on the highlighted bank and add a second fisher. Try a hunting lodge beside the trees, a woodcutter to split logs and a forester to keep the woods alive. Keep one adult free to build.
+- Drag to pan and pinch to zoom. Use the eye to see through roofs and the house to find your hall. Tap a building for workers, priority, recipes and the reason work has stopped. Swipe across long lists to turn a page.
+- Look in the pause menu for the field guide. Follow the charter or set your own pace. A town can keep growing after the charter and the final journey.
+
+## Across the passes
+
+Each of thirteen valleys has its own river, resources, local conditions and calendar. The charter opens new towns. Founding parties take real people and goods from home. When you leave a town its people wait for you. Freight moves as time passes in any town.
+
+Regional chapters reward steady supplies, expertise and trade. Build [district halls](docs/district-halls.png), commission a [local landmark](docs/landmarks.png), issue merchant orders and decide how to pay for public services. Earn a council seat in each valley. On [the lantern relay](docs/relay.png) you decide which town to visit next, when to hurry and which gifts will get the party home.
+
+## Build and test
+
+Open `game.project` in Defold or use the scripts from the project root. The scripts use the pinned Defold Bob archive, a JDK (tested with 25), curl and a POSIX shell with Bash. The first build downloads Bob unless `BOB` points to an existing jar. A macOS JDK in `.tools/jdk/Contents/Home` takes precedence over the system JDK.
+
+```sh
+tools/build.sh android
+tools/verify.sh
+tools/build.sh debug
+luajit tests/ui.lua
+luajit tests/storage.lua
+luajit tests/balance.lua 24
+luajit tests/relay.lua 300
+```
+
+The signed APK and checksum go to `dist/`. The debug package uses a separate app ID and saves. Verification uses the Android SDK at `$ANDROID_HOME` or `~/Library/Android/sdk`, with build tools 36.0.0 by default. The local signing key and password file in `~/.android/pilgrims/` must be backed up together to sign future upgrades. A new machine creates a different identity unless the files are restored or the three signing variables used by `tools/build.sh` are set. Keep the key and password outside Git.
+
+The simulation in `sim/` runs under LuaJIT and Defold. The Android controls are in `main/` and `view/`. See the [test notes](docs/checkpoints.md) for long campaigns and the difference between simulation, emulator and device evidence.
+
+## Art and sound
+
+The [model gallery](docs/village-studio.png) uses one orthographic camera in Blender at 30 degrees elevation. Every building has a summer and a snow render. The checked-in sprites and atlases are ready to build. Regenerating them uses Blender 5.3, Node.js and `npm install --prefix .tools sharp@0.35.6`. Set `BLENDER` to the executable if Blender is installed outside the default macOS location.
+
+```sh
+tools/render.sh --winter
+tools/render.sh --save --gallery --no-render
+node tools/draw.cjs
+node tools/pack.cjs
+node tools/landmarks.cjs
+```
+
+The illustrated menu, travel map, ending and small inventory illustrations used ImageGen. Prompts and source sheets are in [art/source](art/source/). Architectural concepts were modeled separately in Blender. Original instrumental cues, ambience and sound effects used the Sound plugin. The processed audio ships with the project.

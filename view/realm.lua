@@ -3,45 +3,8 @@ local R,D,C,W=G.realm,G.data,G.core,G.world
 local B=require("view.widgets")
 local M={}
 local floor,min,max=math.floor,math.min,math.max
-local function route_map(a,left,top,d)
-    local u,s=a.ui,a.s
-    local function at(id)
-        local land=R.lands[id]
-        return left+land.x*d*.01,top+land.y*d*.01
-    end
-    B.card(u,left+d/2,top+d/2,d+10,d+10,B.dark,B.brass)
-    u:box("atlas",left+d/2,top+d/2,d,d)
-    u:rect(left+d/2,top+d/2,d,d,"0A201E",.19)
-    for _,pair in ipairs(R.links) do
-        local p,q=unpack(pair)
-        local x0,y0=at(p);local x1,y1=at(q)
-        local active=R.town(s,p) and R.town(s,q)
-        local n=math.ceil(math.sqrt((x1-x0)^2+(y1-y0)^2)/13)
-        for j=1,n-1 do
-            local t=j/n
-            local x,y=x0*(1-t)+x1*t,y0*(1-t)+y1*t
-            u:box("coinback",x,y,8,8,"34291A",.71)
-            u:box("coinback",x,y,active and 6 or 4,active and 6 or 4,active and "FFF4A1" or "FFE5B6")
-        end
-    end
-    for i,land in ipairs(R.lands) do
-        local x,y=at(i)
-        local town,open=R.town(s,i),R.open(s,i)
-        local active=i==a.placeId
-        local color=town and (town.over and B.red or i==s.province and B.gold or B.green) or open and B.aqua or B.dull
-        local r=active and 69 or town and 59 or 53
-        u:box("coinback",x,y+4,r+4,r+4,B.dark,.68)
-        u:box("coinback",x,y,r,r,active and B.light or color)
-        u:box("coinback",x,y,r-6,r-6,i==s.province and "624027" or B.ink)
-        u:icon(land.icon,x,y,r*.71,"FFFFFF",open and 1 or .61)
-        if town or not open then
-            u:box("coinback",x+r*.35,y+r*.33,26,26,B.dark)
-            u:icon(town and (town.over and "alert" or i==s.province and "home" or "check") or "lock",
-                   x+r*.35,y+r*.33,19,color)
-        end
-        u:hit("land:"..i,x,y,max(68,r),max(68,r))
-    end
-end
+local Atlas=require("view.atlas")
+local Relay=require("view.relay")
 local function town_card(a,x,y,w,h)
     local u,s,id=a.ui,a.s,a.placeId
     local land=R.lands[id]
@@ -136,12 +99,13 @@ end
 function M.roads(a)
     local u,s=a.ui,a.s
     local x,y,w,h,cx=B.start(a,"Lantern Roads",1120,678,"compass",s.realm.founded.." / "..#R.lands.." TOWNS")
-    B.tabs(a,{"Lands","Cargo","History"},"tab",a.tab,cx+45,y+39,w*.38,57)
+    B.tabs(a,{"Lands","Cargo","History","High council"},"tab",a.tab,cx+33,y+39,w*.471,57)
     a.placeId=a.placeId or s.province
     if a.tab==1 then
         local d=min(w*.5,h-134)
-        route_map(a,x+30,y+106,d)
+        Atlas.draw(a,x+30,y+106,d)
         town_card(a,x+d+64,y+104,w-d-97,h-130)
+    elseif a.tab==4 then Relay.court(a,x,y,w,h,cx)
     else traffic(a,x,y,w,h,cx,a.tab==3) end
     B.done(a)
 end

@@ -5,7 +5,7 @@ local G,T,P=require("sim.game"),require("tests.township"),require("tests.play")
 local C,D,R,S=G.core,G.data,G.realm,G.story
 local min,max,floor=math.min,math.max,math.floor
 local seed,years,max_towns,output=tonumber(arg[1]) or 7346,tonumber(arg[2]) or 165,tonumber(arg[3]) or 13,arg[4]
-local s=G.new(seed,tonumber(arg[5]) or 1,tonumber(arg[6]) or 2)
+local s=arg[7] and require("tests.import")(arg[7]) or G.new(seed,tonumber(arg[5]) or 1,tonumber(arg[6]) or 2)
 local actors={}
 local began=os.clock()
 local function log(t,action,n)
@@ -82,5 +82,5 @@ for round=1,years do
 end
 for id=1,max_towns do if R.town(s,id) then visit(id);T.report(s) end end
 visit(1)
-if output then require("tests.export")(s,output) end
+if output and output~="-" then require("tests.export")(s,output) end
 log(s,"done",s.realm.fame)

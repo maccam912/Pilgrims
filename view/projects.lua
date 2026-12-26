@@ -66,7 +66,9 @@ function M.projects(a)
     local by=y+h-59
     B.button(a,"landmark",left+wide*.232,by,wide*.457,69,"Landmark",D.monuments[s.province],prev>=3 and "green" or nil)
     B.button(a,"roads",left+wide*.741,by,wide*.497,69,"Roads","chart")
-    if done and n<6 then
+    if done and n==6 then
+        B.button(a,"high",right+rw*.5,by,rw,70,"High council","lantern","gold")
+    elseif done and n<6 then
         B.button(a,"tab:"..(n+1),right+rw*.5,by,rw,70,"Next chapter","next","gold")
     else
         B.button(a,"ratify",right+rw*.5,by,rw,70,ok and "Sign the grant" or why,ok and "scroll" or done and "check" or "lock",ok and "gold" or "muted")

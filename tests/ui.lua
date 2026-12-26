@@ -75,7 +75,8 @@ local function page(id,tab)
     draw()
 end
 draw()
-tap("guide");tap("topic:2");assert(a.tab==2);tap("back")
+tap("guide");tap("topic:2");assert(a.tab==2)
+tap("volume_guide:2");for i=9,16 do tap("topic:"..i) end;tap("back")
 tap("new");tap("climate:3");tap("difficulty:2");tap("found")
 assert(a.s.region==3)
 tap("pause")
@@ -171,6 +172,35 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     end
     for _,b in ipairs(s.buildings) do a:inspect(b.k);draw() end
 end
+-- Cover the trip state machine, including leaving the page at a host.
+local before=s
+s=G.new(7346)
+s.chapterwork.stage=6;s.chapterwork.dates={}
+s.realm.founded=13
+for id=2,13 do
+    s.archives[id]={name=G.realm.lands[id].name,chapterwork={stage=6,years=124,loads=0},people={},winters=124}
+end
+for k in pairs(s.stock) do s.stock[k]=100000 end
+a:start(s,1,nil,20)
+a.placeId=1
+for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
+    ww,hh=unpack(size)
+    page("roads",4)
+    tap("seat:13")
+    for i=1,4 do tap("journey:"..i);tap("relay_help");tap("back");tap("back") end
+    tap("journey:1");tap("launch");tap("confirm")
+    tap("stop:2");tap("pace:1");tap("advance_relay")
+    tap("back");tap("resume_relay")
+    tap("gift:2");tap("advance_relay");tap("gift:1");tap("advance_relay")
+    assert(a.page=="relay_result");tap("back")
+    assert(a.page=="roads" and a.tab==4)
+    tap("journey:3");tap("launch");tap("confirm");tap("rest_relay");tap("retire_relay");tap("confirm")
+    assert(not s.realm.journey and a.tab==4)
+    s.realm.returned={days=113,people=1556,age=1724}
+    draw();tap("homecoming");tap("leave_relay");assert(not a.page)
+    s.realm.returned=nil
+end
+s=before;a:start(s,1,nil,20)
 -- Extreme city scenes at a wide phone aspect. Keep an eye on retained nodes
 -- as the camera crosses dense scenery, open terrain and modal interfaces.
 ww,hh=2640,1080

@@ -20,7 +20,8 @@ function M.act(a,key,arg,x,y)
     local s=a.s
     local action,val=key:match("^([^:]+):?(.*)$")
     local n=tonumber(val)
-    if action=="tab" or action=="topic" then
+    if action=="volume_guide" then a.tab=1+(n-1)*8
+    elseif action=="tab" or action=="topic" then
         a.tab=n;a.index=1;a.maxpage=1;a.focus=nil
     elseif not s then return
     elseif key=="charter" and not S.chapter(s) then Routes.press(a,key,action,val,n)

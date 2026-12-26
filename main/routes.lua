@@ -1,5 +1,6 @@
 local G=require("sim.game")
 local R=G.realm
+local Relay=require("main.relay")
 local Valley=require("view.valley")
 local M={}
 local function change(a,fn)
@@ -80,7 +81,7 @@ function M.press(a,key,action,val,n)
         if a:result(R.send(s,a.placeId,a.cargo,a.freightQty)) then
             a:changed();a:back();a.tab=2;a.index=1
         end
-    else return false end
+    else return Relay.press(a,key,action,val,n) end
     return true
 end
 return M

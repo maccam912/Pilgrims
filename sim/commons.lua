@@ -63,6 +63,7 @@ function Q.quote(s,i,mode,at)
     local stage=s.chapterwork.stage
     local crew=max(1,ceil(population/24))
     local cost=ceil(population*(.65+stage*.115)+#s.buildings*.21+13*i)
+    if mode==2 and s.realm.crossings and s.realm.crossings[2] then cost=ceil(cost*.88) end
     local goods={[material[1]]=ceil(population/18)*material[2],coin=cost}
     if mode==3 then goods={coin=ceil(cost*1.5+goods[material[1]]*D.item[material[1]].price*.79)} end
     if mode==1 then goods={} end
