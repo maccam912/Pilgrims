@@ -72,6 +72,21 @@ function M.act(a,key,arg,x,y)
         end
         a:toast("All known sites are occupied",true)
     elseif key=="thinner" then a.thin=not a.thin
+    elseif action=="outlook" then
+        if a.page~="outlook" then a:open("outlook") end
+        a.tab=n or 1;a.focus=nil;a.provisions=nil
+    elseif key=="read_projection" then
+        local plot=a.projection
+        a.focus=C.clamp(math.floor((x-plot.x)/plot.step)+1,1,plot.count)
+    elseif key=="buy_ore" then
+        local count,cost=G.outlook.quote(s)
+        if count then
+            a:ask("Buy iron ore?", "Pay "..cost.." silver to bring "..count.." ore into storage. Smiths need two ore per batch.", "Buy for "..cost,"ore",function()
+                a:back()
+                if a:result(S.trade(s,"ore",count,true)) then a:changed() end
+            end)
+            a.confirm.positive=true
+        end
     elseif Farms.commands[action] then Farms.act(a,action,n,arg)
     elseif action=="guild" or action=="guild_amount" or action=="hire_guild" or action=="stop_guild" then
         Guild.act(a,action,val)

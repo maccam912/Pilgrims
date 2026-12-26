@@ -266,6 +266,8 @@ function R.found(s,id,pack)
     assert(C.pay(s,cost))
     C.give(nextTown,load)
     settle(s,nextTown,party)
+    nextTown.outlook=nil
+    G.outlook.init(nextTown)
     local text=party[1].name.." and nine others "..(rescue and "reopened " or "founded ")..nextTown.name.."."
     C.log(s,text,"chart",W.center)
     C.log(nextTown,text,"chart",W.center)

@@ -80,7 +80,8 @@ function M.stock(a)
 end
 function M.food(a)
     local s,u=a.s,a.ui
-    local x,y,w,h,cx=B.start(a,"Food & heat",1044,652,"food",C.date(s))
+    local x,y,w,h,cx=B.start(a,"Food & heat",1044,652,"food")
+    B.button(a,"outlook:1",x+w-247,y+40,286,57,"Store forecast","tool_stores","green")
     local half=w*.485
     local food=C.food(s);local heat=s.stock.firewood
     local use=C.consumption(s);local forecast=C.forecast(s,24)

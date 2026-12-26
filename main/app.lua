@@ -115,6 +115,7 @@ function App:pick_plan(id)
     end end
 end
 function App:changed()
+    self.provisions=nil
     local s=self.s
     if s.reassign then E.assign(s) end
     self.warnings=G.warnings(s)

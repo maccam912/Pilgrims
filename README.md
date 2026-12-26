@@ -2,7 +2,7 @@
 
 A single-player settlement game for Android built with Defold. Twelve people have come to a mountain valley. Four of them have nowhere to sleep. Before the river freezes, you need a reliable source of food, warm homes and someone left to chop wood.
 
-[Android APK, version 1.5.0](dist/Pilgrims-1.5.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
+[Android APK, version 1.6.0](dist/Pilgrims-1.6.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
 
 ![Alder Falls in its thirteenth summer on Android](docs/alder-town.png)
 
@@ -16,6 +16,18 @@ Install the signed APK on an ARM Android device running Android 7 or newer. Play
 - Drag to pan and pinch to zoom. Use the eye to see through roofs and the house to find your hall. Tap a building for workers, priority, recipes and the reason work has stopped. Swipe across long lists to turn a page.
 - For long connections, choose Paths, Connect, then [Map](docs/route-chart.png). Tap a destination. Clear land takes paths immediately. Workers gather the marked trees and rocks before finishing other sections. With Cobbled paths, workers can carve steps into a ridge.
 - Open the [field guide](docs/guide.png) with the book in the pause menu. Follow the charter or set your own pace. A town can keep growing after the charter and the final journey.
+
+## Get through winter
+
+Tap the food basket and open [Store forecast](docs/forecast.png). Tap a bar to see that day. The chart shows recent stocks and an estimate for the next 24 days if nobody brings anything in. Watch the last tool. Without it everyone works 39% slower. The forecast can take you to a smithy plan, an available outcrop, or an offer of ore when an iron deposit is out of reach.
+
+The [farm book](docs/farm-book.png) is under Food & heat and on individual plots. Follow a [harvest notice](docs/harvest.png) to check all the fields it covers. Learn Crop rotation to set a [three-year plan](docs/planting-plan.png). Stagger the pattern across your fields to keep flour, roots and cloth coming each season. Planted crops stay put.
+
+## Keep a workshop moving
+
+Open Stores, select a good, then choose [Supply](docs/supply.png). Each material shows what is free and what a batch needs. Follow the links to an ingredient or to a workshop that uses it. Compare production methods with the arrows, then switch a workshop to that method. See what happened when the [ink house was missing honey](docs/ink.png) and the surveyors [finished their charts](docs/soundings.png).
+
+After learning Trade guilds, issue a [guild order](docs/guild-order.png) to prioritise a chain for up to one year. Pay once, and keep the goods. Each town can have one active order. Only locally delivered goods count. The guild helps fill posts after starred jobs and reserved builders. Unstarred competitors leave one batch of materials for each link. A guild cannot change your recipes, use your protected stock or bypass manual production limits. Check the crate in Stores while work is underway.
 
 ## The people in the valley
 
@@ -47,6 +59,9 @@ luajit tests/balance.lua 24
 luajit tests/relay.lua 300
 luajit tests/turns.lua
 luajit tests/paths.lua 130
+luajit tests/supply.lua
+luajit tests/crops.lua
+luajit tests/outlook.lua 128
 ```
 
 The signed APK and checksum go to `dist/`. The debug package uses a separate app ID and saves. Verification uses the Android SDK at `$ANDROID_HOME` or `~/Library/Android/sdk`, with build tools 36.0.0 by default. The local signing key and password file in `~/.android/pilgrims/` must be backed up together to sign future upgrades. A new machine creates a different identity unless the files are restored or the three signing variables used by `tools/build.sh` are set. Keep the key and password outside Git.

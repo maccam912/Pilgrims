@@ -8,6 +8,7 @@ local L={}
 local H=require("sim.households")
 local Almanac=require("sim.almanac")
 local Training=require("sim.training")
+local Outlook=require("sim.outlook")
 local floor,min,max=math.floor,math.min,math.max
 local function preserve(s)
     local storage_temp=C.sheltered(s,s.temp,s.day)
@@ -49,15 +50,15 @@ local function supply(s)
         s.last_frost=s.day
     end
     preserve(s)
-    local life=1/(s.map.era and s.map.era.wear or 1)*(s.tech.tempering and 1.65 or 1)*12*42/D.modes[s.mode].needs
-    if s.province==6 then life=life/1.45 end
-    if s.map.count.greatanvil then life=life*2 end
+    local before=s.wear
+    local life=Outlook.life(s)
     while s.wear>=life and s.stock.tools>=1 do
         C.adjust(s,"tools",-1)
         s.wear=s.wear-life
         if s.stock.tools<1 then C.log(s,"The last tool broke. Staff a smithy or buy tools.","tools") end
     end
     if s.stock.tools<1 then s.wear=0 end
+    Outlook.record(s,before)
 end
 local function ailment(s,p)
     local protected=p.home>0 and W.service(s,p.home,"well")

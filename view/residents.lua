@@ -177,7 +177,6 @@ function M.warnings(a)
         u:icon(e.icon,x+83,yy,54)
         u:text(e.text,x+150,yy,24,B.text,"bold","left",w-421)
         local action=({stores="food",people="work"})[e.action] or e.action
-        if e.icon=="tools" then action="stock:tools" end
         B.button(a,action,x+w-135,yy,168,60,"Review","next")
     end
     if #list==0 then u:text("All is quiet.",cx,y+h*.5,28,B.sub,"serif") end

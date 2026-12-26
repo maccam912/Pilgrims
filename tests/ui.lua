@@ -287,7 +287,9 @@ assert(not winter.workorder and a.page=="stores")
 do
     local v=G.new()
     a:start(v,1,nil,20)
-    draw();tap("food");tap("farms");tap("browse:field");assert(a.plan=="field")
+    draw();tap("food");tap("outlook:1")
+    for i=1,4 do tap("outlook:"..i);tap("read_projection");assert(a.focus and a.focus>1) end
+    tap("back");tap("farms");tap("browse:field");assert(a.plan=="field")
     local fields={}
     for i=1,7 do
         local _,_,b=E.place(v,"field",W.key(i,1),true)
@@ -309,6 +311,15 @@ do
     v.day=71;fields[1].sown=1
     page("warnings")
     tap("farms");assert(a.focus==fields[1].k)
+    local coast=G.new(538931,4)
+    E.place(coast,"smith",W.key(1,0),true)
+    for _,tile in ipairs(coast.map.tiles) do if tile.kind=="ore" then tile.far=true end end
+    coast.stock.ore=1;coast.stock.coin=120
+    local n,cost=G.outlook.quote(coast)
+    a:start(coast,1,nil,20)
+    draw();tap("food");tap("outlook:1");tap("outlook:3")
+    tap("buy_ore");tap("back");assert(coast.stock.ore==1)
+    tap("buy_ore");tap("confirm");assert(coast.stock.ore==1+n and coast.stock.coin==120-cost)
 end
 -- Cover the trip state machine, including leaving the page at a host.
 local before=s
