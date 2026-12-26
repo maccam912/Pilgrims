@@ -30,15 +30,22 @@ async function trim(file,name) {
 const sets={
     supplies:'food heat log stone firewood plank ore coal tools coat herbs coin',
     harvest:'berries fish meat roots grain flour bread smoked hide wool cloth ale',
-    folk:'people heart book compass apple honey flax remedy bell scroll axe build'
+    folk:'people heart book compass apple honey flax remedy bell scroll axe build',
+    works:'clay brick jar pickles salt salted barrel paper steel copper gear cart',
+    masters:'quartz glass lens clock ink folio chart canvas tonic saffron lantern boat'
 }
 async function icons(){
     for(const [name,row] of Object.entries(sets)){
         for(const [i,id] of row.split(' ').entries()){
             if(id==='remedy')continue
             const src=sharp('art/source/'+name+'.png')
-            await emit('i_'+id,src.extract({left:i%4*362,top:Math.floor(i/4)*362,width:362,height:362})
-                .resize(104,104),[104,104,0,0])
+            const r=Math.floor(i/4),c=i%4
+            const xx=name==='masters'?[[0,362,724,1086,1448],[0,342,702,1078,1448],[0,338,724,1064,1448]][r]:
+              name==='works'&&r===2?[0,362,724,1082,1448]:[0,362,724,1086,1448]
+            const yy=name==='masters'?[0,360,707,1086]:[0,362,724,1086]
+            const rect={left:xx[c],top:yy[r],width:xx[c+1]-xx[c],height:yy[r+1]-yy[r]}
+            await emit('i_'+id,src.extract(rect)
+                .resize(104,104,{fit:'contain',background:'#00000000'}),[104,104,0,0])
         }
     }
 }

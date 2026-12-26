@@ -4,11 +4,14 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from buildings import *
 from wilds import WILDS
+from industry import WORKS,SITES
+BUILDINGS.update(WORKS)
+BUILDINGS.update(SITES)
 BUILDINGS.update(WILDS)
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 names=[x for x in args if not x.startswith('--')] or list(BUILDINGS)
 if '--save' in args and not any(not x.startswith('--') for x in args):
-    names=[x for x in BUILDINGS if x not in WILDS and not (x.startswith('mill') and len(x)>4) and x not in ('greenplot','rootsplot','flaxplot','furrows')]+['fir1','birch','deer']
+    names=[x for x in BUILDINGS if x not in WILDS and x not in SITES and not (x.startswith('mill') and len(x)>4) and x not in ('greenplot','rootsplot','flaxplot','furrows')]+['fir1','birch','deer']
 scene=studio(int(os.environ.get('SAMPLES','12')))
 objects=[]
 for name in names:
@@ -25,14 +28,18 @@ for name in names:
         obj.hide_render=True
         objects.append(obj)
 if '--save' in args:
+    cols=math.ceil(math.sqrt(len(objects)))
+    rows=math.ceil(len(objects)/cols)
+    spacing=6.73
     for i,obj in enumerate(objects):
         obj.hide_render=False
-        obj.location=((i%7-3)*6.7,(i//7-2.5)*6.7,0)
+        obj.location=((i%cols-(cols-1)*.5)*spacing,(i//cols-(rows-1)*.5)*spacing,0)
+    span=(rows+cols)*spacing/sqrt(2)
     scene.render.resolution_x=2304
     scene.render.resolution_y=1536
-    scene.camera.data.ortho_scale=65
-    scene.camera.location=TILT*68+Vector((0,0,2.3))
-    scene.camera.data.clip_end=180
+    scene.camera.data.ortho_scale=span*1.043
+    scene.camera.location=TILT*span+Vector((0,0,2.3))
+    scene.camera.data.clip_end=span*3
     bpy.context.preferences.filepaths.save_version=0
     for area in bpy.context.screen.areas:
         if area.type=='VIEW_3D':
