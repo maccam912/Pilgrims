@@ -141,7 +141,7 @@ branch("Society",{
     {"medicine","Medicine",5,nil,"Staff infirmaries and bathhouses.","clinic"},
     {"roads","Cobbled paths",6,"trails","Paths are 35% faster. Cut steps across ridges.","bridge"},
     {"midwives","Midwives",7,"medicine","More frequent births. Children need less food.","healer"},
-    {"guilds","Trade guilds",10,"roads","Workers pick up skills twice as fast. Better export prices.","trade"},
+    {"guilds","Trade guilds",10,"roads","Workers learn twice as fast. Improve export prices and commission a production chain.","trade"},
     {"beacons","Signal fires",14,"guilds","Raise a great beacon across the river.","beacon"}
 })
 require("sim.industry")(D,def,recipe,group,branch,item)

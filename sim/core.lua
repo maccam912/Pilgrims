@@ -60,6 +60,8 @@ function C.target(s,id)
     if q and q.plan==2 and q.good==id and s.day>=q.start and q.packed<q.amount then
         n=max(n,C.reserve(s,id),math.floor(s.stock[id]))+min(12,q.amount-q.packed)
     end
+    local plan=s.map and s.map.workorder
+    if plan and plan.targets[id] then n=max(n,plan.targets[id]) end
     return min(C.limit(s,id),n)
 end
 function C.adjust(s,id,n,flow)

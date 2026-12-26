@@ -93,7 +93,7 @@ local links={
 local function link(row,s)
     if row.kind=="charter" and not G.story.chapter(s) then return {"roads","Roads","chart"} end
     local k=row.key
-    if row.kind=="make" then return {"stock:"..k,"Stores",k} end
+    if row.kind=="make" then return {"supply:"..k,"Supply",k} end
     if row.kind=="send" then return {"roads","Send cargo","cart"} end
     if row.kind=="build" or row.kind=="hall" then
         if D.building[k].monument then return {"landmark","Landmark",k} end

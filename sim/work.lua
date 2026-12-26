@@ -6,6 +6,8 @@ local V=require("sim.wards")
 local Almanac=require("sim.almanac")
 local Commons=require("sim.commons")
 local T=require("sim.training")
+local Supply=require("sim.supply")
+local Guild=require("sim.workorders")
 local E={services={
     station={good="cart",days=48},lamp={good="lantern",days=24},port={good="boat",days=96}
 }}
@@ -115,17 +117,7 @@ function E.staff(s,b,delta)
     s.reassign=true
     return true
 end
-function E.recipe(s,b)
-    local d=D.building[b.type]
-    if not d.recipes then return end
-    local r=d.recipes[b.recipe]
-    if b.type=="smith" and b.recipe==3 and C.spare(s,"coal")>=2 then r=d.recipes[2] end
-    if b.type=="smoke" and b.recipe==1 and C.spare(s,"meat")>C.spare(s,"fish") then r=d.recipes[3] end
-    if b.type=="fold" and C.season(s)==4 and V.power(s,b.k,"grange",2)==0 then
-        return {label="Winter feed",need={grain=1},out=r.out,days=r.days}
-    end
-    return r
-end
+E.recipe=Supply.recipe
 function E.progress(s,b)
     local r=E.recipe(s,b)
     return min(1,(b.batch or 0)/(r and r.days or 1.65))
@@ -247,6 +239,7 @@ function E.block(s,b)
             if smith.want>0 then return "Iron held for tools" end
         end
     end
+    if s.map.workorder then return Guild.blocks(s,b,r) end
 end
 function E.rate(s,b,p)
     local speed=(s.stock.tools>=1 and 1 or .61)*(s.mood<27 and .83 or s.mood>82 and 1.09 or 1)
@@ -320,6 +313,7 @@ function E.assign(s)
         p.job=job
         return true
     end
+    local plan=Guild.prepare(s)
     local sites,priority,regular={},{},{}
     for _,b in ipairs(s.buildings) do
         b.staff=0
@@ -345,7 +339,7 @@ function E.assign(s)
     local function fill(list)
         for n=1,3 do
             for _,b in ipairs(list) do
-                if b.want>=n and enlist(b.k,D.roles[b.type]) then b.staff=b.staff+1 end
+                if b.staff<n and b.want>=n and enlist(b.k,D.roles[b.type]) then b.staff=b.staff+1 end
             end
         end
     end
@@ -362,6 +356,17 @@ function E.assign(s)
     if #sites>0 or #s.orders>0 then
         for _=1,s.policy.builders do
             if not builder() then break end
+        end
+    end
+    -- Give the open order one hand at each ready link, after the player's
+    -- stars and reserved builders. Keep most of the village in normal rotation.
+    if plan then
+        local left=ceil(#free/3)
+        for _,b in ipairs(plan.posts) do
+            if left<=0 then break end
+            if not b.wait and b.staff==0 and enlist(b.k,D.roles[b.type]) then
+                b.staff=1;left=left-1
+            end
         end
     end
     fill(regular)
@@ -393,6 +398,7 @@ local function haul(s,p,k,load)
 end
 local function deliver(s,p)
     C.give(s,p.load,"production")
+    if s.workorder then Guild.collect(s,p.load) end
     if s.almanac.front then Almanac.collect(s,p.load) end
     local b=s.map.build[p.from]
     if b then b.delivered=b.delivered+1 end

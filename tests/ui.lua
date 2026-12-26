@@ -150,6 +150,18 @@ tap("person:2");tap("back");tap("back");tap("back");assert(a.page=="family" and 
 tap("back");tap("back");assert(a.tab==2 and a.page=="work")
 tap("back");tap("council");tap("policy");tap("policy_heat:1");assert(s.policy.heat==1)
 tap("back");tap("back");tap("stores");tap("stock:tools");tap("cap:more");assert(s.limits.tools);tap("cap:auto");assert(not s.limits.tools)
+tap("supply:tools");tap("method:1");tap("supply:coal");tap("supply:log")
+assert(a.item=="log" and a.page=="supply")
+tap("back");tap("back");assert(a.tab==2 and a.item=="tools")
+tap("stock:tools");assert(a.page=="stock")
+tap("back");assert(a.page=="stores")
+tap("tab:2");tap("stock:chart");tap("supply:chart");tap("supply:ink");tap("supply:honey")
+tap("instructions:honey");tap("keep:10");tap("save_order");assert(a.page=="supply" and C.reserve(s,"honey")==10)
+tap("instructions:honey");tap("clear_order");tap("save_order")
+tap("back");tap("back");assert(a.item=="chart")
+tap("guild:chart");tap("guild_amount:100");tap("guild_amount:-10")
+tap("next");tap("prev");tap("supply:ink");tap("back");tap("examine:guilds");tap("back")
+assert(a.page=="guild" and a.item=="chart" and a.topic==96)
 a:clear();a.speed=8
 for i=1,100 do update(self,.125); if s.event then break end end
 assert(s.event);tap("choice:0");assert(not s.event and not a.page);a.speed=0
@@ -244,6 +256,33 @@ for _,size in ipairs({{2400,1080},{1024,768}}) do
     end
     tap("almanac:2");tap("custom:1");tap("custom:1");tap("back")
 end
+-- Check every manufacturing route in both orientations of the book.
+for _,size in ipairs({{2400,1080},{1024,768}}) do
+    ww,hh=unpack(size)
+    for _,id in ipairs(D.stock_order) do
+        if G.supply.sources[id] then
+            a.item=id;a.topic=nil
+            for i=1,#G.supply.sources[id] do page("supply",i) end
+        end
+    end
+end
+local smith
+for i=1,5 do local _,_,site=E.place(winter,"smith",W.key(i,2),true);smith=site end
+E.assign(winter)
+a.item="tools";page("supply",2);tap("next");tap("use_method:"..smith.k)
+assert(smith.recipe==2 and a.index==1)
+tap("minus:"..smith.k);tap("plus:"..smith.k);tap("star:"..smith.k)
+assert(smith.want==1 and smith.priority)
+tap("look:"..smith.k);tap("supply:tools")
+assert(a.tab==2 and a.page=="supply");tap("back");assert(a.sel==smith.k)
+winter.tech.guilds=true;winter.stock.coin=500
+tap("supply:tools");tap("guild:tools");tap("guild_amount:10");local qty=a.topic
+tap("hire_guild");tap("back");assert(not winter.workorder)
+tap("hire_guild");tap("confirm")
+assert(winter.workorder and winter.workorder.amount==qty and a.page=="guild")
+tap("supply:tools");tap("guild:tools");assert(a.page=="guild")
+page("stores");tap("guild:tools");tap("stop_guild");tap("confirm")
+assert(not winter.workorder and a.page=="stores")
 -- Cover the trip state machine, including leaving the page at a host.
 local before=s
 s=G.new(7346)

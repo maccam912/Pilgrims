@@ -135,6 +135,12 @@ local function toolbar(a)
         u:box("glow",cx,py,seg*1.23,118,"FFC65B",down and .93 or .32)
         if row[2]=="axe" or row[2]=="people" then u:icon(row[2],cx,py,size)
         else u:stamp(row[2],cx,py,size) end
+        if row[1]=="stores" and a.s.workorder then
+            local q=a.s.workorder
+            u:box("coinback",cx+32,y-23,42,42,B.cream)
+            u:icon(q.id,cx+32,y-23,35)
+            B.progress(u,cx,y+35,84,10,q.done/q.amount,"A3DF69")
+        end
         u:hit(row[1],cx,y,seg-2,94)
     end
 end
@@ -320,7 +326,9 @@ local function inspector(a)
         local act=d.ward and "districts" or b.type=="trade" and "trade" or b.type=="camp" and "trails" or b.type=="school" and "knowledge" or d.jobs>0 and "work" or "stores"
         local text=({trade="Trade",trails="Trails",knowledge="Learn",work="Jobs",stores="Stores",districts="Districts"})[act]
         B.button(a,"remove",cx-w*.208,footer,w*.488,62,b.done and "Dismantle" or "Cancel build",nil,"red")
-        B.button(a,act,cx+w*.258,footer,w*.391,62,text)
+        local product=b.done and G.supply.first(s,b)
+        if product then B.button(a,"supply:"..product,cx+w*.258,footer,w*.391,62,"Supply",product,"green",b.k)
+        else B.button(a,act,cx+w*.258,footer,w*.391,62,text) end
     end
 end
 function H.draw(a)

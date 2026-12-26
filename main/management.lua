@@ -3,6 +3,7 @@ local C,D,W,E,S=G.core,G.data,G.world,G.work,G.story
 local F=require("view.valley")
 local Map=require("view.map")
 local Routes=require("main.routes")
+local Guild=require("main.workorders")
 local V=require("sim.wards")
 local M={}
 local function trade(a,name)
@@ -70,7 +71,29 @@ function M.act(a,key,arg,x,y)
         end
         a:toast("All known sites are occupied",true)
     elseif key=="thinner" then a.thin=not a.thin
-    elseif action=="stock" then a:open("stock");a.item=val
+    elseif action=="guild" or action=="guild_amount" or action=="hire_guild" or action=="stop_guild" then
+        Guild.act(a,action,val)
+    elseif action=="stock" or action=="supply" then
+        if action=="supply" then
+            for i=#a.stack,1,-1 do
+                local parent=a.stack[i]
+                if parent.page=="supply" and parent.item==val then
+                    while #a.stack>=i do a:back() end
+                    return
+                end
+            end
+        end
+        local top=a.stack[#a.stack]
+        if top and top.page==action and top.item==val then a:back();return end
+        a:open(action);a.item=val
+        if action=="supply" then
+            a.topic=arg
+            a.tab=G.supply.select(s,val,nil,arg).index
+        end
+    elseif action=="method" then
+        a.tab=(a.tab+n-1)%#G.supply.sources[a.item]+1;a.topic=nil;a.index=1
+    elseif action=="use_method" then
+        if a:result(G.supply.use(s,n,a.item,a.tab)) then a:changed();a.index=1 end
     elseif action=="instructions" then a:open("instructions");a.item=val;a.rule=G.orders.read(s,val)
     elseif action=="keep" or action=="threshold" then
         local k=action=="keep" and "keep" or "line"

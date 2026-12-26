@@ -57,6 +57,8 @@ function O.active(s)
 end
 local function surplus(s,id)
     local amt=C.spare(s,id)
+    local plan=s.map.workorder
+    if plan and plan.hold[id] then amt=amt-plan.hold[id] end
     if D.item[id].rot~=nil then amt=min(amt,C.food(s)-C.consumption(s)*14) end
     if id=="firewood" then amt=min(amt,s.stock[id]-max(C.forecast(s,18),s.policy.reserve)) end
     if id=="tools" then amt=min(amt,s.stock[id]-max(3,math.ceil(#s.people/12))) end

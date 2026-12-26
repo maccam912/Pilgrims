@@ -84,7 +84,15 @@ local topics={
     {"Paths","path","Across the valley",{
         "Use Paths to draw on clear ground. Connect starts at the hall. Tap a destination, or choose New start to move the first pin. Use Map for long routes.",
         "Green marks new paths. Gold means workers will gather wood or rock first. Blue uses an existing link or yard. Finish a bridge to cross rivers. Learn Cobbled paths to carve red steps for one tool each.",
-        "Undo lifts the latest connection and stops unfinished work on it. Goods already collected stay in town. You can also cancel a single clearance with Gather."}}
+        "Undo lifts the latest connection and stops unfinished work on it. Goods already collected stay in town. You can also cancel a single clearance with Gather."}},
+    {"Supply","tool_stores","Read a production chain",{
+        "Choose a good in Stores, then Supply. Each row shows how much is free for work and how much the next batch needs. Tap a material to trace it back to its source.",
+        "Compare recipes with the arrows above the diagram. Tap a workshop’s green switch to change what it makes. A field already sown waits until the next sowing.",
+        "Reserve protects stock from workshops and merchants. Target stops production above a chosen level. Villagers can still eat and warm their homes from reserves."}},
+    {"Guild orders","cart","Work toward a delivery",{
+        "Learn Trade guilds. Choose a good in Supply and set the quantity in Guild order. Pay silver to prioritise one chain for up to a year. Tap the order in Stores to check progress.",
+        "Only local deliveries count. The goods stay available for normal use. Up to a third of free hands take posts along the chain after starred jobs and builders.",
+        "Competing workshops wait for the next batch of materials. Your stars, reserves, chosen recipes and limits still apply. When the order ends normal work resumes."}}
 }
 local pictures={
     {"tool_build","cabin","fish","hunt","cutter","forester"},

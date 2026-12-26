@@ -35,17 +35,16 @@ function M.stores(a)
         row(a,"stock:"..id,xx,yy,step,id,amt(val),math.abs(delta)>=1 and (delta>0 and "+" or "")..floor(delta) or nil,hi)
     end
     B.line(u,cx,y+519,w-43)
-    u:text("Tap a good to see sources, uses and production targets.",cx,y+549,20,B.sub)
+    local q=s.workorder
+    if q then
+        local label="Guild    ·    "..D.item[q.id].name.."    "..q.done.." / "..q.amount.."    ·    "..C.units(q.finish-s.day,"day")
+        B.button(a,"guild:"..q.id,cx,y+548,w*.79,56,label,q.id,"plain")
+    else u:text("Tap a good to see its supply, uses and production target.",cx,y+549,20,B.sub) end
     B.button(a,"food",cx-w*.308,y+h-59,w*.286,65,"Food & heat","food","green")
     B.button(a,"ledger",cx,y+h-59,w*.286,65,"Ledger","book")
     B.button(a,"trade",cx+w*.308,y+h-59,w*.286,65,"Trade","coin")
     B.done(a)
 end
-local makers={
-    log="forester",stone="quarry",firewood="cutter",plank="sawyer",ore="mine",coal="kiln",tools="smith",coat="tailor",
-    herbs="healer",hide="hunt",wool="fold",flax="field",cloth="weave",grain="field",flour="mill",ale="brewery",berries="gather",
-    fish="fish",meat="hunt",roots="field",apple="orchard",bread="bakery",smoked="smoke",honey="hives",coin="trade"
-}
 function M.stock(a)
     local s,u=a.s,a.ui
     local id=a.item
@@ -66,14 +65,15 @@ function M.stock(a)
         u:text("Production target",x+49,y+424,23,B.text,"bold","left")
         local q=s.almanac.front
         local order=q and q.plan==2 and q.good==id and q.packed<q.amount and s.day>=q.start
-        u:text(s.limits[id] and "Manual limit" or order and "Includes commission" or "Grows with population",x+49,y+460,20,B.sub,"regular","left",265)
+        local plan=s.map.workorder
+        u:text(s.limits[id] and "Manual limit" or plan and plan.targets[id] and "Includes guild order" or order and "Includes commission" or "Grows with population",x+49,y+460,20,B.sub,"regular","left",265)
         B.button(a,"cap:less",x+w-379,y+445,63,63,false,"minus")
         u:text(C.target(s,id),x+w-296,y+445,28,B.light,"bold")
         B.button(a,"cap:more",x+w-213,y+445,63,63,false,"plus")
         B.button(a,"cap:auto",x+w-106,y+445,115,63,"Auto",nil,not s.limits[id] and "select" or nil)
     else u:text("Spend silver at the pass. Orders earn knowledge too.",cx,y+447,22,B.sub) end
-    local producer=makers[id] or d.maker
-    B.button(a,"browse:"..producer,x+w*.224,y+h-59,w*.38,66,D.building[producer].name,producer,"green")
+    if id=="coin" then B.button(a,"browse:trade",x+w*.224,y+h-59,w*.38,66,"Trading post","trade","green")
+    else B.button(a,"supply:"..id,x+w*.224,y+h-59,w*.38,66,"Supply","cart","green") end
     B.button(a,"instructions:"..id,x+w*.562,y+h-59,w*.266,66,"Orders","scroll",s.rules and s.rules[id] and "select" or nil)
     B.button(a,"trade",x+w*.837,y+h-59,w*.25,66,"Trade","coin")
     B.done(a)
