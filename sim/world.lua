@@ -235,53 +235,70 @@ local function stepcost(s,k,target)
     local kind=m.tiles[k].kind
     return kind=="tree" and 1.44 or kind=="ridge" and 4.4 or kind=="ore" and 1.6 or 1
 end
+-- Each search is synchronous. Reuse one scratch arena across all villagers
+-- and calendars. Positive marks belong to the open set, negative to closed.
+-- Returned paths have their own storage and remain valid across searches.
+local marks,dist,prior,heap,score={},{},{},{},{}
+for i=1,N*N do marks[i]=0;dist[i]=0;prior[i]=0 end
+local epoch=0
 local function search(s,from,to)
     if from==to then return {},0 end
     local m=s.map
-    local dist,prior,seen={[from]=0},{},{}
-    local heap={from}; local score={0}
-    local function put(k,d)
-        local i=#heap+1
-        while i>1 do
-            local j=floor(i/2)
-            if d>=score[j] then break end
-            heap[i],score[i]=heap[j],score[j]; i=j
+    local tiles,bridges,build,roads=m.tiles,m.bridges,m.build,s.roads
+    local tx,ty=W.xy(to)
+    local pace=s.tech.roads and .409 or .55
+    epoch=epoch+1
+    local pass=epoch
+    marks[from]=pass;dist[from]=0
+    local size=1
+    heap[1],score[1]=from,0
+    while size>0 do
+        local k=heap[1]
+        if k==to then
+            local result={}
+            local n=0
+            while k~=from do n=n+1;k=prior[k] end
+            k=to
+            for i=n,1,-1 do result[i]=k;k=prior[k] end
+            return result,dist[to]
         end
-        heap[i],score[i]=k,d
-    end
-    local function pop()
-        local k=heap[1]; local n=#heap
-        local val,f=heap[n],score[n]
-        heap[n],score[n]=nil,nil
-        if n>1 then
+        local val,f=heap[size],score[size]
+        size=size-1
+        if size>0 then
             local i=1
-            while i*2<n do
+            while i*2<=size do
                 local j=i*2
-                if j+1<n and score[j+1]<score[j] then j=j+1 end
+                if j<size and score[j+1]<score[j] then j=j+1 end
                 if f<=score[j] then break end
                 heap[i],score[i]=heap[j],score[j]; i=j
             end
             heap[i],score[i]=val,f
         end
-        return k
-    end
-    while #heap>0 do
-        local k=pop()
-        if k==to then
-            local result={}
-            while k~=from do table.insert(result,1,k); k=prior[k] end
-            return result,dist[to]
-        end
-        if not seen[k] then
-            seen[k]=true
+        if marks[k]~=-pass then
+            marks[k]=-pass
+            local cost=dist[k]
             for i=1,4 do
                 local q=k+delta[i]
-                local t=m.tiles[q]
-                if t and not seen[q] and abs(t.x)<R and abs(t.y)<R and (not t.wet or m.bridges[q] or q==to) then
-                    local cost=dist[k]+stepcost(s,q,to)
-                    if not dist[q] or cost<dist[q] then
-                        dist[q]=cost; prior[q]=k
-                        put(q,cost+W.distance(q,to)*.409)
+                local mark=marks[q]
+                if mark~=-pass then
+                    local t=tiles[q]
+                    if t and abs(t.x)<R and abs(t.y)<R and (not t.wet or bridges[q] or q==to) then
+                        local kind=t.kind
+                        local nextcost=cost+((roads[q] or bridges[q]) and pace or
+                            build[q] and q~=to and 2.9 or kind=="tree" and 1.44 or
+                            kind=="ridge" and 4.4 or kind=="ore" and 1.6 or 1)
+                        if mark~=pass or nextcost<dist[q] then
+                            marks[q]=pass;dist[q]=nextcost;prior[q]=k
+                            local d=nextcost+(abs(t.x-tx)+abs(t.y-ty))*.409
+                            size=size+1
+                            local at=size
+                            while at>1 do
+                                local j=floor(at/2)
+                                if d>=score[j] then break end
+                                heap[at],score[at]=heap[j],score[j];at=j
+                            end
+                            heap[at],score[at]=q,d
+                        end
                     end
                 end
             end
