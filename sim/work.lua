@@ -48,6 +48,7 @@ function E.place(s,id,k,starter)
         b.work=b.work+1; b.remaining=b.work
     end
     b.had_road=s.roads[k]
+    if s.lastPath then s.lastPath[k]=nil end
     s.roads[k]=nil
     if not t.wet then W.change(s,k,0) end
     s.buildings[#s.buildings+1]=b
@@ -80,6 +81,7 @@ function E.road(s,k,lay)
     if not not s.roads[k]==lay then return false,"Unchanged" end
     local ok,note=W.allowed(s,"road",k)
     if not ok then return false,note end
+    if s.lastPath then s.lastPath[k]=nil end
     if lay then s.roads[k]=true else s.roads[k]=nil end
     W.index(s); s.reassign=true
     return true,lay and "Path laid" or "Path lifted"
@@ -92,10 +94,12 @@ local function unmark(s,k)
 end
 function E.mark(s,k,on)
     local t=s.map.tiles[k]
-    if not t or not yields[t.kind] or s.map.build[k] then return false,"Mark a tree, rock or ruin" end
+    if not t or not (yields[t.kind] or s.map.queue[k]) or s.map.build[k] then return false,"Mark a tree, rock or ruin" end
     if t.far and not s.map.far then return false,"Build a bridge to cross" end
     if s.map.queue[k] then
         if on then return false,"Already marked" end
+        if s.lastPath then s.lastPath[k]=nil end
+        if t.kind=="ridge" then C.adjust(s,"tools",1) end
         unmark(s,k); return true,"Order cancelled"
     elseif on==false then return false,"No order" end
     local dependent=W.protected(s,k)
@@ -522,13 +526,20 @@ local function gather_resource(s,p,o)
         if o.remaining<=0 and s.map.queue[o.k]==o then
             local k=o.k
             unmark(s,k)
-            W.change(s,k,0)
+            if o.kind~="ridge" then W.change(s,k,0) end
+            if o.pave then
+                s.roads[k]=true
+                W.index(s)
+                C.fx(s,k,"path",1)
+            end
             if o.kind=="ruin" then
                 C.knowledge(s,3);s.ruins=s.ruins+1
                 C.log(s,"An old trail marker concealed a cache. Gained tools, silver and 3 knowledge.","book",k)
             end
-            haul(s,p,k,yields[o.kind])
-            s.harvested=s.harvested+1
+            if o.kind~="ridge" then
+                haul(s,p,k,yields[o.kind])
+                s.harvested=s.harvested+1
+            end
         end
         return true
     end

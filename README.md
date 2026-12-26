@@ -2,7 +2,7 @@
 
 A single-player settlement game for Android built with Defold. Twelve people have come to a mountain valley. Four of them have nowhere to sleep. Before the river freezes, you need a reliable source of food, warm homes and someone left to chop wood.
 
-[Android APK, version 1.3.0](dist/Pilgrims-1.3.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
+[Android APK, version 1.4.0](dist/Pilgrims-1.4.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
 
 ![A town in winter on Android](docs/winter-town.png)
 
@@ -13,6 +13,7 @@ Install the signed APK on an ARM Android device running Android 7 or newer. Play
 - Start in the first climate at the middle difficulty. The top left date opens the calendar. Tap the food basket to see how long supplies will last. Pause or cycle 1×, 3× and 8× at the top right.
 - Build a cabin on clear land. Put a fishing pier on the highlighted bank and add a second fisher. Try a hunting lodge beside the trees, a woodcutter to split logs and a forester to keep the woods alive. Keep one adult free to build.
 - Drag to pan and pinch to zoom. Use the eye to see through roofs and the house to find your hall. Tap a building for workers, priority, recipes and the reason work has stopped. Swipe across long lists to turn a page.
+- For long connections, choose Paths, Connect, then [Map](docs/route-chart.png). Tap a destination. Clear land takes paths immediately. Workers gather the marked trees and rocks before finishing other sections. With Cobbled paths, workers can carve steps into a ridge.
 - Look in the pause menu for the field guide. Follow the charter or set your own pace. A town can keep growing after the charter and the final journey.
 
 ## The people in the valley
@@ -44,6 +45,7 @@ luajit tests/storage.lua
 luajit tests/balance.lua 24
 luajit tests/relay.lua 300
 luajit tests/turns.lua
+luajit tests/paths.lua 130
 ```
 
 The signed APK and checksum go to `dist/`. The debug package uses a separate app ID and saves. Verification uses the Android SDK at `$ANDROID_HOME` or `~/Library/Android/sdk`, with build tools 36.0.0 by default. The local signing key and password file in `~/.android/pilgrims/` must be backed up together to sign future upgrades. A new machine creates a different identity unless the files are restored or the three signing variables used by `tools/build.sh` are set. Keep the key and password outside Git.

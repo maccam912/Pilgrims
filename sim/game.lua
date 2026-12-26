@@ -9,6 +9,7 @@ local Regions=require("sim.regions")
 local Realm=require("sim.realm")
 local G={data=D,core=C,world=W,work=E,life=L,story=S,regions=Regions,realm=Realm,version=1}
 Realm.engine(G)
+G.paths=require("sim.paths")
 G.homes=require("sim.households")
 G.almanac=require("sim.almanac")
 G.training=require("sim.training")

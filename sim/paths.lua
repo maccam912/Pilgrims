@@ -1,0 +1,148 @@
+-- A survey is a preview. Only confirmation creates paths and work orders.
+-- The previous survey is reversible, including its unfinished clearances.
+local W=require("sim.world")
+local E=require("sim.work")
+local C=require("sim.core")
+local D=require("sim.data")
+local P={}
+local abs=math.abs
+local clearing={tree=2.15,stone=3.4,ore=4.1}
+function P.endpoint(s,k)
+    local m=s.map
+    local t=m.tiles[k]
+    if not t or abs(t.x)>=W.R or abs(t.y)>=W.R then return false,"Beyond the valley" end
+    if t.wet and not m.bridges[k] or t.far and not m.far then return false,"Build a bridge to cross" end
+    if t.kind=="ruin" then return false,"Search the ruins first" end
+    if t.kind=="sapling" then return false,"Choose a tile beside the sapling" end
+    if not m.queue[k] and W.protected(s,k) then return false,"A worksite needs this last outcrop" end
+    return true
+end
+-- Reserve one productive outcrop per works, even if a path crosses several
+-- at once. Prefer a rock away from both ends so a selected end stays usable.
+local function reserves(s,from,to)
+    local keep={}
+    for _,b in ipairs(s.buildings) do
+        if b.type=="mine" or b.type=="quarry" then
+            local kind=b.type=="mine" and "ore" or "stone"
+            local far=s.map.tiles[b.k].far
+            local best,score
+            W.near(s,b.k,D.building[b.type].radius,function(t,d)
+                if t.far==far and (t.kind==kind or kind=="stone" and t.kind=="ridge")
+                        and not s.map.queue[t.k] and not s.map.build[t.k] then
+                    local rank=(t.kind=="ridge" or keep[t.k]) and -1 or
+                        (t.k==from or t.k==to) and 999 or d
+                    if not score or rank<score then best,score=t.k,rank end
+                end
+            end)
+            if best and s.map.tiles[best].kind~="ridge" then keep[best]=true end
+        end
+    end
+    return keep
+end
+local function tile(s,from,to,k,t,keep)
+    local m=s.map
+    if m.bridges[k] or s.roads[k] or m.queue[k] and m.queue[k].pave then return "reuse",.48 end
+    if m.build[k] then return "yard",(k==from or k==to) and 1 or 12 end
+    if t.site then
+        if k==from or k==to then return "site",1 end
+        return
+    end
+    if t.wet or keep[k] then return end
+    if not t.kind then return "new",1 end
+    if t.kind=="ridge" then return "steps",s.tech.roads and 9.5 or 1000 end
+    if clearing[t.kind] then return t.kind,m.queue[k] and 1.05 or clearing[t.kind] end
+end
+function P.plan(s,from,to)
+    if from==to then return nil,"Choose a different destination" end
+    local ok,note=P.endpoint(s,from)
+    if not ok then return nil,note end
+    ok,note=P.endpoint(s,to)
+    if not ok then return nil,note end
+    local keep=reserves(s,from,to)
+    if keep[from] or keep[to] then return nil,"Leave a deposit for the nearby works" end
+    local route=W.survey_path(s,from,to,function(k,t,bend)
+        local _,cost=tile(s,from,to,k,t,keep)
+        return cost and cost+(bend and .17 or 0)
+    end)
+    if not route then return nil,"No crossing here. Try a nearby tile." end
+    table.insert(route,1,from)
+    local a={from=from,to=to,steps=route,marks={},new=0,tree=0,stone=0,ore=0,clear=0,yards=0,stairs=0}
+    for _,k in ipairs(route) do
+        local id=tile(s,from,to,k,s.map.tiles[k],keep)
+        a.marks[k]=id
+        if clearing[id] then
+            a[id]=a[id]+1
+            a.clear=a.clear+1
+        elseif id=="steps" then a.stairs=a.stairs+1
+        elseif id=="new" then a.new=a.new+1
+        elseif id=="yard" and k~=from and k~=to then a.yards=a.yards+1 end
+    end
+    a.add=a.new+a.clear+a.stairs
+    return a
+end
+function P.ready(s,a)
+    if not a or a.add<1 then return false,a and "Already connected" or "Choose both ends" end
+    if a.stairs>0 then
+        if not s.tech.roads then return false,"Learn Cobbled paths to carve steps" end
+        if s.stock.tools<a.stairs then return false,"Steps need "..C.units(a.stairs,"tool") end
+    end
+    return true
+end
+function P.lay(s,a)
+    local ok,reason=P.ready(s,a)
+    if not ok then return false,reason end
+    -- The clock can advance while the player inspects the preview. A change
+    -- that would fell a different tree must be shown before spending labour.
+    local check,note=P.plan(s,a.from,a.to)
+    if not check then return false,note end
+    for i,k in ipairs(a.steps) do
+        if check.steps[i]~=k or check.marks[k]~=a.marks[k] then
+            return false,"Land changed. Review the new route.",check
+        end
+    end
+    local last={}
+    if a.stairs>0 then C.adjust(s,"tools",-a.stairs) end
+    for _,k in ipairs(a.steps) do
+        local id=a.marks[k]
+        if id=="new" then
+            s.roads[k]=true
+            last[k]=1
+        elseif id=="steps" then
+            local order={k=k,kind="ridge",remaining=3.75,pave=true}
+            s.orders[#s.orders+1]=order;s.map.queue[k]=order
+            last[k]=3
+        elseif clearing[id] then
+            local order=s.map.queue[k]
+            if order then last[k]=2
+            else
+                assert(E.mark(s,k,true))
+                order=s.map.queue[k]
+                last[k]=3
+            end
+            order.pave=true
+        end
+    end
+    s.lastPath=last
+    W.index(s);s.reassign=true
+    local jobs=a.clear+a.stairs
+    local note=C.units(a.add,"path tile")..(jobs>0 and "  ·  "..C.units(jobs,"crew order") or " laid")
+    C.log(s,note,"path",a.to)
+    return true,note
+end
+function P.undo(s)
+    if not s.lastPath or not next(s.lastPath) then return false,"No recent survey" end
+    local last=s.lastPath
+    s.lastPath=nil
+    for k,mode in pairs(last) do
+        local order=s.map.queue[k]
+        if order and order.pave then
+            if mode==3 then E.mark(s,k,false) else order.pave=nil end
+        elseif not s.map.build[k] then
+            s.roads[k]=nil
+        end
+    end
+    W.index(s);s.reassign=true
+    C.log(s,"Lifted the last path. Harvested goods remain in stores.","path")
+    return true,"Last path lifted"
+end
+return P

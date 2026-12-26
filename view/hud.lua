@@ -1,5 +1,6 @@
 local B=require("view.widgets")
 local V=require("sim.wards")
+local Survey=require("view.survey")
 local G=require("sim.game")
 local W,C,D,E,S=G.world,G.core,G.data,G.work,G.story
 local H={}
@@ -143,14 +144,21 @@ local function tools(a)
     B.card(u,x+w*.5,y,w,h,B.ink,B.brass,.982,14)
     u:hit("placement",x+w/2,y,w,h,"noop")
     B.button(a,"cancel",x+45,y,60,69,false,"x","plain")
-    if id=="mark" or id=="road" then
+    if id=="survey" then Survey.bar(a,x,y,w)
+    elseif id=="mark" or id=="road" then
         local harvest=id=="mark"
         local n=#s.orders
         u:icon(harvest and "axe" or "path",x+117,y,61,harvest and "FFFFFF" or B.gold)
         u:text(harvest and "Gather resources" or "Lay paths",x+172,y-19,28,B.light,"serif","left")
-        local line=harvest and "Tap or brush trees, rocks and ruins. Tap again to unmark." or "Draw across clear ground. Drag from a path to erase."
-        u:text(line,x+172,y+19,21,B.sub,"regular","left",w-415)
-        if harvest then u:text(n.." marked",x+w-259,y-18,22,B.gold,"bold","right") end
+        if harvest then
+            u:text("Tap or brush trees, rocks and ruins. Tap again to unmark.",x+172,y+19,21,B.sub,"regular","left",w-415)
+            u:text(n.." marked",x+w-259,y-18,22,B.gold,"bold","right")
+        else
+            local undo=s.lastPath and next(s.lastPath)
+            u:text("Draw on land. Drag from a path to erase.",x+172,y+19,21,B.sub,"regular","left",w-(undo and 730 or 605))
+            B.button(a,"survey",x+w-321,y,186,69,"Connect","target","green")
+            if undo then B.button(a,"survey_undo",x+w-485,y,115,69,"Undo") end
+        end
         B.button(a,"finish",x+w-114,y,192,69,"Done","check","gold")
     else
         local d=D.building[id]
@@ -194,14 +202,16 @@ local function inspector(a)
             u:text(spec.name,x+107,y+44,30,B.text,"serif","left",w-164)
             u:text(W.distance(k,W.center).." tiles from the hall",x+108,y+78,18,B.gold,"bold","left")
             u:wrap(spec.text,x+23,y+125,w-46,21,B.sub,"regular","left",4,26)
-            B.button(a,"at_site:"..spec.works,cx,y+h-52,w-40,67,D.building[spec.works].name,spec.works,"gold")
+            B.button(a,"survey_to",x+57,y+h-52,72,67,false,"path")
+            B.button(a,"at_site:"..spec.works,cx+43,y+h-52,w-126,67,D.building[spec.works].name,spec.works,"gold")
             return
         end
         local ids={tree="fir1",stone="boulder",ore="ironstone",ridge="ridge",ruin="ruin",sapling="fir2",water="fish"}
         local msgs={tree={"Woodland","One tree yields seven logs. Clearing woodland reduces forage and game nearby."},
             stone={"Stone outcrop","Take six stone now or keep it to support a nearby quarry."},
             ore={"Iron outcrop","Dig five ore now or keep it to support a nearby iron mine."},
-            ridge={"Rocky ridge","Too steep to build on. A nearby quarry can draw on these cliffs."},
+            ridge=s.roads[k] and {"Carved pass","Steps cross this ridge. A quarry can still use the cliffs. Drag from a path to remove them."} or
+            {"Rocky ridge","A quarry can work these cliffs. Learn Cobbled paths to cut steps for one tool."},
             ruin={"Trail ruin","A gathering party can search the ruins for a cache and knowledge."},
             water={"River","Choose a bank for fishing and sawmills. A single bridge will span the channel."},
             sapling={"Sapling","This young tree will mature in "..C.units((t.grows or s.day)-s.day,"day").."."}}
@@ -212,7 +222,12 @@ local function inspector(a)
         u:text(info[1],x+107,y+44,30,B.text,"serif","left",w-164)
         u:text("Fertility "..math.floor(W.survey(s,k,"field")*100).." %",x+108,y+78,18,B.gold,"bold","left")
         u:wrap(info[2],x+23,y+127,w-46,22,B.sub,"regular","left",4,28)
-        local can=t.kind=="tree" or t.kind=="stone" or t.kind=="ore" or t.kind=="ruin"
+        local can=t.kind=="tree" or t.kind=="stone" or t.kind=="ore" or t.kind=="ruin" or s.map.queue[k]
+        if t.kind=="ridge" and not can then
+            B.button(a,s.roads[k] and "road" or "survey_to",cx,y+h-52,w-40,67,
+                s.roads[k] and "Edit paths" or "Survey steps","path","gold")
+            return
+        end
         if protected then
             B.button(a,"look:"..protected.k,cx,y+h-52,w-40,67,"Visit worksite",protected.type,"gold")
             return

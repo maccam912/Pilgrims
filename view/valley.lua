@@ -3,6 +3,7 @@ local Draw=require("view.draw")
 local sprites=Draw.sprites
 local masks=require("view.shapes")
 local V=require("sim.wards")
+local Survey=require("view.survey")
 local G=require("sim.game")
 local C,W,E,D=G.core,G.world,G.work,G.data
 local F={}
@@ -95,6 +96,9 @@ local function art(s,t,anim,snow)
         if not snow and (s.day%96)>=47+t.flavor*12 and index>3 then id=index==4 and "golden" or "russet" end
         scale=(.758+t.flavor*.477)*(t.kind=="sapling" and .426 or 1)
     elseif t.kind=="ore" then id,scale="ironstone",.85+t.flavor*.36
+    elseif t.kind=="ridge" and s.roads[t.k] then
+        local function links(d) return (s.roads[t.k+d] or s.map.build[t.k+d]) and 1 or 0 end
+        id,scale=links(1)+links(-1)>=links(W.N)+links(-W.N) and "passx" or "passy",1
     elseif t.kind=="ridge" then id,scale="ridge",1.32+t.flavor*.569
     elseif t.kind=="stone" then id,scale="boulder",.92+t.flavor*.41
     elseif t.kind=="ruin" then id,scale="ruin",1.08
@@ -129,8 +133,13 @@ local function road(u,s,t,x,y,z,snow,lite)
 end
 local function valid(s,id,t)
     local m=s.map
+    if id=="survey" then
+        return (not t.wet or m.bridges[t.k]) and (not t.far or m.far) and
+            (t.kind~="ridge" or s.tech.roads) and t.kind~="ruin" and t.kind~="sapling"
+    end
     if m.build[t.k] or m.queue[t.k] or t.far and not m.far or abs(t.x)>=W.R or abs(t.y)>=W.R then return false end
     if id=="bridge" then return t.wet end
+    if id=="road" and s.roads[t.k] then return true end
     if t.wet or t.kind and t.kind~="tree" and t.kind~="sapling" then return false end
     local d=D.building[id]
     if t.site or d and d.site then return d and d.site==t.site end
@@ -281,7 +290,7 @@ local function live(a,s,u,c)
             local tint=(a.place==k and mode and "C8DAA5" or nil)
             image(u,id,x,y,sz,false,tint,alpha)
             local dim=sprites[id]
-            if b or t.site or t.kind and t.kind~="ridge" then
+            if b or t.site or m.queue[k] or t.kind and t.kind~="ridge" then
                 local top=dim[4]-.5*dim[2]
                 local w=dim[1]*sz
                 drawn[#drawn+1]={k=b and b.k or k,x=x+dim[3]*sz,y=y+dim[4]*sz,
@@ -346,7 +355,9 @@ function F.draw(a)
     c.z=max(c.z,.56*math.sqrt(u.w*u.h/1450000))
     land(a,s,u,c)
     live(a,s,u,c)
-    if a.tool and a.sel and a.tool~="mark" and a.tool~="road" and s.map.tiles[a.sel] then
+    if a.tool=="survey" then
+        Survey.overlay(a,F.view)
+    elseif a.tool and a.sel and a.tool~="mark" and a.tool~="road" and s.map.tiles[a.sel] then
         local x,y=F.view(a,W.xy(a.sel))
         local ok=W.allowed(s,a.tool,a.sel)
         local clr=ok and "93FFB1" or "FF8270"

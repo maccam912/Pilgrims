@@ -229,6 +229,10 @@ images { image: "/assets/sprites/orchard.png" }
 images { image: "/assets/sprites/orchard_snow.png" }
 images { image: "/assets/sprites/papermill.png" }
 images { image: "/assets/sprites/papermill_snow.png" }
+images { image: "/assets/sprites/passx.png" }
+images { image: "/assets/sprites/passx_snow.png" }
+images { image: "/assets/sprites/passy.png" }
+images { image: "/assets/sprites/passy_snow.png" }
 images { image: "/assets/sprites/pebble.png" }
 images { image: "/assets/sprites/port.png" }
 images { image: "/assets/sprites/port_snow.png" }

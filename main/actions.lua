@@ -77,6 +77,31 @@ function M.press(a,key,arg)
         a:toast(D.building[id].name.." ordered"..(a.speed==0 and "  ·  Press play to work" or ""))
         a:changed()
     elseif key=="mark" or key=="road" then a:clear();a.tool=key
+    elseif key=="survey" or key=="survey_to" then
+        local dest=key=="survey_to" and a.sel
+        a:clear();a.tool="survey";a.origin=W.center
+        if dest then a:plan_path(dest);Valley.center(a,dest) end
+    elseif key=="survey_start" then
+        a.origin=nil;a.survey=nil;a.flash=0
+    elseif key=="survey_home" then
+        a.origin=W.center;a.survey=nil;a.flash=0
+    elseif key=="survey_map" then a:open("survey_map")
+    elseif key=="survey_zoom" then
+        local k=a.survey and a.survey.to or a.origin
+        a:back()
+        if k then Valley.center(a,k) end
+    elseif key=="survey_lay" then
+        local ok,msg,preview=G.paths.lay(s,a.survey)
+        if a:result(ok,msg) then
+            local k=a.survey.to
+            local chart=a.page=="survey_map"
+            a:clear();a.tool="road";a:changed()
+            if chart then Valley.center(a,k) end
+        elseif preview then a.survey=preview end
+    elseif key=="survey_undo" then
+        a:ask("Lift the last path?", "This removes its new path tiles and cancels unfinished clearances. Earlier orders stay. Gathered resources and tools used on finished steps cannot be restored.","Lift path","path",function()
+            a:result(G.paths.undo(s));a:back();a:changed()
+        end)
     elseif key=="finish" then a:clear();a:changed()
     elseif key=="mark_one" then
         if a:result(E.mark(s,a.sel)) then a:clear();a:changed() end

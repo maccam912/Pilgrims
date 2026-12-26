@@ -80,7 +80,11 @@ local topics={
     {"Commissions","cart","Filling an order",{
         "Your commitment starts when the long season begins. Workers put newly delivered local goods aside until the order is packed. Imports and old stock cannot fill it.",
         "An automatic production target rises for an order. Manual limits and stored reserves still apply. Keep inputs flowing. Make room in a full storehouse by trading or sending cargo.",
-        "The town keeps 18 days of food and a small supply of firewood, tools, coats and herbs. When the season ends you get paid for a full order. Incomplete orders return their stock."}}
+        "The town keeps 18 days of food and a small supply of firewood, tools, coats and herbs. When the season ends you get paid for a full order. Incomplete orders return their stock."}},
+    {"Paths","path","Across the valley",{
+        "Use Paths to draw on clear ground. Connect starts at the hall. Tap a destination, or choose New start to move the first pin. Use Map for long routes.",
+        "Green marks new paths. Gold means workers will gather wood or rock first. Blue uses an existing link or yard. Finish a bridge to cross rivers. Learn Cobbled paths to carve red steps for one tool each.",
+        "Undo lifts the latest connection and stops unfinished work on it. Goods already collected stay in town. You can also cancel a single clearance with Gather."}}
 }
 function M.guide(a)
     local u=a.ui

@@ -86,7 +86,7 @@ local function rebuild(s,t)
         elseif change>s.day then t.kind="sapling"; t.grows=change
         else t.kind="tree" end
     end
-    if s.roads[t.k] then t.kind=nil; t.grows=nil end
+    if s.roads[t.k] and t.base~="ridge" then t.kind=nil; t.grows=nil end
 end
 function W.change(s,k,new)
     s.changes[k]=new
@@ -241,7 +241,10 @@ function W.allowed(s,id,k)
     if t.site and (not b or b.site~=t.site) and not (id=="road" and s.roads[k]) then
         return false,"Reserved for a "..Land.sites[t.site].name:lower()
     end
-    if t.kind=="ridge" then return false,"Steep ridge" end
+    if t.kind=="ridge" then
+        if id=="road" and s.roads[k] then return true,"Lift the steps" end
+        return false,id=="road" and "Use Connect to carve steps" or "Steep ridge"
+    end
     if t.kind=="ruin" then return false,"Search the ruin first" end
     if t.kind=="stone" or t.kind=="ore" then return false,"Gather the rocks first" end
     if b and b.terrain=="bank" and not t.bank then return false,"Choose the riverbank" end
@@ -271,7 +274,7 @@ end
 local marks,dist,prior,heap,score={},{},{},{},{}
 for i=1,N*N do marks[i]=0;dist[i]=0;prior[i]=0 end
 local epoch=0
-local function search(s,from,to)
+local function search(s,from,to,survey)
     if from==to then return {},0 end
     local m=s.map
     local tiles,bridges,build,roads=m.tiles,m.bridges,m.build,s.roads
@@ -314,10 +317,16 @@ local function search(s,from,to)
                     local t=tiles[q]
                     if t and abs(t.x)<R and abs(t.y)<R and (not t.wet or bridges[q] or q==to) then
                         local kind=t.kind
-                        local nextcost=cost+((roads[q] or bridges[q]) and pace or
-                            build[q] and q~=to and 2.9 or kind=="tree" and 1.44 or
-                            kind=="ridge" and 4.4 or kind=="ore" and 1.6 or 1)
-                        if mark~=pass or nextcost<dist[q] then
+                        local step
+                        if survey then
+                            step=survey(q,t,k~=from and k-prior[k]~=delta[i])
+                        else
+                            step=(roads[q] or bridges[q]) and pace or
+                                build[q] and q~=to and 2.9 or kind=="tree" and 1.44 or
+                                kind=="ridge" and 4.4 or kind=="ore" and 1.6 or 1
+                        end
+                        local nextcost=step and cost+step
+                        if nextcost and (mark~=pass or nextcost<dist[q]) then
                             marks[q]=pass;dist[q]=nextcost;prior[q]=k
                             local d=nextcost+(abs(t.x-tx)+abs(t.y-ty))*.409
                             size=size+1
@@ -335,6 +344,11 @@ local function search(s,from,to)
         end
     end
     return nil,1e6
+end
+-- Survey costs must be at least .409, the lower bound in the heuristic.
+-- Surveys never populate the walking cache.
+function W.survey_path(s,from,to,weight)
+    return search(s,from,to,weight)
 end
 function W.path(s,from,to)
     local key=from*(N*N+1)+to

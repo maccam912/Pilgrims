@@ -107,6 +107,39 @@ def dune():
         h=rand(1.13,2.27)*(3.09-d)
         blob(x,y,h*.39,1.126,1.27,h*.776,choice(['676362','777678','868777','8E8071','686964']),.18,1,a)
         if winter() or h>4.8:blob(x,y,h*.951,.776,.811,h*.314,SNOW,.23,1,a)
+def steps(axis):
+    # The middle landing lines up with passing travellers. Carved risers and a
+    # timber rail climb out of the snow on either side of a cleft.
+    old=shift(rot=0 if axis==0 else pi/2)
+    for side in [-1,1]:
+        front=side==(-1 if axis==0 else 1)
+        for i in range(11):
+            x=rand(-2.22,2.22)
+            y=side*rand(1.59,2.33)
+            h=(3.29-abs(x))*(rand(.17,.44) if front else rand(.58,1.23))
+            r=rand(.49,.907)
+            blob(x,y,h*.39,r,r*.84,h*.776,choice(['676362','777678','868777','8E8071','686964']),.17,1,i)
+            if winter():blob(x,y,h*.96,r*.78,r*.69,h*.23+.06,SNOW,.2,1,i)
+    for i in range(-6,7):
+        x=i*.45
+        h=.22+(6-abs(i))*.117
+        box(x,0,h/2,.432,2.111,h,choice(STONE))
+        box(x,0,h+.04,.418,1.97,.09,choice(['E7BD8C','B98960','CAA778','BC8B57']))
+        for side in [-1,1]:
+            if i%3==0:
+                box(x,side*1.06,h+.39,.146,.146,1.031,TIMBER)
+                box(x,side*1.06,h+.963,.184,.184,.104,SNOW if winter() else 'D59745')
+        if winter():
+            box(x,choice([-1,1])*.776,h+.094,.43,.397,.067,SNOW)
+    for side in [-1,1]:
+        for i in [-1,1]:
+            beam((0,1.06*side,1.68),(i*2.7,1.06*side,1),.11,'814A2B')
+    x=-2.42 if axis==0 else 2.39
+    y=1.39 if axis==0 else -1.39
+    pole((x,y,0),(x,y,2.95),.071,TIMBER)
+    box(x+.422,y,2.579,.894,.085,.584,'BA4027')
+    box(x+.27,y,2.579,.128,.097,.597,IVORY)
+    restore(old)
 def person(costume,back,step):
     clothes=['AD3225','287E88','E0A338','5A6C2C','5A6C91','914B67']
     cloth=clothes[costume]
@@ -146,7 +179,7 @@ def person(costume,back,step):
 WILDS={'fir1':lambda:fir(0),'fir2':lambda:fir(1),'fir3':lambda:fir(2),'oak':lambda:oak(0),'birch':lambda:oak(1),
        'russet':lambda:oak(1,True),'golden':lambda:oak(0,True),'boulder':rocks,'ironstone':lambda:rocks(True),
        'flowers':lambda:flowers(0),'bush':lambda:flowers(1),'pebble':lambda:flowers(2),'reeds':lambda:flowers(3),
-       'deer':stag,'ruin':ruin,'ridge':dune}
+       'deer':stag,'ruin':ruin,'ridge':dune,'passx':lambda:steps(0),'passy':lambda:steps(1)}
 for c in range(6):
     for back in range(2):
         for t in range(8):

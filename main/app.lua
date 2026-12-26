@@ -44,7 +44,7 @@ function App:open(name,replace)
 end
 function App:clear(keep)
     self.page=nil; self.stack={}; self.maxpage=1
-    if not keep then self.sel=nil; self.radius=nil; self.tool=nil; self.anchor=nil end
+    if not keep then self.sel=nil; self.radius=nil; self.tool=nil; self.anchor=nil; self.survey=nil; self.origin=nil end
 end
 function App:back()
     if self.page=="event" or self.page=="over" then return end
@@ -120,12 +120,28 @@ function App:changed()
     self.warnings=G.warnings(s)
     self:dirty()
 end
+function App:plan_path(k)
+    if not self.origin then
+        local ok,note=G.paths.endpoint(self.s,k)
+        if not ok then return self:toast(note,true) end
+        self.origin=k;self.survey=nil
+        self.flash=0
+        return true
+    end
+    if k==self.origin then self.survey=nil;self.flash=0;return true end
+    local plan,note=G.paths.plan(self.s,self.origin,k)
+    self.survey=plan
+    if not plan then return self:toast(note,true) end
+    self.flash=0
+    return true
+end
 function App:mapTap(x,y)
     if not self.s or self.page then return end
     local s=self.s
     local k=Valley.pick(self,x,y,self.tool=="mark")
     if k==0 then return end
-    if self.tool=="mark" then self:result(E.mark(s,k));self:changed()
+    if self.tool=="survey" then self:plan_path(k)
+    elseif self.tool=="mark" then self:result(E.mark(s,k));self:changed()
     elseif self.tool=="road" then self:result(E.road(s,k,not s.roads[k]));self:changed()
     elseif self.tool then
         self.sel=k

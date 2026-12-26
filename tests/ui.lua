@@ -17,6 +17,7 @@ for line in io.lines('assets/faces.atlas') do
     if id then known[id]=true end
 end
 local count,hi=0,0
+local mapdata
 local function node()
     count=count+1
     assert(count<=6144,"GUI pool exhausted")
@@ -27,7 +28,7 @@ gui=setmetatable({
     get_font_resource=hash,
     new_box_node=node,new_text_node=node,
     play_flipbook=function(_,id) assert(known[id],"Unknown atlas animation "..id) end,
-    new_texture=function(_,w,h,_,pixels) assert(#pixels==w*h*4);return true end,
+    new_texture=function(_,w,h,_,pixels) assert(#pixels==w*h*4);mapdata=pixels;return true end,
     set_position=function(_,p) assert(p.x==p.x and p.y==p.y) end,
     set_scale=function(_,p) assert(p.x==p.x and p.y>=0) end
 },{__index=function() return noop end})
@@ -80,7 +81,7 @@ local function page(id,tab)
 end
 draw()
 tap("guide");tap("topic:2");assert(a.tab==2)
-tap("volume_guide:2");for i=9,16 do tap("topic:"..i) end;tap("volume_guide:3");tap("topic:17");tap("topic:18");tap("topic:19");tap("topic:20");tap("back")
+tap("volume_guide:2");for i=9,16 do tap("topic:"..i) end;tap("volume_guide:3");tap("topic:17");tap("topic:18");tap("topic:19");tap("topic:20");tap("topic:21");tap("back")
 tap("new");tap("climate:3");tap("difficulty:2");tap("found")
 assert(a.s.region==3)
 tap("pause")
@@ -101,7 +102,22 @@ local function pinch(factor,released)
     on_input(self,"touches",{touch=touches})
 end
 pinch(1);pinch(1.5);pinch(2,true);assert(a.camera.z>1.6 and not a.pinch)
-tap("map");tap("jump");assert(not a.page and math.abs(a.camera.x)<1)
+tap("map")
+-- Minimap UVs start on the bottom row in Defold. A river tile must be in
+-- the same place as the corresponding terrain, site and survey hit targets.
+for _,t in ipairs(s.map.tiles) do
+    local i=(W.key(t.x,-t.y)-1)*4+1
+    assert((mapdata:sub(i,i+2)==string.char(59,150,177))==t.wet)
+end
+tap("jump");assert(not a.page and math.abs(a.camera.x)<1)
+tap("road");tap("survey");tap("survey_map");tap("survey_start");tap("jump")
+assert(a.origin==W.center and a.page=="survey_map")
+a:plan_path(W.key(-4,0));draw()
+assert(a.survey and a.survey.clear>=1)
+tap("survey_zoom");tap("survey_lay")
+assert(a.tool=="road" and s.map.queue[W.key(-4,0)].pave)
+tap("survey_undo");tap("confirm");assert(#s.orders==0);tap("finish")
+a.camera.goal=nil
 tap("build");tap("plan:cabin");tap("prepare");a.sel=W.key(2,1);draw()
 tap("place");assert(s.map.build[W.key(2,1)])
 a:inspect(W.key(2,1));draw();tap("remove");tap("confirm")

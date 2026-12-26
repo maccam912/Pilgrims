@@ -3,6 +3,7 @@ local W,C=G.world,G.core
 local B=require("view.widgets")
 local F=require("view.valley")
 local Districts=require("view.wards")
+local Survey=require("view.survey")
 local M={}
 local floor,max,min=math.floor,math.max,math.min
 local palette={
@@ -23,7 +24,9 @@ local function paint(a)
         elseif s.roads[t.k] then id="road"
         elseif t.kind then id=t.kind=="sapling" and "tree" or t.kind
         elseif t.fert>100 then id="green" else id="empty" end
-        pixels[#pixels+1]=colors[id]
+        -- Defold uploads dynamic textures with their bottom row first.
+        -- Keep the marker and hit-test axes in top-to-bottom map coordinates.
+        pixels[W.key(t.x,-t.y)]=colors[id]
     end
     local data=table.concat(pixels)
     if not a.mapCreated then
@@ -116,10 +119,18 @@ function M.map(a)
     B.button(a,"goto:"..W.center,rx+rw*.5,y+h-55,rw,60,"Centre on hall","home","green")
     B.done(a)
 end
+function M.survey_map(a)
+    paint(a)
+    Survey.chart(a)
+end
 function M.jump(a,x,y)
     local m=a.mini
     local i=C.clamp(floor((x-m.x)*W.N/m.d)-W.R,-W.R+1,W.R-1)
     local j=C.clamp(floor((y-m.y)*W.N/m.d)-W.R,-W.R+1,W.R-1)
+    if a.page=="survey_map" then
+        a:plan_path(W.key(i,j))
+        return
+    end
     a:clear()
     a.camera.x=(i-j)*72;a.camera.y=(i+j)*36
     a.camera.goal=nil
