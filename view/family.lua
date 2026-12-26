@@ -91,11 +91,18 @@ end
 function M.move_home(a)
     local u,s=a.ui,a.s
     local p=C.getperson(s,a.person)
-    local list,group=H.addresses(s,p)
+    local K=G.keepsakes
+    local skill,path=a.topic.skill,a.topic.path
+    local r=K.get(s,skill)
+    local list,group=a.topic.list,a.topic.group
     local x,y,w,h,cx=B.start(a,"Choose a home",1010,639,"home",C.units(#group,"person","people"))
     local note=group[1].name..(#group>1 and " and "..C.units(#group-1,"child","children") or "")
     u:text(note,cx,y+120,26,B.light,"serif","center",w-72)
-    u:text("Chosen homes stay fixed. Distance is measured from work, or the hall if idle.",cx,y+161,21,B.sub,"regular","center",w-72)
+    local message="Chosen homes stay fixed. Distance is measured from work, or the hall if idle."
+    if skill then
+        message=K.books[skill].name.."   ·   "..(path==1 and not r and "A check marks homes that qualify today. " or "").."Chosen homes stay fixed."
+    end
+    u:text(message,cx,y+161,21,B.sub,"regular","center",w-72)
     local first,last=B.pages(a,#list,4,cx,y+h-57,238)
     for i=first,last do
         local v=list[i]
@@ -104,16 +111,63 @@ function M.move_home(a)
         u:rect(cx,yy,w-61,79,B.base,1,12)
         u:icon(b.type,x+86,yy,76)
         local xx,zy=W.xy(b.k)
-        u:text(D.building[b.type].name.."   ("..xx..", "..zy..")",x+144,yy-14,22,B.text,"bold","left",302)
-        u:text(services(s,b),x+144,yy+16,20,B.sub,"regular","left",301)
-        u:text(C.units(v.room,"bed").." free",x+476,yy-14,22,B.light,"bold","left",158)
-        u:text(C.units(v.distance,"tile").." away",x+476,yy+16,20,B.sub,"regular","left",158)
-        B.button(a,"look:"..b.k,x+w-273,yy,105,60,"View","target","plain")
+        u:text(D.building[b.type].name.."   ("..xx..", "..zy..")",x+144,yy-14,22,B.text,"bold","left",skill and 226 or 302)
+        u:text(services(s,b),x+144,yy+16,20,B.sub,"regular","left",skill and 232 or 301)
+        u:text(C.units(v.room,"bed").." free",x+(skill and 437 or 476),yy-14,22,B.light,"bold","left",skill and 132 or 158)
+        u:text(C.units(v.distance,"tile").." away",x+(skill and 437 or 476),yy+16,20,B.sub,"regular","left",skill and 132 or 158)
+        if skill then
+            u:text(C.units(v.reach,path==1 and "resident" or "workplace"),x+w-359,yy-14,21,v.reach>0 and B.green or B.red,"bold",nil,138)
+            u:text("in reach",x+w-359,yy+16,19,B.sub)
+            if v.match then u:icon("check",x+396,yy,34,B.green) end
+        end
+        B.button(a,"address:"..i,x+w-246,yy,69,60,"View","target","plain")
         B.button(a,"relocate:"..b.k,x+w-132,yy,154,60,"Move","home","green")
     end
     if #list==0 then u:wrap("No other home has enough free beds. Build more housing to move this family together.",cx,y+311,w*.65,26,B.sub,"regular","center",3,32) end
     if group[1].pinned then B.button(a,"unpin_home",x+162,y+h-57,248,65,"Allow upgrades","loop") end
     B.button(a,"browse:cabin",x+w-159,y+h-57,242,65,"Build housing","cabin")
     B.done(a)
+end
+function M.address(a)
+    local F=require("view.valley")
+    local u,s,choices=a.ui,a.s,a.topic
+    local row=choices.list[a.index]
+    local b=row.home
+    local skill,path=choices.skill,choices.path
+    local d=skill and G.keepsakes.books[skill]
+    local radius=path==2 and G.keepsakes.workRadius or G.keepsakes.homeRadius
+    local cx=u.w/2
+    local width=math.min(970,u.w-2*u.pad)
+    local y=u.top+43
+    local x=cx-width/2
+    if d then
+        for _,other in ipairs(s.buildings) do
+            if other.done and other.k~=b.k and W.within(b.k,other.k,radius) and
+                ((path==2 and D.roles[other.type]==skill) or (path==1 and (other.residents or 0)>0)) then
+                local sx,sy=F.view(a,W.xy(other.k))
+                u:box("coinback",sx,sy-29,42,42,B.green)
+                u:icon("check",sx,sy-29,33,B.cream)
+            end
+        end
+    end
+    local sx,sy=F.view(a,W.xy(b.k))
+    u:stamp("seal_oak",sx,sy-64,76)
+    u:icon(d and d.icon or "home",sx,sy-65,54,d and "FFFFFF" or B.cream)
+    B.card(u,cx,y,width,86,B.ink)
+    B.button(a,"back",x+51,y,62,63,false,"back","plain")
+    u:icon(H.portrait(s,choices.group[1]),x+134,y,77)
+    u:text(choices.group[1].name,x+190,y-15,25,B.text,"serif","left",304)
+    u:text(services(s,b),x+190,y+18,20,B.sub,"regular","left",312)
+    local subtitle=skill and C.units(row.reach,path==1 and "resident" or "workplace").." within "..radius.." tiles" or C.units(row.distance,"tile").." away"
+    u:text(d and d.name or D.building[b.type].name,x+width-38,y-15,25,B.text,"serif","right",345)
+    u:text(subtitle,x+width-38,y+18,21,B.green,"bold","right",345)
+    y=u.h-u.bottom-55
+    B.card(u,cx,y,width,99,B.ink)
+    B.button(a,"address:"..(a.index-1),x+55,y,76,68,false,"back","plain")
+    u:text(a.index.." / "..#choices.list,x+151,y,22,B.sub,"bold",nil,112)
+    B.button(a,"address:"..(a.index+1),x+249,y,76,68,false,"next","plain")
+    u:text(D.building[b.type].name,cx+35,y-15,25,B.text,"serif")
+    u:text(C.units(row.room,"bed").." free   ·   "..C.units(row.distance,"tile").." away",cx+35,y+17,21,B.sub)
+    B.button(a,"relocate:"..b.k,x+width-130,y,212,68,"Move","home","green")
 end
 return M

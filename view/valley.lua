@@ -45,11 +45,31 @@ function F.center(a,k,offset)
     c.dx=0;c.dy=0
     c.goal={(x-y)*72+(offset or 0)/c.z,(x+y)*36-27}
 end
+-- Camera and sprite share the same sub-tick position. Camera damping handles
+-- high-speed changes of direction without losing the selected resident.
+local function steps(a,s,p)
+    local x,y=W.position(s,p)
+    local dx,dy=x-(p.px or x),y-(p.py or y)
+    local travel=abs(dx)+abs(dy)>.004
+    local frac=min(1,a.part or 1)
+    x=x-dx*(1-frac);y=y-dy*(1-frac)
+    local building=s.map.build[p.k]
+    local off=((p.id*147)%19-9)*.015
+    x=x+off+.07; y=y-off+.101
+    if not travel and building and building.type~="bridge" then y=y+.52; x=x+.18 end
+    return x,y,dx,dy,travel
+end
 function F.update(a,dt)
     Light.advance(a,dt)
     Air.advance(a,dt)
     local c=a.camera
-    if a.tracking and not a.page then
+    if a.follow and not a.page then
+        local p=C.getperson(a.s,a.follow)
+        if p and not p.away then
+            local x,y=steps(a,a.s,p)
+            c.goal={(x-y)*72,(x+y)*36-19}
+        else a.follow=nil;c.goal=nil end
+    elseif a.tracking and not a.page then
         local b=a.s.map.build[a.tracking]
         if b and b.journey then
             local x,y=G.hamlets.track(a.s,b,a.part)
@@ -185,17 +205,9 @@ end
 local function people(a,s,rows,u)
     local c=a.camera
     local z=c.z
-    local m=s.map
+    local focus
     for _,p in ipairs(s.people) do if not p.away then
-        local x,y=W.position(s,p)
-        local dx,dy=x-(p.px or x),y-(p.py or y)
-        local travel=abs(dx)+abs(dy)>.004
-        local frac=math.min(1,a.part or 1)
-        x=x-dx*(1-frac);y=y-dy*(1-frac)
-        local building=m.build[p.k]
-        local off=((p.id*147)%19-9)*.015
-        x=x+off+.07; y=y-off+.101
-        if not travel and building and building.type~="bridge" then y=y+.52; x=x+.18 end
+        local x,y,dx,dy,travel=steps(a,s,p)
         local sx,sy=F.view(a,x,y)
         if sx>=-60 and sy>=-60 and sx<u.w+60 and sy<u.h+70 then
             local back=dy+dx<0 and "1" or "0"
@@ -206,10 +218,17 @@ local function people(a,s,rows,u)
             local row=floor(key+.062)
             if rows[row] then
                 local list=rows[row]
-                list[#list+1]={sx,sy,id,rz,dx-dy<0,p.load,key}
+                local entry={sx,sy,id,rz,dx-dy<0,p.load,key}
+                if p.id==a.follow then focus={sx,sy,row,p.k,entry}
+                else list[#list+1]=entry end
             end
         end
     end end
+    if focus then
+        local list=rows[focus[3]]
+        list[#list+1]=focus[5]
+        return focus
+    end
 end
 local function wagons(a,s,rows,u)
     local watched
@@ -233,9 +252,15 @@ end
 local function live(a,s,u,c)
     local z=c.z
     local snow=(s.snowpack or 0)>=.42
-    local street=a.cutaway
+    local comparing=a.page=="address"
+    local street=a.cutaway or comparing
     local lite=street or u.w*u.h/(z*z)>1170000
-    local marked=a.sel
+    local marked=comparing and a.topic.list[a.index].home.k or a.sel
+    local radius=a.radius
+    if comparing then
+        radius=nil
+        if a.topic.skill then radius=a.topic.path==1 and G.keepsakes.homeRadius or G.keepsakes.workRadius end
+    end
     local mode=a.tool
     local low=max(-2*W.R,floor((c.y-u.h*.5/z-67)/36))
     local high=min(2*W.R,ceil((c.y+u.h*.5/z+255)/36))
@@ -299,7 +324,7 @@ local function live(a,s,u,c)
                     u:box("lozenge",sx,sy,146*z,73*z,"FFDA79",.59)
                     u:box("tileline",sx,sy,150*z,75*z,"FFECB0")
                     u:box("tileline",sx,sy,155*z,77*z,"FFECB0",.62)
-                elseif a.radius and marked and W.within(marked,k,a.radius) and not t.wet then
+                elseif radius and marked and W.within(marked,k,radius) and not t.wet then
                     u:box("lozenge",sx,sy,144*z,72*z,"85DC9C",.21)
                 end
                 u.daylight=grade
@@ -335,7 +360,7 @@ local function live(a,s,u,c)
     if not street then
         Wildlife.draw(a,rows,F.view)
         watched=wagons(a,s,rows,u)
-        people(a,s,rows,u)
+        watched=people(a,s,rows,u) or watched
     end
     for i=low,high do
         for _,v in ipairs(objects[i]) do
@@ -345,8 +370,8 @@ local function live(a,s,u,c)
             if watched and not t.wet and (i>watched[3] or k==watched[4]) then
                 local dx=abs(watched[1]-x-dim[3]*sz)-.5*dim[1]*sz
                 local dy=abs(watched[2]-17*z-y-dim[4]*sz)-.5*dim[2]*sz
-                -- Part only the slice of foreground crossing the horse.
-                local obscures=min(1,(53-dx/z)/38,(26-dy/z)/24)
+                -- Fade just the foreground that crosses our traveller.
+                local obscures=min(1,((a.follow and 28 or 53)-dx/z)/25,(26-dy/z)/24)
                 if obscures>0 then alpha=alpha*(1-.81*obscures) end
             end
             image(u,id,x,y,sz,false,tint,alpha)
@@ -387,6 +412,7 @@ local function live(a,s,u,c)
     local grade=u.daylight
     u.daylight=nil
     Air.front(a,u,grade)
+    if comparing then return end
     for _,r in ipairs(hilites) do
         local x,y=r[1],r[2]
         if lite and r[3]==0 then
@@ -437,6 +463,17 @@ function F.draw(a)
         u:box("tileline",x,y,146*c.z,73*c.z,clr,1)
     end
     u:overlay()
+    if a.follow and not a.page then
+        local p=C.getperson(s,a.follow)
+        if p and not p.away then
+            local x,y=F.view(a,steps(a,s,p))
+            local py=y-46*c.z-28
+            u:box("lozenge",x,py+10,26,23,"4C230E")
+            u:box("lozenge",x,py+10,20,17,"FFF1BA")
+            u:box("coinback",x,py-7,34,34,"703816")
+            u:icon("target",x,py-7,25,"FFF1BA")
+        end
+    end
     for _,f in ipairs(a.flashes) do
         local x,y=F.view(a,W.xy(f.k))
         local t=f.life

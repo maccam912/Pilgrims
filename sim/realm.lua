@@ -246,6 +246,7 @@ local function settle(s,other,party)
     end
     other.over=nil;other.despair=0
     other.fed=1;other.warm=1;other.mood=max(other.mood,60)
+    G.keepsakes.reconcile(s)
     C.house(other);E.assign(other);L.morale(other,true)
     C.house(s);E.assign(s);L.morale(s,true)
 end

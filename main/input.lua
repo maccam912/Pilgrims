@@ -26,7 +26,7 @@ local function drag(a,x,y)
     local dx,dy=x-t.x,y-t.y
     if not t.dragged and dx*dx+dy*dy>=13*13 then t.dragged=true end
     if t.dragged and not t.hit and not a.page and a.s then
-        a.tracking=nil
+        a.tracking=nil;a.follow=nil;a.camera.goal=nil
         if a.tool=="road" or a.tool=="mark" then
             local n=max(1,ceil((abs(x-t.px)+abs(y-t.py))/(16*a.camera.z)))
             for i=0,n do
@@ -133,9 +133,10 @@ local help={
     ["stock:firewood"]="Firewood",["stock:log"]="Logs",["stock:stone"]="Stone",["stock:tools"]="Tools",food="Food and heat",
     recipe="Change recipe",confirm="Confirm",warnings="Warnings",knowledge="Knowledge",policy="Policies",
     survey_map="Survey on the map",["method:1"]="Next recipe",["method:-1"]="Previous recipe",
-    all_plots="Show all fields"
+    all_plots="Show all fields",unwatch="Stop following",book_help="About keepsakes",
+    release_maker="Put aside the work",withdraw_heir="Release this heir",inscription="Read the family book"
 }
-local prefixes={star="Toggle priority",plus="Add one worker",minus="Remove one worker"}
+local prefixes={watch="Follow on the map",my_keepsake="Keepsake",person="Meet this settler",members="At home",star="Toggle priority",plus="Add one worker",minus="Remove one worker"}
 function M.hint(a)
     local t=a.touch
     if not t or not t.hit or t.dragged or a.time-(t.began or a.time)<.46 then return end

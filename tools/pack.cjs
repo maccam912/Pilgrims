@@ -54,6 +54,12 @@ const sets={
     masters:'quartz glass lens clock ink folio chart canvas tonic saffron lantern boat'
 }
 async function icons(){
+    const keepsakes='plane seedpot plumb cordial shears decoy stamp chest locket letter handshake familytree'.split(' ')
+    for (const [i,name] of keepsakes.entries()){
+        const rect={left:i%4*362,top:Math.floor(i/4)*362,width:362,height:362}
+        const icon=sharp('art/source/keepsakes.png').extract(rect).resize(196,196)
+        await emit('i_'+name,icon,[196,196,0,0])
+    }
     for(const [name,row] of Object.entries(sets)){
         for(const [i,id] of row.split(' ').entries()){
             if(id==='remedy')continue

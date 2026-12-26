@@ -1,0 +1,35 @@
+local G=require("sim.game")
+local D,C,E,W=G.data,G.core,G.work,G.world
+local function role(s,p)
+    if p.away then return "On the trail" end
+    if not C.adult(s,p) then return W.count(s,"school")>0 and "Pupil" or "Child" end
+    if p.duty then return G.commons.offices[p.duty].role end
+    if not p.job then return "Available" end
+    if p.job<0 then return "Gathering" end
+    local b=s.map.build[p.job]
+    if not b then return "Available" end
+    return b.done and D.building[b.type].role or "Builder"
+end
+local function current(s,p)
+    if p.away then return "Exploring " .. G.story.routes[s.trip.id].name end
+    if p.drop then
+        local what=C.items(p.load)
+        if what~="" then return "Delivering "..what end
+        return "Restocking supplies"
+    end
+    if p.duty then
+        local b=p.visit and s.map.build[p.visit]
+        return b and "Serving the "..D.building[b.type].name:lower() or "On local rounds"
+    end
+    if p.job then
+        if p.job<0 then return "Collecting from the wilds" end
+        local b=s.map.build[p.job]
+        if not b then return "Between shifts" end
+        local d=D.building[b.type]
+        if not b.done then return "Building "..d.name:lower() end
+        if p.k~=b.k then return "Walking to "..d.name:lower() end
+        return "Working at "..d.name:lower()
+    end
+    return C.adult(s,p) and "Between shifts" or "Out in the village"
+end
+return {role=role,current=current}

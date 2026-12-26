@@ -58,9 +58,10 @@ function M.press(a,key,arg)
     elseif key=="menu" then a:open("menu")
     elseif key=="cutaway" then
         a.cutaway=not a.cutaway
+        if a.cutaway then a.follow=nil;a.tracking=nil end
         a:toast(a.cutaway and "Street view  ·  Tap any footprint" or "Roofs restored")
     elseif action=="nav" then
-        if val=="home" then a.tracking=nil;Valley.center(a,W.center) else Valley.zoom(a,a.camera.z*(val=="plus" and 1.21 or 1/1.21)) end
+        if val=="home" then a.tracking=nil;a.follow=nil;Valley.center(a,W.center) else Valley.zoom(a,a.camera.z*(val=="plus" and 1.21 or 1/1.21)) end
     elseif key=="build" or key=="build_here" then
         a.anchor=key=="build_here" and a.sel or nil
         a:open("build")

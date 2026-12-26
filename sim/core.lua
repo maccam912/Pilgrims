@@ -33,6 +33,7 @@ function C.needs(s,p)
     local a=C.adult(s,p) and .693 or (s.tech.midwives and .326 or .407)
     return a*(s.map.era and s.map.era.meals or 1)*(p.trait==4 and .85 or 1)*(s.policy.ration==1 and .8 or s.policy.ration==3 and 1.19 or 1)*D.modes[s.mode].needs
         *(1-.12*(s.benefits and s.benefits.meal or 0))
+        *(W.neighbour(s,p,"Soil") and .87 or 1)
 end
 function C.consumption(s)
     local n=0
@@ -247,6 +248,7 @@ function C.heat(s,p,temp,day)
     return fuel*.611*cold*home*(p.coat>0 and .71 or 1)*(p.trait==2 and .75 or 1)*(1-V.power(s,p.home,"hearthcourt",1))
         *(s.tech.stoves and .8 or 1)*(s.policy.heat==1 and .8 or s.policy.heat==3 and 1.16 or 1)
         *D.modes[s.mode].needs*district*(1-.22*(s.benefits and s.benefits.hearth or 0))
+        *(W.neighbour(s,p,"Wood") and .75 or 1)
 end
 function C.forecast(s,days)
     local f=0

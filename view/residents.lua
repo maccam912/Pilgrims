@@ -4,52 +4,28 @@ local B=require("view.widgets")
 local Training=require("view.training")
 local M={pupil=Training.pupil}
 local floor,min,max=math.floor,math.min,math.max
-local function role(s,p)
-    if p.away then return "On the trail" end
-    if not C.adult(s,p) then return W.count(s,"school")>0 and "Pupil" or "Child" end
-    if p.duty then return G.commons.offices[p.duty].role end
-    if not p.job then return "Available" end
-    if p.job<0 then return "Gathering" end
-    local b=s.map.build[p.job]
-    if not b then return "Available" end
-    return b.done and D.building[b.type].role or "Builder"
-end
-local function current(s,p)
-    if p.away then return "Exploring " .. G.story.routes[s.trip.id].name end
-    if p.drop then
-        local what=C.items(p.load)
-        if what~="" then return "Delivering "..what end
-        return "Restocking supplies"
-    end
-    if p.duty then
-        local b=p.visit and s.map.build[p.visit]
-        return b and "Serving the "..D.building[b.type].name:lower() or "On local rounds"
-    end
-    if p.job then
-        if p.job<0 then return "Collecting from the wilds" end
-        local b=s.map.build[p.job]
-        if not b then return "Between shifts" end
-        local d=D.building[b.type]
-        if not b.done then return "Building "..d.name:lower() end
-        if p.k~=b.k then return "Walking to "..d.name:lower() end
-        return "Working at "..d.name:lower()
-    end
-    return C.adult(s,p) and "Between shifts" or "Out in the village"
-end
+local Jobs=require("view.occupations")
+local role,current=Jobs.role,Jobs.current
+local Keep=require("view.keepsakes")
 function M.work(a)
     local s,u=a.s,a.ui
     local m=C.summary(s)
     local x,y,w,h,cx=B.start(a,"People",1128,676,"people",#s.people.." SETTLERS")
-    B.tabs(a,{"Worksites","Residents","Housing","Memorial","Training"},"tab",a.tab,cx,y+108,w-55,57)
+    B.tabs(a,{"Worksites","Residents","Housing","Memorial","Training","Keepsakes"},"tab",a.tab,cx,y+108,w-55,57)
+    if a.tab==6 then Keep.shelf(a,x,y,w,h,cx);B.done(a);return end
     if a.tab==5 then Training.roster(a,x,y,w,h,cx);B.done(a);return end
     local list={}
     if a.tab==1 then
-        for _,b in ipairs(s.buildings) do if not b.done or D.building[b.type].jobs>0 then list[#list+1]=b end end
+        for _,b in ipairs(s.buildings) do
+            local show=a.focus and b.done and D.roles[b.type]==a.focus
+            if show or (not a.focus and (not b.done or D.building[b.type].jobs>0)) then list[#list+1]=b end
+        end
     elseif a.tab==2 then list=s.people
     elseif a.tab==3 then
         for _,b in ipairs(s.buildings) do if b.done and D.building[b.type].beds then list[#list+1]=b end end
     elseif a.tab==4 then list=s.memorial end
     local caption=m.idle.." available     "..m.workers.." at work     "..m.builders.." building or gathering     "..m.young.." children     "..m.away.." away"
+    if a.tab==1 and a.focus then caption=a.focus.." workplaces   ·   "..G.keepsakes.books[a.focus].help end
     if a.tab==3 then caption=C.beds(s).." beds   ·   "..#s.people.." / "..D.population_limit.." residents   ·   "..m.clothed.." wearing coats" end
     if a.tab==4 then caption=s.deaths.." deaths   ·   "..s.births.." births" end
     u:text(caption,cx,y+169,20,B.sub,"regular",nil,w-64)
@@ -78,6 +54,8 @@ function M.work(a)
         elseif a.tab==2 then
             local p=v
             u:icon(G.homes.portrait(s,p),x+73,yy,68)
+            local skill=G.keepsakes.place(s,p.id)
+            if skill then u:icon(G.keepsakes.books[skill].icon,x+100,yy+16,35) end
             u:text(p.name,x+122,yy-14,23,B.text,"bold","left",215)
             u:text(C.age(s,p).." yr   ·   "..D.traits[p.trait].name,x+122,yy+16,19,B.sub,"regular","left",219)
             u:text(role(s,p),x+391,yy-14,21,B.light,"bold","left",w-704)
@@ -107,7 +85,10 @@ function M.work(a)
         end
     end
     if #list==0 then u:text("No names to remember yet.",cx,y+354,25,B.sub,"serif") end
-    B.button(a,"policy",x+136,y+h-50,210,61,"Policies","scroll")
+    if a.tab==1 and a.focus then
+        local site=G.keepsakes.books[a.focus].site
+        B.button(a,"browse:"..site,x+136,y+h-50,210,61,"Build",site)
+    else B.button(a,"policy",x+136,y+h-50,210,61,"Policies","scroll") end
     B.button(a,"mood",x+w-136,y+h-50,210,61,"Morale","heart")
     B.done(a)
 end
@@ -133,11 +114,15 @@ function M.person(a)
         u:text(v[2],xx,y+436,26,B.text,"bold")
         u:text(v[3],xx,y+472,19,B.sub)
     end
-    local actions={{"family","Family","people"}}
+    local actions={{"family","Family","familytree"}}
+    local skill=G.keepsakes.place(s,p.id)
+    if skill or C.adult(s,p) then
+        actions[#actions+1]={"my_keepsake:"..p.id,false,skill and G.keepsakes.books[skill].icon or "chest"}
+    end
     if not p.away then
         if C.adult(s,p) then actions[#actions+1]={"pupil:"..p.id,"Training","school","gold"} end
-        actions[#actions+1]={"goto:"..p.k,"Find","target","green"}
-        if p.home>0 then actions[#actions+1]={"members:"..p.home,"Home","home"} end
+        actions[#actions+1]={"watch:"..p.id,false,"target","green"}
+        if p.home>0 then actions[#actions+1]={"members:"..p.home,false,"home"} end
     end
     local each=(w-54)/#actions
     for i,btn in ipairs(actions) do B.button(a,btn[1],x+27+(i-.5)*each,y+h-64,each-10,70,btn[2],btn[3],btn[4]) end

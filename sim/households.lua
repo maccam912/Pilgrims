@@ -81,6 +81,7 @@ function H.move(s,p,k)
     local group=H.group(s,p)
     if vacancy(b)<space(b,group) then return false,"Not enough beds" end
     for _,q in ipairs(group) do settle(s,q,b);q.pinned=k end
+    s.reassign=true
     return true,"Moved to "..D.building[b.type].name:lower()
 end
 function H.arrange(s,new)
@@ -93,6 +94,10 @@ function H.arrange(s,new)
     end
     local unplaced={}
     for _,p in ipairs(s.people) do
+        -- Previously the building supplying a load could overwrite a migrant's
+        -- place of departure. Keep the two facts separate, even mid-delivery.
+        if type(p.from)=="number" then p.loadsite=p.from;p.from=nil end
+        if p.arrival and not p.from and p.origin~=s.name then p.from=p.origin end
         p.lineage=H.id(s,p);p.face=H.face(s,p)
         byname[p.lineage]=p
         local home=s.map.build[p.home]

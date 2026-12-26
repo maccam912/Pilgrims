@@ -11,6 +11,7 @@ local G={data=D,core=C,world=W,work=E,life=L,story=S,regions=Regions,realm=Realm
 Realm.engine(G)
 G.paths=require("sim.paths")
 G.homes=require("sim.households")
+G.keepsakes=require("sim.keepsakes")
 G.almanac=require("sim.almanac")
 G.training=require("sim.training")
 G.projects=require("sim.projects")
@@ -82,7 +83,8 @@ function G.restore(s)
     Realm.init(s);G.commons.init(s)
     G.outlook.init(s)
     if not s.snowpack then s.snowpack=C.snowcover(s) end
-    W.restore(s);G.almanac.init(s); C.house(s); E.assign(s); L.morale(s,true)
+    W.restore(s);G.almanac.init(s); C.house(s)
+    G.keepsakes.reconcile(s);E.assign(s);L.morale(s,true)
     return s
 end
 function G.step(s)
@@ -92,6 +94,7 @@ function G.step(s)
     if s.tick>=D.ticks then
         s.tick=0
         L.advance(s)
+        G.keepsakes.day(s)
         if not s.over then
             S.day(s);Realm.day(s);G.almanac.day(s)
             if #s.map.hamlets>0 then G.hamlets.day(s) end

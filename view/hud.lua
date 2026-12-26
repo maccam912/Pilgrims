@@ -5,6 +5,7 @@ local Valley=require("view.valley")
 local G=require("sim.game")
 local W,C,D,E,S=G.world,G.core,G.data,G.work,G.story
 local H={}
+local Jobs=require("view.occupations")
 local min,max,floor,ceil=math.min,math.max,math.floor,math.ceil
 
 function H.top(a)
@@ -136,6 +137,15 @@ local function toolbar(a)
         u:box("glow",cx,py,seg*1.23,118,"FFC65B",down and .93 or .32)
         if row[2]=="axe" or row[2]=="people" then u:icon(row[2],cx,py,size)
         else u:stamp(row[2],cx,py,size) end
+        if row[1]=="work" and a.s.promise then
+            local q=a.s.promise
+            local d=G.keepsakes.books[q.skill]
+            local v=G.keepsakes.story(a.s,q.skill,q.path)
+            local days,n,ready=G.keepsakes.progress(a.s)
+            u:box("coinback",cx+31,y-23,43,43,ready and "A0D26D" or B.cream)
+            u:icon(d.icon,cx+31,y-23,38)
+            B.progress(u,cx,y+35,84,10,(min(1,days/d.days)+min(1,n/v.need))*.5,"A3DF69")
+        end
         if row[1]=="stores" and a.s.workorder then
             local q=a.s.workorder
             u:box("coinback",cx+32,y-23,42,42,B.cream)
@@ -143,6 +153,10 @@ local function toolbar(a)
             B.progress(u,cx,y+35,84,10,q.done/q.amount,"A3DF69")
         end
         u:hit(row[1],cx,y,seg-2,94)
+        if row[1]=="work" and a.s.promise then
+            local q=a.s.promise
+            u:hit("keepsake:"..q.skill,cx+31,y-23,54,54,nil,nil,G.keepsakes.books[q.skill].name)
+        end
     end
 end
 local function tools(a)
@@ -350,6 +364,21 @@ function H.draw(a)
     else
         advisor(a);toolbar(a)
         local s=a.s
+        local p=a.follow and C.getperson(s,a.follow)
+        if p and not p.away and a.flash==0 then
+            local x,y=u.w*.5,u.h-u.bottom-155
+            local skill=G.keepsakes.place(s,p.id)
+            B.card(u,x,y,562,87,B.ink)
+            u:icon(G.homes.portrait(s,p),x-230,y,79)
+            u:text(p.name,x-176,y-16,25,B.text,"serif","left",304)
+            u:text(Jobs.current(s,p),x-176,y+17,20,B.sub,"regular","left",304)
+            u:hit("person:"..p.id,x-74,y,410,88)
+            if skill then
+                u:icon(G.keepsakes.books[skill].icon,x+165,y,64)
+                u:hit("keepsake:"..skill,x+165,y,74,76,nil,nil,G.keepsakes.books[skill].name)
+            end
+            B.button(a,"unwatch",x+238,y,59,62,false,"x","plain")
+        end
         if #s.map.hamlets>0 then
             local center=Valley.tile(a,u.w/2,u.h/2)
             local hall=s.map.build[a.tracking]

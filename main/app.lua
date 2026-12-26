@@ -24,7 +24,8 @@ function App:dirty()
 end
 function App:save(manual)
     if not self.s or not self.slot then return false end
-    local record=Storage.save(self.slot,self.s,self.camera,self.savedAt)
+    local cam=self.page=="address" and self.topic.original or self.camera
+    local record=Storage.save(self.slot,self.s,cam,self.savedAt)
     if not record then
         self:toast("Save failed. Check free space.",true);self.savein=15;return false
     end
@@ -39,16 +40,21 @@ function App:open(name,replace)
             plan=self.plan,item=self.item,person=self.person,topic=self.topic,focus=self.focus}
     end
     if name=="event" then self.preparation=1 end
+    if name=="work" then self.focus=nil end
     self.page=name;self.index=1;self.tab=1;self.maxpage=1;self.openTime=0
     self.camera.dx=0;self.camera.dy=0
 end
 function App:clear(keep)
-    self.page=nil; self.stack={}; self.maxpage=1; self.tracking=nil
+    self.page=nil; self.stack={}; self.maxpage=1; self.tracking=nil; self.follow=nil
     if not keep then self.sel=nil; self.radius=nil; self.tool=nil; self.anchor=nil; self.survey=nil; self.origin=nil end
 end
 function App:back()
     if self.page=="event" or self.page=="over" then return end
     if self.page then
+        if self.page=="address" then
+            self.camera=self.topic.original
+            self.topic.original=nil
+        end
         self.openTime=.25
         local old=table.remove(self.stack)
         self.page=old and old.page or nil
@@ -60,7 +66,7 @@ function App:back()
         self.maxpage=1
         return
     end
-    if self.tool or self.sel then self:clear();return end
+    if self.tool or self.sel or self.follow or self.tracking then self:clear();self.camera.goal=nil;return end
     if self.s then self:open("menu") end
 end
 function App:toast(text,bad)
@@ -195,7 +201,9 @@ function App:update(dt)
             if s.tick==0 then
                 self.warnings=G.warnings(s)
                 if s.day%3==0 then self:dirty() end
-                if s.map.announcement then self:toast(s.map.announcement);s.map.announcement=nil end
+                if s.map.kept_news and not (s.event or s.over) then
+                    self:toast(s.map.kept_news);s.map.kept_news=nil
+                elseif s.map.announcement then self:toast(s.map.announcement);s.map.announcement=nil end
                 if s.map.milestone then Audio.effect(self,"chime");self:toast(s.map.milestone.."  ·  Complete");s.map.milestone=nil end
             end
             if s.over or s.event then

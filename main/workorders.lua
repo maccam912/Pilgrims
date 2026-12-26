@@ -2,6 +2,12 @@ local G=require("sim.game")
 local D,C,O=G.data,G.core,G.workorders
 local M={}
 local function amount(s,id)
+    local promise=s.promise
+    if promise then
+        local story=G.keepsakes.story(s,promise.skill,promise.path)
+        local _,n=G.keepsakes.progress(s)
+        if story.good==id and n<story.need then return story.need-n end
+    end
     local n=s.chapterwork.stage+1
     if n<=6 then
         for _,g in ipairs(G.projects.conditions(s,n)) do

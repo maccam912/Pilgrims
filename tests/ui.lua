@@ -260,6 +260,56 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     end
     for _,b in ipairs(s.buildings) do a:inspect(b.k);draw() end
 end
+-- Try both stories, inspect a maker, meet an heir, change their mind,
+-- then give the object in person. Use every button on mobile and tablet.
+for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
+    ww,hh=unpack(size)
+    local valley=G.new(7346)
+    a:start(valley,1,nil,15)
+    draw();tap("work");tap("tab:6");tap("book_help");tap("back")
+    for _,skill in ipairs(G.keepsakes.order) do
+        tap("keepsake:"..skill);tap("hearth:2");tap("hearth:1");tap("back")
+    end
+    tap("keepsake:Wild");tap("show_work");assert(a.focus=="Wild")
+    tap("tab:1");assert(not a.focus);tap("back")
+    tap("hearth:2");tap("nominees")
+    local id=a.topic[1].p.id
+    tap("person:"..id);tap("back");tap("nominate:"..id)
+    assert(a.tab==2 and a.person==id)
+    tap("promise");assert(valley.promise.path==2)
+    tap("guild:smoked");assert(a.topic==44);tap("back")
+    tap("release_maker");tap("confirm");assert(not valley.promise)
+    tap("back");tap("tab:2");tap("person:1");tap("my_keepsake:1")
+    assert(a.page=="keepsake" and a.person==1 and a.focus=="Wild")
+    tap("promise");tap("move_home");tap("back")
+    tap("watch:1");assert(a.follow==1 and not a.page)
+    tap("unwatch");assert(not a.follow)
+    valley.promise.ticks=120;valley.promise.days=24
+    tap("keepsake:Wild");tap("seal");tap("back");assert(valley.promise)
+    tap("seal");tap("confirm")
+    local r=G.keepsakes.get(valley,"Wild")
+    assert(r.holder==1)
+    E.place(valley,"house",W.key(2,0),true)
+    E.place(valley,"house",W.key(-12,0),true)
+    C.house(valley);E.assign(valley)
+    local camera=a.camera
+    tap("move_home");tap("address:1");assert(a.camera~=camera and a.page=="address")
+    tap("address:2");tap("back");assert(a.camera==camera and a.page=="move_home")
+    tap("address:1")
+    local dest=a.topic.list[1].home.k
+    tap("relocate:"..dest)
+    assert(a.camera==camera and a.page=="keepsake" and valley.people[11].home==dest)
+    tap("nominees");tap("nominate:11");tap("confirm")
+    assert(r.heir==11)
+    tap("withdraw_heir");tap("confirm");assert(not r.heir)
+    tap("nominees");tap("nominate:11");tap("confirm")
+    tap("pass_on");assert(r.heir==11)
+    valley.day=valley.day+192
+    tap("pass_on");tap("confirm");assert(r.holder==11)
+    tap("inscription");tap("person:11");tap("my_keepsake:11");assert(a.page=="keepsake" and #a.stack==0)
+    tap("watch:11");tap("nav:plus");assert(a.follow==11);tap("nav:home");assert(not a.follow)
+    page("work",6);tap("keepsake:Wild");tap("inscription");tap("back")
+end
 -- Every long season has a forecast, a response and a corresponding record.
 local winter=G.new(899)
 a:start(winter,1,nil,1)

@@ -10,6 +10,7 @@ local Supply=require("sim.supply")
 local Guild=require("sim.workorders")
 local Crops=require("sim.crops")
 local H=require("sim.hamlets")
+local Keepsakes=require("sim.keepsakes")
 local E={services={
     station={good="cart",days=48},lamp={good="lantern",days=24},port={good="boat",days=96}
 }}
@@ -262,7 +263,8 @@ function E.rate(s,b,p)
     if p then
         if p.trait==6 then speed=speed*1.12 end
         if p.sick>0 then speed=speed*.54 end
-        if b.done then speed=speed*(1+T.level(p,D.roles[b.type])*.0031) end
+        if b.done then speed=speed*(1+T.level(p,D.roles[b.type])*.0031)
+        elseif W.neighbour(s,p,"Stone") then speed=speed*1.26 end
         if p.health<52 then speed=speed*.74 end
     end
     local effect=s.map.era
@@ -275,6 +277,7 @@ function E.rate(s,b,p)
         end
     end
     if b.done then
+        if s.map.heirjobs then speed=speed*(s.map.heirjobs[b.k] or 1) end
         if s.province and s.province~=1 then speed=speed*Regions.rate(s,b) end
         if b.district then speed=speed*b.district end
         if b.type=="gather" or b.type=="hunt" or b.type=="fish" or b.type=="healer" or b.type=="quarry" or b.type=="mine" then
@@ -298,6 +301,9 @@ end
 function E.assign(s)
     local free={}
     local m=s.map
+    Keepsakes.index(s)
+    local promise=s.promise
+    if promise and promise.ticks>=Keepsakes.books[promise.skill].days*D.ticks then promise=nil end
     m.cargo={}
     for _,p in ipairs(s.people) do
         -- Bring unfinished work in earlier saves to the worker's site once.
@@ -323,6 +329,7 @@ function E.assign(s)
             local score=(p.job==job and 88 or 0)+(level>0 and 44+level*.24 or 0)
                 +(p.calling and (p.calling==skill and 211 or -179) or 0)
                 +(hall and m.outlying[p.home]==hall and 102 or 0)
+                +(promise and promise.maker==p.id and (promise.skill==skill and 990 or -810) or 0)
                 -W.distance(p.k,abs(job))*.53-(p.sick>0 and 25 or 0)
             if score>best then best=score; index=i end
         end
@@ -406,7 +413,7 @@ local function finish_build(s,b)
     if b.type=="beacon" then s.victory=true end
 end
 local function haul(s,p,k,load)
-    p.drop=W.depot(s,k); p.load=load; p.from=k
+    p.drop=W.depot(s,k); p.load=load; p.loadsite=k
     p.freight=next(load)~=nil and W.active(s,k,"station") or nil
     for id,n in pairs(load) do
         s.map.cargo[id]=(s.map.cargo[id] or 0)+n
@@ -417,13 +424,13 @@ local function haul(s,p,k,load)
 end
 local function deliver(s,p)
     C.give(s,p.load,"production")
-    local load=s.map.ordersDue and H.collect(s,p.from,p.load) or p.load
+    local load=s.map.ordersDue and H.collect(s,p.loadsite,p.load) or p.load
     if s.workorder then Guild.collect(s,load) end
     if s.almanac.front then Almanac.collect(s,load) end
-    local b=s.map.build[p.from]
+    local b=s.map.build[p.loadsite]
     if b then b.delivered=b.delivered+1 end
     for id,n in pairs(p.load) do s.map.cargo[id]=max(0,(s.map.cargo[id] or 0)-n) end
-    p.drop=nil; p.load=nil; p.from=nil;p.freight=nil
+    p.drop=nil; p.load=nil; p.loadsite=nil;p.freight=nil
 end
 local function cut(s,b)
     local trees,empty=tree_options(s,b)
@@ -636,14 +643,19 @@ function E.tick(s)
                                 end
                             end
                             local skill=D.roles[b.type]
+                            local promise=s.promise
+                            if promise and promise.maker==p.id and promise.skill==skill then
+                                promise.ticks=min(promise.ticks+1,Keepsakes.books[skill].days*D.ticks)
+                            end
                             wear=1-(b.care_tools or 0)
                             work=work*(1+(b.mentor or 0))*(1+.85*(s.benefits and s.benefits.learn or 0))
+                            if W.neighbour(s,p,"Food") then work=work*1.45 end
                             T.work(s,p,skill,work)
                         end
                     end
                 end
             end
-            if working then s.wear=s.wear+wear end
+            if working then s.wear=s.wear+wear*(W.neighbour(s,p,"Craft") and .75 or 1) end
         end
     end
 end

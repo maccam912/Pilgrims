@@ -60,15 +60,18 @@ local function supply(s)
     if s.stock.tools<1 then s.wear=0 end
     Outlook.record(s,before)
 end
-local function ailment(s,p)
+function L.illness(s,p)
     local protected=p.home>0 and W.service(s,p.home,"well")
     local chance=.00179*(s.map.era and s.map.era.sick or 1)*(protected and .51 or 1.21)*(p.trait==5 and .41 or 1)
         *(s.buff.bath>0 and .55 or 1)*(s.buff.clinic>0 and .71 or 1)
         *(p.hunger>.3 and 2.4 or 1)*(s.variety>=3 and .74 or 1)*D.modes[s.mode].harsh
+        *(W.neighbour(s,p,"Care") and .67 or 1)
     if s.weather==1 then chance=chance*1.36 end
     if s.province==10 then chance=chance*1.82 end
-    chance=chance*(1-V.power(s,p.home,"hearthcourt",2))
-    if p.sick<=0 and W.rand(s)<chance then p.sick=7+W.rand(s,5) end
+    return chance*(1-V.power(s,p.home,"hearthcourt",2))
+end
+local function ailment(s,p)
+    if p.sick<=0 and W.rand(s)<L.illness(s,p) then p.sick=7+W.rand(s,5) end
     if p.sick>0 then
         local treated=p.treated
         if s.stock.tonic>=1 and not p.treated then

@@ -7,6 +7,7 @@ local Guild=require("main.workorders")
 local Farms=require("main.farms")
 local Hamlet=require("main.hamlets")
 local Books=require("main.accounts")
+local Keepsakes=require("main.keepsakes")
 local V=require("sim.wards")
 local M={}
 local function trade(a,name)
@@ -37,6 +38,7 @@ function M.act(a,key,arg,x,y)
         if key=="knowledge" then a.focus=nil end
         if key=="journal" then a.lastnotice=s.notice end
         if a.stack[#a.stack] and a.stack[#a.stack].page==key then a:back() else a:open(key) end
+    elseif Keepsakes.commands[action] then Keepsakes.act(a,action,n,val)
     elseif Books.commands[action] then Books.act(a,action,n,x,val)
     elseif key=="commons" or action=="office" then
         if a.page~="commons" then a:open("commons") end
@@ -137,7 +139,30 @@ function M.act(a,key,arg,x,y)
     elseif action=="members" then a:open("members");a.focus=n
     elseif key=="family" then a:open("family");a.focus=G.homes.relatives(s,C.getperson(s,a.person))
     elseif action=="kin_town" then a:open("roads");a.placeId=n
-    elseif key=="move_home" then a:open("move_home")
+    elseif key=="move_home" then
+        local p=C.getperson(s,a.person)
+        local K=G.keepsakes
+        local skill=K.place(s,p.id)
+        local r=K.get(s,skill)
+        local path=skill and (r and r.path or s.promise and s.promise.path)
+        if a.page=="keepsake" then skill=a.focus;path=a.tab end
+        local list,group=K.addresses(s,p,skill,path)
+        a:open("move_home")
+        a.topic={list=list,group=group,skill=skill,path=path}
+    elseif action=="address" then
+        local choices=a.topic
+        if a.page~="address" then
+            a:open("address")
+            choices.original=a.camera
+            a.camera=F.origin()
+            a.camera.skytime=choices.original.skytime
+        end
+        a.index=(n-1)%#choices.list+1
+        local k=choices.list[a.index].home.k
+        local xx,yy=W.xy(k)
+        a.camera.z=choices.path==2 and .84 or 1.12
+        a.camera.x=(xx-yy)*72;a.camera.y=(xx+yy)*36-13
+        a.camera.goal=nil
     elseif key=="unpin_home" then
         for _,p in ipairs(G.homes.group(s,C.getperson(s,a.person))) do p.pinned=nil end
         a:toast("May move into new warmer homes");a:changed()
@@ -145,7 +170,9 @@ function M.act(a,key,arg,x,y)
         local p=C.getperson(s,a.person)
         if a:result(G.homes.move(s,p,n)) then
             C.log(s,p.name.." moved to a new home.","home",n)
-            G.life.morale(s,true);a:changed();a:back()
+            G.life.morale(s,true);a:changed()
+            if a.page=="address" then a:back() end
+            a:back()
         end
     elseif action=="training" then
         a:open("work");a.tab=5;a.classFilter=1;a.focus=val

@@ -2,7 +2,7 @@
 
 A single-player settlement game for Android built with Defold. Twelve people have come to a mountain valley. Four of them have nowhere to sleep. Before the river freezes, you need a reliable source of food, warm homes and someone left to chop wood.
 
-[Android APK, version 1.9.0](dist/Pilgrims-1.9.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
+[Android APK, version 1.10.0](dist/Pilgrims-1.10.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
 
 ![Alder Falls in its thirteenth summer on Android](docs/alder-town.png)
 
@@ -43,6 +43,14 @@ Pick a season and crew. Hire uses silver alone. Local draws on your own material
 Tap a home or open People to meet a resident. [Households](docs/household.png) stay put as neighbours come and go. Children can learn a trade at home. The [family record](docs/family.png) follows a parent, grandparents, children, siblings and grandchildren across valleys. Move a family into a spare house to keep them there, or allow moves to newly built, warmer homes.
 
 Under Training, a job preference is free. It gives that person first choice of suitable work when there is a vacancy. A teacher can also train two apprentices at a school or four at a college. A master can help them learn faster. Workers keep previous trades when changing careers.
+
+Tap the target on a resident’s page to [follow their day](docs/follow.png). Drag the map to stop following. Tap their portrait to return to their record.
+
+Open People → [Keepsakes](docs/keepsakes.png). Pick a maker and one of two stories. Working days count time spent at a suitable workplace. Keep a job open and supply it. The second task counts qualifying mornings at home or new goods made locally. You pay materials when you finish. Tap the tiny object on the People button to return to the work in progress.
+
+Each village has room for seven keepsakes. A gift helps either the keeper’s neighbours or nearby workplaces in its trade. Open Choose home and use the target next to a free address to [preview the neighbourhood](docs/addresses.png). Each new valley has its own commission for one of the seven objects.
+
+[Name a younger heir](docs/heir.png) and pass the gift on after two years, once they reach age 12. If the keeper dies or leaves, a named heir takes precedence over close family in the village. A child’s inheritance stays in the chest until they turn 12. The book preserves the maker and the most recent eleven keepers.
 
 ## A change in the wind
 

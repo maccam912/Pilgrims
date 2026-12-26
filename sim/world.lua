@@ -377,6 +377,10 @@ function W.depot(s,k)
     s.map.depots[k]={k=goal,cost=cost}
     return goal,cost
 end
+function W.neighbour(s,p,skill)
+    local nearby=s.map.heirhomes and s.map.heirhomes[p.home]
+    return nearby and nearby[skill]
+end
 function W.walk(s,p,goal)
     if p.k==goal then p.path=nil; p.to=nil; p.pace=0; return true end
     if p.to~=goal or not p.path then
@@ -385,6 +389,7 @@ function W.walk(s,p,goal)
     end
     if not p.path then return false end
     p.pace=(p.pace or 0)+(s.map.era and s.map.era.pace or 1)*(p.trait==1 and 1.2 or 1)*(p.sick>0 and .71 or 1)*(p.freight and 1.95 or 1)*(1+.16*(s.benefits and s.benefits.pace or 0))
+        *(W.neighbour(s,p,"Wild") and 1.18 or 1)
     while p.path[p.at] do
         local k=p.path[p.at]
         local cost=stepcost(s,k,goal)

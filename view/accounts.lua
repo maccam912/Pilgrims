@@ -25,6 +25,7 @@ local names={
     research={"Discoveries","book","knowledge"},training={"Apprentices","school","work"},
     charter={"Charter","scroll","charter"},paths={"Carved steps","path"},fire={"Lost to fire","heat","journal"},
     patron={"Hamlet trade","hamlet","hamlet_map"},refund={"Returned cargo","cart","hamlet_map"},
+    keepsake={"Family keepsakes","chest","keepsakes"},
     guild={"Guild fees","gearworks","stores"},prior={"Earlier records","book"},other={"Other","book"}
 }
 local function describe(id,line)
