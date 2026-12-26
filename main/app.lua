@@ -1,3 +1,4 @@
+local Audio=require("main.audio")
 local G=require("sim.game")
 local D,C,W,E,S=G.data,G.core,G.world,G.work,G.story
 local Storage=require("main.storage")
@@ -171,10 +172,11 @@ function App:update(dt)
             if s.tick==0 then
                 self.warnings=G.warnings(s)
                 if s.day%3==0 then self:dirty() end
-                if s.map.milestone then self:toast(s.map.milestone.."  ·  Complete");s.map.milestone=nil end
+                if s.map.milestone then Audio.effect(self,"chime");self:toast(s.map.milestone.."  ·  Complete");s.map.milestone=nil end
             end
             if s.over or s.event then
                 self.touch=nil; self.part=0
+                Audio.effect(self,"chime")
                 self:open(s.over and "over" or "event"); self:save(false)
             end
         end

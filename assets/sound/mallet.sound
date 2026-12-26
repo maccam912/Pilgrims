@@ -1,0 +1,4 @@
+sound: "/assets/sound/mallet.wav"
+looping: 0
+loopcount: 0
+gain: 1.0

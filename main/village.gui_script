@@ -1,3 +1,4 @@
+local Audio=require("main.audio")
 local App=require("main.app")
 local Actions=require("main.actions")
 local Management=require("main.management")
@@ -11,7 +12,9 @@ local screens={}
 for _,m in ipairs(modules) do for k,f in pairs(m) do screens[k]=f end end
 
 local function action(a,key,arg,x,y)
+    local before=a.page
     if Actions.press(a,key,arg)==false then Management.act(a,key,arg,x,y) end
+    Audio.touch(a,key,before)
 end
 function init(self)
     msg.post(".", "acquire_input_focus")
@@ -32,6 +35,7 @@ function update(self,dt)
     local u=a.ui
     if not u:begin() then return end
     a:update(math.min(dt,.125))
+    Audio.update(a,dt)
     if a.s then
         Valley.draw(a)
         if not a.page then Hud.draw(a) end
