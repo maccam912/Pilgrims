@@ -190,6 +190,11 @@ function W.survey(s,k,id)
     if id=="field" or id=="orchard" then
         local f=t.fert*D.climates[s.region].farm*(s.map.land.farm or 1)
         if id=="orchard" and s.province==12 then f=f*1.8 end
+        local t=s.map.era
+        if t then
+            f=f*(t.harvest or 1)*(id=="orchard" and t.fruit or 1)
+            if t.dry and not W.service(s,k,"well") then f=f*t.dry end
+        end
         f=f*(1+V.power(s,k,"grange",1))
         if W.service(s,k,"hives",4) then f=f*1.18 end
         return f/100,"Fertility "..floor(f+.5).."%"
@@ -359,7 +364,7 @@ function W.walk(s,p,goal)
         p.at=1; p.to=goal; p.pace=0
     end
     if not p.path then return false end
-    p.pace=(p.pace or 0)+(p.trait==1 and 1.2 or 1)*(p.sick>0 and .71 or 1)*(p.freight and 1.95 or 1)*(1+.16*(s.benefits and s.benefits.pace or 0))
+    p.pace=(p.pace or 0)+(s.map.era and s.map.era.pace or 1)*(p.trait==1 and 1.2 or 1)*(p.sick>0 and .71 or 1)*(p.freight and 1.95 or 1)*(1+.16*(s.benefits and s.benefits.pace or 0))
     while p.path[p.at] do
         local k=p.path[p.at]
         local cost=stepcost(s,k,goal)

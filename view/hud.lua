@@ -92,6 +92,19 @@ local function advisor(a)
         if #warnings>1 then u:text("+"..(#warnings-1),r-25,y,18,B.gold,"bold") end
         u:hit("warnings",r-width*.5,y,width,63)
     end
+    local q=s.almanac.front
+    if q then
+        local v=G.almanac.turns.byid[q.id]
+        local yy=item and y+67 or y
+        local r=u.w-u.pad
+        local width=math.min(370,u.w*.32)
+        local wait=s.day<q.start
+        B.card(u,r-width*.5,yy,width,58,B.ink,wait and B.gold or B.edge,.96)
+        u:icon(v.icon,r-width+34,yy,41)
+        u:text(v.title,r-width+66,yy,20,B.light,"bold","left",width-168)
+        u:text((wait and "In " or "")..(wait and q.start-s.day or q.finish-s.day).." d",r-18,yy,19,wait and B.gold or B.aqua,"bold","right",88)
+        u:hit("almanac:1",r-width*.5,yy,width,61)
+    end
     if a.speed==0 then
         u:rect(u.w/2,y,129,46,B.dark,.89,10)
         u:text("PAUSED",u.w/2,y,19,B.gold,"bold")

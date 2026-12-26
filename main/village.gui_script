@@ -7,7 +7,7 @@ local Valley=require("view.valley")
 local Hud=require("view.hud")
 local B=require("view.widgets")
 local Start=require("view.start")
-local modules={Start,require("view.build"),require("view.events"),require("view.residents"),require("view.family"),require("view.council"),
+local modules={Start,require("view.build"),require("view.events"),require("view.almanac"),require("view.residents"),require("view.family"),require("view.council"),
     require("view.economy"),require("view.guide"),require("view.map"),require("view.realm"),require("view.wards"),require("view.projects"),require("view.orders"),require("view.commons"),require("view.relay")}
 local screens={}
 for _,m in ipairs(modules) do for k,f in pairs(m) do screens[k]=f end end
@@ -44,7 +44,7 @@ function update(self,dt)
     if a.page then screens[a.page](a) end
     if a.flash>0 and a.message then
         local w=math.min(u.w-2*u.pad,math.max(280,require("view.draw").width(a.message,22,"bold")+60))
-        local y=a.page and u.h-49 or u.h-156
+        local y=a.page and u.top+44 or u.h-156
         u.opacity=math.min(1,a.flash*4.2)
         B.card(u,u.w/2,y,w,58,B.dark,a.bad and B.rust or B.brass,.98,12)
         u:text(a.message,u.w/2,y,22,a.bad and B.red or B.light,"bold","center",w-32)

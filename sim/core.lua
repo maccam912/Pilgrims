@@ -30,7 +30,7 @@ function C.age(s,p) return floor((s.day-p.born)/96) end
 function C.adult(s,p) return (s.day-p.born)>=12*96 end
 function C.needs(s,p)
     local a=C.adult(s,p) and .693 or (s.tech.midwives and .326 or .407)
-    return a*(p.trait==4 and .85 or 1)*(s.policy.ration==1 and .8 or s.policy.ration==3 and 1.19 or 1)*D.modes[s.mode].needs
+    return a*(s.map.era and s.map.era.meals or 1)*(p.trait==4 and .85 or 1)*(s.policy.ration==1 and .8 or s.policy.ration==3 and 1.19 or 1)*D.modes[s.mode].needs
         *(1-.12*(s.benefits and s.benefits.meal or 0))
 end
 function C.consumption(s)
@@ -55,7 +55,12 @@ end
 function C.target(s,id)
     local n=s.limits[id]
     if n then return min(C.limit(s,id),n) end
-    return min(C.limit(s,id),D.item[id].limit*max(1,math.ceil(#s.people/18)))
+    n=D.item[id].limit*max(1,math.ceil(#s.people/18))
+    local q=s.almanac and s.almanac.front
+    if q and q.plan==2 and q.good==id and s.day>=q.start and q.packed<q.amount then
+        n=max(n,C.reserve(s,id),math.floor(s.stock[id]))+min(12,q.amount-q.packed)
+    end
+    return min(C.limit(s,id),n)
 end
 function C.adjust(s,id,n,flow)
     local old=s.stock[id]
@@ -204,6 +209,11 @@ function C.weather(s,day)
     elseif season==2 and w>.78 then ix=6; temp=temp+4
     elseif w<.079 then ix=7 end
     if (s.province or 1)>1 then temp,ix=Regions.weather(s,d,temp,ix,year) end
+    local q=s.almanac and s.almanac.front
+    if q and day>=q.start and day<q.finish then
+        temp=temp+(q.climate or 0)
+        if temp<0 and ix<8 then ix=ix==1 and 8 or 10 end
+    end
     return floor(temp+.5),weather[ix],ix
 end
 function C.snowcover(s)
@@ -212,13 +222,25 @@ function C.snowcover(s)
     local snowfall=s.weather==9 and .55 or s.weather==8 and .22 or s.temp<0 and .064 or 0
     return C.clamp(pack+snowfall-max(0,s.temp)*.042,0,1)
 end
-function C.heat(s,p,temp)
-    local cold=C.clamp((9-(temp or s.temp))/17,0,1.75)
+function C.sheltered(s,temp,day)
+    local q=s.almanac and s.almanac.front
+    if q and q.plan==1 and day>=q.start and day<q.finish then return temp+q.temp-q.climate end
+    return temp
+end
+function C.heat(s,p,temp,day)
+    temp=temp or s.temp
+    if p.home~=0 then temp=C.sheltered(s,temp,day or s.day) end
+    local cold=C.clamp((9-temp)/17,0,1.75)
     local h=s.map.build[p.home]
     local home=not h and 1.67 or h.type=="rowhouse" and .38 or h.type=="house" and .54 or h.type=="hall" and 1.12 or 1
     local m=s.map.count
     local district=m.boiler and .68 or m.windwall and .82 or m.sundial and .6 or s.province==11 and 1.3 or 1
-    return .611*cold*home*(p.coat>0 and .71 or 1)*(p.trait==2 and .75 or 1)*(1-V.power(s,p.home,"hearthcourt",1))
+    local fuel=s.map.era and s.map.era.heat or 1
+    if day then
+        local q=s.almanac and s.almanac.front
+        fuel=(s.map.baseheat or 1)*(q and day>=q.start and day<q.finish and q.heat or 1)
+    end
+    return fuel*.611*cold*home*(p.coat>0 and .71 or 1)*(p.trait==2 and .75 or 1)*(1-V.power(s,p.home,"hearthcourt",1))
         *(s.tech.stoves and .8 or 1)*(s.policy.heat==1 and .8 or s.policy.heat==3 and 1.16 or 1)
         *D.modes[s.mode].needs*district*(1-.22*(s.benefits and s.benefits.hearth or 0))
 end
@@ -226,7 +248,7 @@ function C.forecast(s,days)
     local f=0
     for i=0,days-1 do
         local temp=C.weather(s,s.day+i)
-        for _,p in ipairs(s.people) do if not p.away then f=f+C.heat(s,p,temp) end end
+        for _,p in ipairs(s.people) do if not p.away then f=f+C.heat(s,p,temp,s.day+i) end end
     end
     return f
 end

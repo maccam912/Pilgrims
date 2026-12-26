@@ -38,6 +38,7 @@ function App:open(name,replace)
         self.stack[#self.stack+1]={page=self.page,index=self.index,tab=self.tab,group=self.group,
             plan=self.plan,item=self.item,person=self.person,topic=self.topic,focus=self.focus}
     end
+    if name=="event" then self.preparation=1 end
     self.page=name;self.index=1;self.tab=1;self.maxpage=1;self.openTime=0
     self.camera.dx=0;self.camera.dy=0
 end
@@ -174,6 +175,7 @@ function App:update(dt)
             if s.tick==0 then
                 self.warnings=G.warnings(s)
                 if s.day%3==0 then self:dirty() end
+                if s.map.announcement then self:toast(s.map.announcement);s.map.announcement=nil end
                 if s.map.milestone then Audio.effect(self,"chime");self:toast(s.map.milestone.."  ·  Complete");s.map.milestone=nil end
             end
             if s.over or s.event then

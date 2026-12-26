@@ -5,6 +5,7 @@ local function xy(a,act)
     return act.x/a.ui.sx,(720-act.y)/a.ui.sy
 end
 local function begin(a,x,y)
+    if a.page then a.flash=0 end
     local hit=a.ui:pick(x,y)
     a.touch={x=x,y=y,px=x,py=y,time=a.time,key=hit and hit.key,hit=hit}
     a.camera.goal=nil;a.camera.dx=0;a.camera.dy=0

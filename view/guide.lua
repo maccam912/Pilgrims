@@ -72,7 +72,15 @@ local topics={
     {"Families","home","Under one roof",{
         "Tap a house to see who lives there. Choose a portrait, then Family. The family record follows a parent, children and close relatives across the passes.",
         "Children gain practice in a family trade when they live with a healthy parent. Lessons happen at the turn of each season, up to 48 practice.",
-        "New warm homes take families from colder quarters. Choose a home to move a household and keep it there. Allow upgrades to let the family move again."}}
+        "New warm homes take families from colder quarters. Choose a home to move a household and keep it there. Allow upgrades to let the family move again."}},
+    {"Long seasons","wind","A change in the wind",{
+        "Tap the date and then Long seasons. The almanac gives 48 days of warning. Conditions can change for up to three years. You may decide later from the map.",
+        "Pay once to reduce two dangers by 75%, or take the commission to boost one line of work further. A commission closes to new signups after the first season.",
+        "To earn a town custom, meet your commitment and keep everyone warm, housed and fed with morale of 50 on 85% of days. Keep one custom, then two after five successes and three after twelve."}},
+    {"Commissions","cart","Filling an order",{
+        "Your commitment starts when the long season begins. Workers put newly delivered local goods aside until the order is packed. Imports and old stock cannot fill it.",
+        "An automatic production target rises for an order. Manual limits and stored reserves still apply. Keep inputs flowing. Make room in a full storehouse by trading or sending cargo.",
+        "The town keeps 18 days of food and a small supply of firewood, tools, coats and herbs. When the season ends you get paid for a full order. Incomplete orders return their stock."}}
 }
 function M.guide(a)
     local u=a.ui

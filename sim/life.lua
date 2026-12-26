@@ -6,14 +6,16 @@ local V=require("sim.wards")
 local Q=require("sim.commons")
 local L={}
 local H=require("sim.households")
+local Almanac=require("sim.almanac")
 local Training=require("sim.training")
 local floor,min,max=math.floor,math.min,math.max
 local function preserve(s)
+    local storage_temp=C.sheltered(s,s.temp,s.day)
     local keep=1
     local barn=W.count(s,"barn")
     if barn>0 then keep=1-.66*min(1,450*barn/max(1,C.food(s))) end
     if s.tech.icehouse then keep=keep*.5 end
-    local rot=keep*(s.boons.salt and .75 or 1)*(s.temp>23 and 1.51 or s.temp<2 and .26 or 1)
+    local rot=keep*(s.map.era and s.map.era.rot or 1)*(s.boons.salt and .75 or 1)*(storage_temp>23 and 1.51 or storage_temp<2 and .26 or 1)
     if s.map.count.waxhall then rot=rot*.5
     elseif s.province==5 and C.season(s)==2 then rot=rot*2 end
     for _,id in ipairs(D.food) do
@@ -47,7 +49,7 @@ local function supply(s)
         s.last_frost=s.day
     end
     preserve(s)
-    local life=(s.tech.tempering and 1.65 or 1)*12*42/D.modes[s.mode].needs
+    local life=1/(s.map.era and s.map.era.wear or 1)*(s.tech.tempering and 1.65 or 1)*12*42/D.modes[s.mode].needs
     if s.province==6 then life=life/1.45 end
     if s.map.count.greatanvil then life=life*2 end
     while s.wear>=life and s.stock.tools>=1 do
@@ -59,7 +61,7 @@ local function supply(s)
 end
 local function ailment(s,p)
     local protected=p.home>0 and W.service(s,p.home,"well")
-    local chance=.00179*(protected and .51 or 1.21)*(p.trait==5 and .41 or 1)
+    local chance=.00179*(s.map.era and s.map.era.sick or 1)*(protected and .51 or 1.21)*(p.trait==5 and .41 or 1)
         *(s.buff.bath>0 and .55 or 1)*(s.buff.clinic>0 and .71 or 1)
         *(p.hunger>.3 and 2.4 or 1)*(s.variety>=3 and .74 or 1)*D.modes[s.mode].harsh
     if s.weather==1 then chance=chance*1.36 end
@@ -139,6 +141,7 @@ local function morale(s,preview)
         {"Mourning",-math.ceil(s.grief)},
         {"Legacy",s.boons.haven and 5 or 0},
         {"Public services",Q.morale(s)},
+        {"Long seasons and customs",s.map.era and s.map.era.mood or 0},
         {"Feast days",floor(8*(s.benefits and s.benefits.feast or 0)+.5)}
     }
     local target=38
@@ -179,6 +182,7 @@ function L.summary(s)
 end
 function L.advance(s)
     s.day=s.day+1
+    Almanac.dawn(s)
     s.temp,s.sky,s.weather=C.weather(s)
     s.snowpack=C.snowcover(s)
     for k,v in pairs(s.buff) do s.buff[k]=max(0,v-1) end

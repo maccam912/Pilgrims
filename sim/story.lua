@@ -4,6 +4,7 @@ local D=require("sim.data")
 local W=require("sim.world")
 local C=require("sim.core")
 local S={}
+local Almanac=require("sim.almanac")
 local Orderbook=require("sim.orderbook")
 local Commons=require("sim.commons")
 local min,max,floor,ceil=math.min,math.max,math.floor,math.ceil
@@ -96,6 +97,7 @@ end
 function S.offers(s)
     s.purse=W.count(s,"trade")>0 and (s.chapterwork and s.chapterwork.stage>=5 and 680 or 330) or 110; s.bought={}; s.offers={}
     if W.active(s,nil,"port") then s.purse=s.purse+420 end
+    if s.map.era and s.map.era.purse then s.purse=floor(s.purse*s.map.era.purse) end
     local prior={}
     local n=W.count(s,"trade")>0 and 4 or 2
     for i=1,n do
@@ -241,6 +243,7 @@ function S.permitted(s,r)
 end
 function S.choose(s,i)
     if not s.event then return false end
+    if s.event.almanac then return Almanac.choose(s,i) end
     local r=i==0 and option("Let it pass") or s.event.choices[i]
     if not r then return false end
     local ok,msg=S.permitted(s,r)

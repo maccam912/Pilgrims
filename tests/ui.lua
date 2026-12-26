@@ -80,7 +80,7 @@ local function page(id,tab)
 end
 draw()
 tap("guide");tap("topic:2");assert(a.tab==2)
-tap("volume_guide:2");for i=9,16 do tap("topic:"..i) end;tap("volume_guide:3");tap("topic:17");tap("topic:18");tap("back")
+tap("volume_guide:2");for i=9,16 do tap("topic:"..i) end;tap("volume_guide:3");tap("topic:17");tap("topic:18");tap("topic:19");tap("topic:20");tap("back")
 tap("new");tap("climate:3");tap("difficulty:2");tap("found")
 assert(a.s.region==3)
 tap("pause")
@@ -185,6 +185,26 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
         end
     end
     for _,b in ipairs(s.buildings) do a:inspect(b.k);draw() end
+end
+-- Every long season has a forecast, a response and a corresponding record.
+local winter=G.new(899)
+a:start(winter,1,nil,1)
+local A=G.almanac
+for _,size in ipairs({{2400,1080},{1024,768}}) do
+    ww,hh=unpack(size)
+    page("calendar");tap("almanac:1");tap("almanac:2");tap("almanac:3")
+    for i,v in ipairs(A.turns.list) do
+        for k in pairs(winter.stock) do winter.stock[k]=2000 end
+        assert(A.forecast(winter,v.id));A.day(winter)
+        local q=winter.almanac.front
+        page("event");tap("preparation:2");tap("choice:0")
+        tap("almanac:1");tap("preparation:2");tap("preparation:1")
+        tap("prepare_turn:1");assert(q.plan==1,v.id)
+        tap("almanac:2");tap("almanac:3");tap("almanac:1")
+        q.steady=999;winter.day=q.finish;A.dawn(winter)
+        tap("almanac:3");tap("almanac:1")
+    end
+    tap("almanac:2");tap("custom:1");tap("custom:1");tap("back")
 end
 -- Cover the trip state machine, including leaving the page at a host.
 local before=s

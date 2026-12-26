@@ -10,6 +10,7 @@ local Realm=require("sim.realm")
 local G={data=D,core=C,world=W,work=E,life=L,story=S,regions=Regions,realm=Realm,version=1}
 Realm.engine(G)
 G.homes=require("sim.households")
+G.almanac=require("sim.almanac")
 G.training=require("sim.training")
 G.projects=require("sim.projects")
 G.orders=require("sim.orderbook")
@@ -48,6 +49,7 @@ function G.new(seed,region,mode,province)
         if i>10 then G.homes.child(s,p,s.people[i-10]);s.people[i-10].parented=p.born end
         if i<=4 then p.coat=96+21*i end
     end
+    G.almanac.init(s)
     s.temp,s.sky,s.weather=C.weather(s)
     s.snowpack=C.snowcover(s)
     C.house(s); E.assign(s); L.morale(s); S.offers(s)
@@ -71,7 +73,7 @@ function G.restore(s)
     for _,id in ipairs(D.stock_order) do s.stock[id]=s.stock[id] or 0 end
     Realm.init(s);G.commons.init(s)
     if not s.snowpack then s.snowpack=C.snowcover(s) end
-    W.restore(s); C.house(s); E.assign(s); L.morale(s,true)
+    W.restore(s);G.almanac.init(s); C.house(s); E.assign(s); L.morale(s,true)
     return s
 end
 function G.step(s)
@@ -81,7 +83,7 @@ function G.step(s)
     if s.tick>=D.ticks then
         s.tick=0
         L.advance(s)
-        if not s.over then S.day(s);Realm.day(s) end
+        if not s.over then S.day(s);Realm.day(s);G.almanac.day(s) end
         if s.reassign then E.assign(s) end
     end
     return true

@@ -12,6 +12,7 @@ end
 function M.event(a)
     local s,u=a.s,a.ui
     local e=s.event
+    if e.almanac then return require("view.almanac").forecast(a) end
     local x,y,w,h,cx=B.start(a,e.name,982,610,e.icon,"COUNCIL DECISION")
     u:icon(e.icon,x+136,y+181,156)
     u:wrap(e.text,x+254,y+128,w-299,25,B.text,"regular","left",4,31)

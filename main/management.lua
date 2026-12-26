@@ -82,6 +82,14 @@ function M.act(a,key,arg,x,y)
     elseif key=="clear_order" then a.rule={keep=0,line=0,mode=1,volume=2,requests=false}
     elseif key=="save_order" then
         if a:result(G.orders.set(s,a.item,a.rule)) then a:changed();a:back() end
+    elseif action=="almanac" then
+        if a.page~="almanac" then a:open("almanac");a.preparation=1 end
+        a.tab=n;a.index=1
+    elseif action=="preparation" then a.preparation=n
+    elseif action=="prepare_turn" then
+        if a:result(G.almanac.choose(s,n)) then a:changed() end
+    elseif action=="custom" then
+        if a:result(G.almanac.keep(s,n)) then G.life.morale(s,true);a:changed() end
     elseif action=="members" then a:open("members");a.focus=n
     elseif key=="family" then a:open("family");a.focus=G.homes.relatives(s,C.getperson(s,a.person))
     elseif action=="kin_town" then a:open("roads");a.placeId=n

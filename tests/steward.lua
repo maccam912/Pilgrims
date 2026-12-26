@@ -132,6 +132,18 @@ function A.player(options)
         if event then
             actions.events=actions.events+1
             local e=s.event
+            if e.almanac then
+                local mode=os.getenv("PILGRIMS_WEATHER")
+                if mode=="protect" then return G.almanac.can(s,1) and 1 or 0 end
+                if mode=="accept" then return 2 end
+                if mode=="adaptive" then
+                    local v=G.almanac.turns.byid[s.almanac.front.id]
+                    if (s.totals[v.good] or 0)>2*v.amount and C.days(s)>28 then return 2 end
+                    if G.almanac.can(s,1) and s.stock.tools>7 and s.stock.log>35 then return 1 end
+                    return 2
+                end
+                return 0
+            end
             if e.choices[1].guests then
                 for i=1,2 do
                     local r=e.choices[i]

@@ -21,6 +21,10 @@ Tap a home or open People to meet a resident. [Households](docs/household.png) s
 
 Under Training, a job preference is free. It gives that person first choice of suitable work when there is a vacancy. A teacher can also train two apprentices at a school or four at a college. A master can help them learn faster. Workers keep previous trades when changing careers.
 
+## A change in the wind
+
+The date opens [the long season forecast](docs/long-seasons.png). A warning gives you two seasons to prepare. Insulate the town against two dangers, take a commission and exploit a new opportunity, or see how the valley fares on its own. A commission uses surplus goods made here while the season lasts. If the order falls short the goods come back. Protecting the town or filling an order can earn a [local custom](docs/customs.png) if you keep people warm, fed, housed and in good spirits.
+
 ## Across the passes
 
 Each of thirteen valleys has its own river, resources, local conditions and calendar. The charter opens new towns. Founding parties take real people and goods from home. When you leave a town its people wait for you. Freight moves as time passes in any town.
@@ -39,6 +43,7 @@ luajit tests/ui.lua
 luajit tests/storage.lua
 luajit tests/balance.lua 24
 luajit tests/relay.lua 300
+luajit tests/turns.lua
 ```
 
 The signed APK and checksum go to `dist/`. The debug package uses a separate app ID and saves. Verification uses the Android SDK at `$ANDROID_HOME` or `~/Library/Android/sdk`, with build tools 36.0.0 by default. The local signing key and password file in `~/.android/pilgrims/` must be backed up together to sign future upgrades. A new machine creates a different identity unless the files are restored or the three signing variables used by `tools/build.sh` are set. Keep the key and password outside Git.

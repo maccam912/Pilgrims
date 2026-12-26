@@ -122,7 +122,16 @@ local function errands(s,a)
     local function build(r)
         if not r.ok and sites<3 and expand(s,r) then sites=sites+1 end
     end
-    for _,r in ipairs(list) do build(r) end
+    for _,r in ipairs(list) do
+        build(r)
+        local trade=r.kind:match("^masters(.+)")
+        if trade and not r.ok and s.stock.coin>700 and s.ideas>36 then
+            local candidates=G.training.roster(s,trade,1)
+            for i=1,min(#candidates,r.need-r.n) do
+                if not G.training.enrol(s,candidates[i].p,trade) then break end
+            end
+        end
+    end
     if n>0 and n<5 and sites<2 then
         for _,r in ipairs(J.conditions(s,n+2)) do
             if r.kind=="hall" or r.kind=="build" then build(r) end
@@ -213,6 +222,7 @@ function T.report(s)
     local str=string.format("%2d y%3d c%d, %3d prosperous years, %3d residents, %3d coming of age, %4d treatments, %3d works, %2d idle, %5d silver",
         s.province,s.winters,p.stage,p.years,#s.people,p.grown or 0,p.healed or 0,#s.buildings,C.summary(s).idle,s.stock.coin)
     local note=s.commons and (" · mood "..floor(s.mood).." · services "..s.commons.paid) or ""
+    if s.almanac then note=note.." · seasons "..s.almanac.won.."/"..s.almanac.n end
     print(str..note,table.concat(labels," · "))
 end
 return T

@@ -3,6 +3,7 @@ local C=require("sim.core")
 local W=require("sim.world")
 local Regions=require("sim.regions")
 local V=require("sim.wards")
+local Almanac=require("sim.almanac")
 local Commons=require("sim.commons")
 local T=require("sim.training")
 local E={services={
@@ -240,6 +241,15 @@ function E.rate(s,b,p)
         if b.done then speed=speed*(1+T.level(p,D.roles[b.type])*.0031) end
         if p.health<52 then speed=speed*.74 end
     end
+    local effect=s.map.era
+    if effect then
+        if not b.done then speed=speed*(effect.builders or 1)
+        else
+            speed=speed*(effect[b.type] or 1)
+            if D.roles[b.type]=="Craft" then speed=speed*(effect.craft or 1) end
+            if b.type=="school" or b.type=="college" then speed=speed*(effect.study or 1) end
+        end
+    end
     if b.done then
         if s.province and s.province~=1 then speed=speed*Regions.rate(s,b) end
         if b.district then speed=speed*b.district end
@@ -359,6 +369,7 @@ local function haul(s,p,k,load)
 end
 local function deliver(s,p)
     C.give(s,p.load,"production")
+    if s.almanac.front then Almanac.collect(s,p.load) end
     local b=s.map.build[p.from]
     if b then b.delivered=b.delivered+1 end
     for id,n in pairs(p.load) do s.map.cargo[id]=max(0,(s.map.cargo[id] or 0)-n) end

@@ -64,7 +64,9 @@ function M.stock(a)
     if id~="coin" then
         u:rect(cx,y+445,w-54,109,B.ink,1,13)
         u:text("Production target",x+49,y+424,23,B.text,"bold","left")
-        u:text(s.limits[id] and "Manual limit" or "Grows with population",x+49,y+460,20,B.sub,"regular","left",265)
+        local q=s.almanac.front
+        local order=q and q.plan==2 and q.good==id and q.packed<q.amount and s.day>=q.start
+        u:text(s.limits[id] and "Manual limit" or order and "Includes commission" or "Grows with population",x+49,y+460,20,B.sub,"regular","left",265)
         B.button(a,"cap:less",x+w-379,y+445,63,63,false,"minus")
         u:text(C.target(s,id),x+w-296,y+445,28,B.light,"bold")
         B.button(a,"cap:more",x+w-213,y+445,63,63,false,"plus")
@@ -130,8 +132,9 @@ function M.calendar(a)
         "Keep enough hands free for the harvest. Crops still in the ground on winter’s first day are lost.",
         "Gathering rests and fish are scarce. Hunt, forge tools and sew coats. Each spring begins a new year."}
     u:wrap(notes[C.season(s)],cx,y+449,w-115,22,B.sub,"regular","center",3,28)
-    B.button(a,"food",cx-177,y+h-57,318,62,"Food & heat","firewood","green")
-    B.button(a,"ledger",cx+177,y+h-57,318,62,"Ledger","book")
+    B.button(a,"food",cx-294,y+h-57,264,64,"Food & heat","firewood","green")
+    B.button(a,"almanac:1",cx,y+h-57,294,64,"Long seasons","sun",s.almanac.front and "gold" or "green")
+    B.button(a,"ledger",cx+294,y+h-57,264,64,"Ledger","book")
     B.done(a)
 end
 function M.trade(a)
