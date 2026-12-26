@@ -22,7 +22,7 @@ local function requests(s)
     for i,r in ipairs(s.offers) do
         local floor_stock=({log=22,ore=6,tools=12,plank=15,firewood=110,stone=24,coal=19,coat=7,grain=16})[r.id] or 2
         local food=D.item[r.id].rot
-        if not r.done and s.stock[r.id]>=r.n+floor_stock and (not food or C.days(s)>20) then S.fulfill(s,i) end
+        if not r.done and C.spare(s,r.id)>=r.n+floor_stock and (not food or C.days(s)>20) then S.fulfill(s,i) end
     end
 end
 local function deficit(s,id,limit,count)

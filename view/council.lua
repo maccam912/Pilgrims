@@ -16,6 +16,9 @@ function M.council(a)
     local x,y,w,h,cx=B.start(a,"Council",992,625,"hall",s.name)
     local step=(w-48)/3
     for i,v in ipairs(bookmarks) do
+        if i==1 and not S.chapter(s) then
+            v={"projects","Civic chapters",D.monuments[s.province],s.chapterwork.stage.." of 6 complete"}
+        end
         local xx=x+24+((i-1)%3+.5)*step
         local yy=y+204+floor((i-1)/3)*204
         B.card(u,xx,yy,step-15,189,B.down(a,v[1]) and B.mid or B.base,B.edge)
@@ -30,29 +33,23 @@ function M.council(a)
 end
 function M.charter(a)
     local s,u=a.s,a.ui
+    if not S.chapter(s) then return require("view.projects").projects(a) end
     local x,y,w,h,cx=B.start(a,"Valley charter",999,644,"scroll",s.chartered and "SEALED" or "CHAPTER "..s.chapter.." OF "..#S.chapters)
     local current=S.chapter(s)
-    if not current then
-        u:icon("beacon",cx,y+224,205)
-        u:text("The valley stands",cx,y+372,42,B.gold,"serif")
-        u:wrap("A beacon burns across the river. Study Cartography, build a freight yard and choose a pass for ten volunteers to cross.",cx,y+437,w-130,23,B.sub,"regular","center",3,31)
-        B.button(a,"roads",cx,y+h-73,329,69,"Lantern Roads","chart","gold")
-    else
-        u:icon(current.icon,x+151,y+223,197)
-        u:text(current.name,x+282,y+127,33,B.gold,"serif","left",w-347)
-        u:text(current.tip,x+282,y+177,23,B.text,"bold","left",w-327)
-        u:wrap(current.text,x+282,y+219,w-327,22,B.sub,"regular","left",4,27)
-        u:text("Reward   +"..current.ideas.." knowledge    +"..current.silver.." silver",x+282,y+336,21,B.gold,"bold","left")
-        B.progress(u,cx,y+389,w-95,16,(s.chapter-1)/#S.chapters)
-        local before,after=S.chapters[s.chapter-1],S.chapters[s.chapter+1]
-        u:text(before and "Completed" or "Beginning",x+52,y+441,19,B.dull,"bold","left")
-        u:text(before and before.name or s.name,x+52,y+482,24,B.sub,"serif","left",w*.41)
-        u:text("Next",cx+32,y+441,19,B.dull,"bold","left")
-        u:text(after and after.tip or "Seal the charter",cx+32,y+482,24,B.text,"serif","left",w*.441)
-        local jump=({[1]="cabin",[2]="fish",[3]="cutter",[4]="cutter",[5]="forester",[6]="smith",[7]="well",[8]="field",[9]="market",[10]="bridge",[11]="mill",[12]="camp",[13]="tavern",[14]="trade",[15]="school",[16]="beacon",[17]="house"})[s.chapter]
-        B.button(a,"browse:"..jump,cx-176,y+h-66,319,69,D.building[jump].name,jump,"gold")
-        B.button(a,"council",cx+176,y+h-66,319,69,"Council","hall")
-    end
+    u:icon(current.icon,x+151,y+223,197)
+    u:text(current.name,x+282,y+127,33,B.gold,"serif","left",w-347)
+    u:text(current.tip,x+282,y+177,23,B.text,"bold","left",w-327)
+    u:wrap(current.text,x+282,y+219,w-327,22,B.sub,"regular","left",4,27)
+    u:text("Reward   +"..current.ideas.." knowledge    +"..current.silver.." silver",x+282,y+336,21,B.gold,"bold","left")
+    B.progress(u,cx,y+389,w-95,16,(s.chapter-1)/#S.chapters)
+    local before,after=S.chapters[s.chapter-1],S.chapters[s.chapter+1]
+    u:text(before and "Completed" or "Beginning",x+52,y+441,19,B.dull,"bold","left")
+    u:text(before and before.name or s.name,x+52,y+482,24,B.sub,"serif","left",w*.41)
+    u:text("Next",cx+32,y+441,19,B.dull,"bold","left")
+    u:text(after and after.tip or "Seal the charter",cx+32,y+482,24,B.text,"serif","left",w*.441)
+    local jump=({[1]="cabin",[2]="fish",[3]="cutter",[4]="cutter",[5]="forester",[6]="smith",[7]="well",[8]="field",[9]="market",[10]="bridge",[11]="mill",[12]="camp",[13]="tavern",[14]="trade",[15]="school",[16]="beacon",[17]="house"})[s.chapter]
+    B.button(a,"browse:"..jump,cx-176,y+h-66,319,69,D.building[jump].name,jump,"gold")
+    B.button(a,"council",cx+176,y+h-66,319,69,"Council","hall")
     B.done(a)
 end
 function M.knowledge(a)

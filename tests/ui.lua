@@ -113,9 +113,24 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
         page(id)
     end
     page("council");tap("roads");tap("roadguide");tap("back")
+    tap("projects");tap("objective:1");tap("back")
+    tap("tab:4");tap("objective:2");tap("landmark");tap("back");tap("back")
+    tap("back");assert(a.page=="roads")
     for i=2,#G.realm.lands do tap("land:"..i);tap("party");tap("back") end
+    page("trade",3);tap("receipts");tap("back");tap("stores")
+    tap("stock:tools");tap("instructions:tools");tap("keep:10");tap("save_order")
+    assert(s.rules.tools.keep>=10)
+    local stage=s.chapterwork.stage
+    s.chapterwork.stage=1
+    tap("instructions:tools");tap("clear_order");tap("keep:1");tap("ordermode:3")
+    tap("threshold:10");tap("volume:4");tap("auto_offer");tap("save_order")
+    assert(s.rules.tools.keep==1 and s.rules.tools.line==10 and s.rules.tools.requests)
+    tap("trade");tap("tab:3");tap("instructions:tools");tap("clear_order");tap("save_order")
+    assert(not s.rules)
+    s.chapterwork.stage=stage
+    page("roads")
     tap("tab:2");tap("tab:3");tap("tab:1")
-    for id,n in pairs({work=4,knowledge=#D.branches,trade=2,ledger=5,stores=2,map=3}) do
+    for id,n in pairs({work=4,knowledge=#D.branches,trade=3,ledger=5,stores=2,map=3}) do
         for i=1,n do
             page(id,i)
             for j=2,a.maxpage do a.index=j;draw() end
@@ -132,6 +147,15 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
         a.siteType=i;page("map",2)
         a:inspect(s.map.lodes[kind][1]);draw()
     end
+    for id,book in ipairs(G.projects.stories) do
+        s.province=id
+        page("landmark")
+        for n,t in ipairs(book) do
+            page("projects",n)
+            for j=1,#G.projects.conditions(s,n) do tap("objective:"..j);tap("back") end
+        end
+    end
+    s.province=1
     for i=1,#S.chapters+1 do s.chapter=i;page("charter") end
     for _,p in ipairs(s.people) do a.person=p.id;page("person") end
     a:clear();a.camera.z=.56

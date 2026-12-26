@@ -288,18 +288,20 @@ function R.freight(s,id,key,n)
     local rate=1
     if W.active(s,nil,"port") then rate=rate*.79 end
     if W.active(s,nil,"station") then rate=rate*.8 end
+    if s.map.count.milehouse then rate=rate*.7 end
     rate=rate*(1-V.power(s,nil,"quay",2))
     days=max(2,ceil(days*rate))
-    local fee=ceil((5+days*1.85+n*.091)*rate)
+    local fee=ceil((5+days*1.85+n*.091)*rate*(s.chapterwork.stage>=4 and .74 or 1))
     local cap=100
     if W.count(s,"station")>0 then cap=cap+75 end
     if W.count(s,"port")>0 then cap=cap+75 end
+    if s.chapterwork.stage>=5 then cap=cap*2 end
     if key=="coin" then cap=cap*5 end
     if n>cap then return false,"Capacity  "..cap.." per load",fee,days,cap end
     if #s.realm.freight>=60 then return false,"Collect waiting shipments",fee,days,cap end
     local busy=0
     for _,f in ipairs(s.realm.freight) do if f.from==s.province and f.due>s.realm.day then busy=busy+1 end end
-    local limit=1+min(3,W.count(s,"station"))+W.count(s,"port")
+    local limit=1+min(3,W.count(s,"station"))+W.count(s,"port")+(s.chapterwork.stage>=4 and 1 or 0)
     if busy>=limit then return false,"All "..limit.." teams on the road",fee,days,cap end
     if s.stock[key]<n then return false,"Not enough "..D.item[key].name:lower(),fee,days,cap end
     if s.stock.coin<fee+(key=="coin" and n or 0) then return false,"Need silver for the team",fee,days,cap end

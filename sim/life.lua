@@ -11,7 +11,8 @@ local function preserve(s)
     if barn>0 then keep=1-.66*min(1,450*barn/max(1,C.food(s))) end
     if s.tech.icehouse then keep=keep*.5 end
     local rot=keep*(s.boons.salt and .75 or 1)*(s.temp>23 and 1.51 or s.temp<2 and .26 or 1)
-    if s.province==5 and C.season(s)==2 then rot=rot*2 end
+    if s.map.count.waxhall then rot=rot*.5
+    elseif s.province==5 and C.season(s)==2 then rot=rot*2 end
     for _,id in ipairs(D.food) do
         local lost=s.stock[id]*D.item[id].rot*rot
         C.adjust(s,id,-lost); s.spoiled=s.spoiled+lost
@@ -45,6 +46,7 @@ local function supply(s)
     preserve(s)
     local life=(s.tech.tempering and 1.65 or 1)*12*42/D.modes[s.mode].needs
     if s.province==6 then life=life/1.45 end
+    if s.map.count.greatanvil then life=life*2 end
     while s.wear>=life and s.stock.tools>=1 do
         C.adjust(s,"tools",-1)
         s.wear=s.wear-life
@@ -62,12 +64,14 @@ local function ailment(s,p)
     chance=chance*(1-V.power(s,p.home,"hearthcourt",2))
     if p.sick<=0 and W.rand(s)<chance then p.sick=7+W.rand(s,5) end
     if p.sick>0 then
+        local treated=p.treated
         if s.stock.tonic>=1 and not p.treated then
             C.adjust(s,"tonic",-1); p.sick=min(2,p.sick);p.health=min(100,p.health+12);p.treated=true
         elseif s.stock.herbs>=1 and not p.treated then
             C.adjust(s,"herbs",-1)
             p.sick=min(4,p.sick); p.treated=true
         end
+        if not treated and p.treated then s.chapterwork.healed=(s.chapterwork.healed or 0)+1 end
         p.sick=max(0,p.sick-1)
         if p.sick==0 then p.treated=nil end
     end
@@ -95,6 +99,7 @@ local function person(s,p)
     end
     if s.day-p.born>=p.lifespan then return "old age" end
     if s.day-p.born==1152 then
+        s.chapterwork.grown=(s.chapterwork.grown or 0)+1
         C.log(s,p.name.." came of age and can take a job.","people",p.home>0 and p.home or W.center)
         s.reassign=true
     end
@@ -204,6 +209,7 @@ function L.advance(s)
     end
     if s.day%24==0 then
         C.knowledge(s,1); L.summary(s)
+        if s.map.count.scriptorium then C.knowledge(s,5) end
         if C.season(s)==1 then
             s.winters=s.winters+1
             C.log(s,"Thaw. "..#s.people.." greet Year "..C.year(s)..".","people")

@@ -9,6 +9,8 @@ local Regions=require("sim.regions")
 local Realm=require("sim.realm")
 local G={data=D,core=C,world=W,work=E,life=L,story=S,regions=Regions,realm=Realm,version=1}
 Realm.engine(G)
+G.projects=require("sim.projects")
+G.orders=require("sim.orderbook")
 local names={"Alderwick","Kestrel Ford","Briarhill","Greenweir","Loam","Westmere","Alder Falls","Kingswood","Mistwood",
     "Finch Hollow","Whitewater","Bellstone","Hearthglen","Ironwood","Larkspur","Driftwood","Stonehaven","Foxmere","Rook Hill","Greymill"}
 function G.name(seed) return names[seed%#names+1] end

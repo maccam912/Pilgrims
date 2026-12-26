@@ -69,7 +69,23 @@ end
 function C.give(s,items,flow)
     for id,n in pairs(items) do C.adjust(s,id,n,flow) end
 end
-function C.can(s,cost)
+-- A stock floor limits automatic workshop inputs. Hand-authorised grants, household
+-- survival and explicit spending always have access to the entire physical stock.
+function C.reserve(s,id)
+    local rule=s.rules and s.rules[id]
+    return rule and rule.keep or 0
+end
+function C.spare(s,id)
+    return max(0,s.stock[id]-C.reserve(s,id))
+end
+function C.can(s,cost,respect)
+    if respect and s.rules then
+        for id,n in pairs(cost) do
+            local room=C.spare(s,id)
+            if n>room+1e-6 then return false,id,math.ceil(n-room-1e-6) end
+        end
+        return true
+    end
     for _,id in ipairs(D.stock_order) do
         if cost[id] and s.stock[id]+1e-6<cost[id] then return false,id,math.ceil(cost[id]-s.stock[id]-1e-6) end
     end
@@ -88,12 +104,15 @@ function C.items(items,separator)
     return table.concat(a,separator or ", ")
 end
 function C.eat(s,need)
-    -- Eat perishables first. The most durable provisions remain available for travel.
+    -- Use perishables first. Empty reserved supplies before anyone goes hungry.
     local fed=0
-    for _,id in ipairs(D.food) do
-        local amt=min(s.stock[id],need-fed)
-        if amt>0 then C.adjust(s,id,-amt); fed=fed+amt end
-        if fed>=need-.00001 then break end
+    for pass=1,s.rules and 2 or 1 do
+        for _,id in ipairs(D.food) do
+            local amount=pass==1 and s.rules and C.spare(s,id) or s.stock[id]
+            local amt=min(amount,need-fed)
+            if amt>0 then C.adjust(s,id,-amt); fed=fed+amt end
+            if fed>=need-.00001 then return fed end
+        end
     end
     return fed
 end
@@ -181,9 +200,11 @@ function C.heat(s,p,temp)
     local cold=C.clamp((9-(temp or s.temp))/17,0,1.75)
     local h=s.map.build[p.home]
     local home=not h and 1.67 or h.type=="rowhouse" and .38 or h.type=="house" and .54 or h.type=="hall" and 1.12 or 1
+    local m=s.map.count
+    local district=m.boiler and .68 or m.windwall and .82 or m.sundial and .6 or s.province==11 and 1.3 or 1
     return .611*cold*home*(p.coat>0 and .71 or 1)*(p.trait==2 and .75 or 1)*(1-V.power(s,p.home,"hearthcourt",1))
         *(s.tech.stoves and .8 or 1)*(s.policy.heat==1 and .8 or s.policy.heat==3 and 1.16 or 1)
-        *D.modes[s.mode].needs*(s.province==11 and 1.3 or 1)
+        *D.modes[s.mode].needs*district
 end
 function C.forecast(s,days)
     local f=0

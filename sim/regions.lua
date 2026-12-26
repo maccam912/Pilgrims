@@ -62,9 +62,15 @@ function R.rate(s,b)
     if not id or id==1 then return 1 end
     local rate=R.lands[id].bonus[b.type] or 1
     local day=s.day%96
-    if id==4 and day<19 and (b.type=="fish" or b.type=="papermill" or b.type=="sawyer") then rate=rate*.58 end
+    if id==4 then
+        if s.map.count.watergate then
+            if b.type=="boatyard" then rate=rate*1.3 end
+        elseif day<19 and (b.type=="fish" or b.type=="papermill" or b.type=="sawyer") then rate=rate*.58 end
+    end
+    if id==7 and b.type=="garden" and s.map.count.dyehouse then rate=rate*1.35 end
+    if id==8 and s.map.count.starscope and (b.type=="clockmaker" or b.type=="optic" or b.type=="surveyor") then rate=rate*1.5 end
     if id==8 and day>=60 and day<72 and b.type=="fish" then rate=rate*.48 end
-    if id==9 and b.type=="fish" then rate=rate*(day<24 and 1.9 or day>=48 and .64 or 1) end
+    if id==9 and b.type=="fish" then rate=rate*(day<24 and 1.9 or day>=48 and (s.map.count.floodmill and 1.28 or .64) or 1) end
     return rate
 end
 function R.weather(s,d,temp,ix,year)

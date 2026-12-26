@@ -88,7 +88,8 @@ local function town_card(a,x,y,w,h)
         end
     end
     if here then
-        B.button(a,"roadguide",cx,y+h-37,w,72,"Road guide","scroll","green")
+        B.button(a,"roadguide",x+w*.246,y+h-37,w*.474,72,"Road guide","scroll","green")
+        B.button(a,"projects",x+w*.756,y+h-37,w*.468,72,"Chapters",D.monuments[s.province],"gold")
     elseif town and not town.over then
         if s.over then B.button(a,"visit",cx,y+h-37,w,72,"Visit town","home","gold")
         else
@@ -265,9 +266,11 @@ function M.wagon(a)
     B.choices(u,rx,y+364,"Time on road",days and (days.." days") or "—",rw)
     B.line(u,mx,y+392,rw)
     local quantities={1,5,20,50,100}
+    if cap and cap>100 then quantities[6]=cap end
+    local step=rw/#quantities
     for i,q in ipairs(quantities) do
-        local xx=rx+rw*(i-.5)/5
-        B.button(a,"load:"..q,xx,y+441,rw*.2-6,63,q,nil,q==qty and "select" or nil)
+        local xx=rx+step*(i-.5)
+        B.button(a,"load:"..q,xx,y+441,step-6,63,q,nil,q==qty and "select" or nil)
     end
     local value=qty*D.item[item].price
     u:text(ok and "Cargo value   "..value.." silver" or note,mx,y+509,23,ok and B.green or B.red,"bold",nil,rw)

@@ -4,6 +4,7 @@ local D=require("sim.data")
 local W=require("sim.world")
 local C=require("sim.core")
 local S={}
+local Orderbook=require("sim.orderbook")
 local min,max,floor,ceil=math.min,math.max,math.floor,math.ceil
 local function chapter(tip,name,text,pass,ideas,silver,icon)
     return {tip=tip,name=name,text=text,pass=pass,ideas=ideas,silver=silver,icon=icon}
@@ -91,15 +92,13 @@ function S.trade(s,id,n,buy)
     s.reassign=true
     return true,(buy and "Bought " or "Sold ")..n.." "..D.item[id].name:lower()
 end
-local basic_orders={"log","fish","meat","stone","firewood","hide","herbs","smoked","berries","tools"}
-local later_orders={"ale","plank","wool","grain","cloth","coat","coal","apple","flax","bread","honey","flour"}
 function S.offers(s)
-    s.purse=W.count(s,"trade")>0 and 330 or 110; s.bought={}; s.offers={}
+    s.purse=W.count(s,"trade")>0 and (s.chapterwork and s.chapterwork.stage>=5 and 680 or 330) or 110; s.bought={}; s.offers={}
     if W.active(s,nil,"port") then s.purse=s.purse+420 end
     local prior={}
     local n=W.count(s,"trade")>0 and 4 or 2
     for i=1,n do
-        local ids=(i>2 or (i==2 and C.year(s)>1)) and later_orders or basic_orders
+        local ids=(i>2 or (i==2 and C.year(s)>1)) and Orderbook.later or Orderbook.basic
         local id
         repeat id=ids[W.rand(s,#ids)] until not prior[id]
         prior[id]=true
@@ -274,6 +273,7 @@ function S.day(s)
     local d=s.day%96
     if s.day%24==0 then
         S.offers(s)
+        Orderbook.season(s,S)
         if s.boons.stars then C.knowledge(s,2) end
     end
     if s.trip and s.day>=s.trip.due then S.home(s) end

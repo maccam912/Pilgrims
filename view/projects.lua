@@ -1,0 +1,138 @@
+local G=require("sim.game")
+local B=require("view.widgets")
+local D,C,W,E,P=G.data,G.core,G.world,G.work,G.projects
+local min,max,floor=math.min,math.max,math.floor
+local M={}
+local function chapter_button(a,row,index,x,y,w,done)
+    local u=a.ui
+    local id="objective:"..index
+    local good=done or row.ok
+    u:rect(x+w/2,y,w,58,B.down(a,id) and B.mid or B.base,1,10)
+    u:icon(row.icon,x+31,y,42)
+    u:text(row.label,x+65,y-4,21,good and B.green or B.paper,"bold","left",w-224)
+    u:text(done and "Met" or (row.n.." / "..row.need),x+w-39,y-5,21,good and B.green or B.gold,"bold","right",127)
+    u:icon("next",x+w-19,y-3,19,B.dull)
+    B.progress(u,x+w/2+12,y+19,w-101,8,good and 1 or row.n/row.need,good and B.green or B.brass)
+    u:hit(id,x+w/2,y,w,64)
+end
+local function grant(a,t,n,x,y,w,done)
+    local u,s=a.ui,a.s
+    local goods={}
+    for _,k in ipairs(D.stock_order) do
+        if t.goods[k] then goods[#goods+1]={k,t.goods[k],s.stock[k]} end
+    end
+    local step=w/#goods
+    for i,row in ipairs(goods) do
+        local pos=x+(i-.5)*step
+        local k,cost,stock=unpack(row)
+        u:rect(pos,y,step-5,58,B.base,1,10)
+        u:icon(k,pos-step/2+30,y,43)
+        u:text(cost,pos+step/2-15,y-1,23,done and B.sub or stock>=cost and B.text or B.red,"bold","right",step-74)
+        u:hit("stock:"..k,pos,y,step-3,58)
+    end
+    u:icon("coin",x+26,y+65,36)
+    u:text(P.grants[n].." silver",x+56,y+66,21,done and B.sub or s.stock.coin>=P.grants[n] and B.text or B.red,"bold","left",w*.47-53)
+    u:icon("book",x+w*.497,y+65,36)
+    u:text(P.ideas[n].." knowledge",x+w*.497+28,y+66,21,done and B.sub or s.ideas>=P.ideas[n] and B.text or B.red,"bold","left",w*.49-35)
+end
+function M.projects(a)
+    local u,s=a.ui,a.s
+    local x,y,w,h,cx=B.start(a,"Civic chapters",1118,677,"scroll",s.name)
+    local n=a.tab
+    local t=P.chapter(s,n)
+    local prev=s.chapterwork.stage
+    local done=prev>=n
+    local rows=P.conditions(s,n)
+    local ok,why=P.ready(s,n,rows)
+    local tabs={}
+    for i=1,6 do tabs[i]=i<=prev and "Met  "..i or (i==prev+1 and "Now  "..i or "Ch.  "..i) end
+    B.tabs(a,tabs,"tab",n,cx,y+111,w-56,62)
+    local wide=(w-98)*.48
+    local left=x+38
+    local right=left+wide+38
+    local rw=x+w-right-32
+    u:rect(right-18,y+374,1.6,421,B.edge,.8)
+    u:icon(t.icon,left+42,y+198,82)
+    u:text(t.name,left+98,y+179,30,B.light,"serif","left",wide-97)
+    local label=done and "Sealed in year "..(floor((s.chapterwork.dates[n] or 0)/96)+1) or ok and "Ready to sign" or "Chapter "..n.." of 6"
+    u:text(label,left+98,y+222,20,done and B.green or B.gold,"bold","left",wide-97)
+    u:wrap(t.story,left,y+266,wide,21,B.text,"regular","left",4,24)
+    B.line(u,left+wide/2,y+365,wide)
+    B.small(u,left,y+390,done and "GRANT PAID" or "COUNCIL GRANT")
+    grant(a,t,n,left,y+440,wide,done)
+    B.small(u,right,y+171,done and "RECORD OF THE COUNCIL" or "TAP A GOAL FOR DETAILS")
+    for i,row in ipairs(rows) do chapter_button(a,row,i,right,y+224+(i-1)*64,rw,done) end
+    u:wrap(P.reward[n],right,y+527,rw,21,done and B.green or B.gold,"regular","left",2,24)
+    local by=y+h-59
+    B.button(a,"landmark",left+wide*.232,by,wide*.457,69,"Landmark",D.monuments[s.province],prev>=3 and "green" or nil)
+    B.button(a,"roads",left+wide*.741,by,wide*.497,69,"Roads","chart")
+    if done and n<6 then
+        B.button(a,"tab:"..(n+1),right+rw*.5,by,rw,70,"Next chapter","next","gold")
+    else
+        B.button(a,"ratify",right+rw*.5,by,rw,70,ok and "Sign the grant" or why,ok and "scroll" or done and "check" or "lock",ok and "gold" or "muted")
+    end
+    B.done(a)
+end
+local links={
+    charter={"charter","Valley charter","scroll"},relics={"trails","Trails","camp"},
+    mead={"browse:brewery","Brewery","brewery"},far={"browse:bridge","Bridge","bridge"},
+    fisheries={"browse:fish","Fishing pier","fish"},insulated={"browse:house","Homes","house"},
+    watch={"browse:watch","Watchtower","watch"},outpost={"browse:shed","Depot","shed"},
+    watered={"browse:well","Well","well"},pollinated={"browse:hives","Hives","hives"},
+    trees={"browse:woodward","Rangers’ lodge","woodward"},lit={"browse:lamp","Lanterns","lamp"},
+    ice={"examine:icehouse","Knowledge","book"},tempering={"examine:tempering","Knowledge","book"},
+    fuelStock={"stock:firewood","Firewood","firewood"},pantry={"food","Meals","food"},foodDays={"food","Meals","food"},
+    districts3={"districts","Districts","hearthcourt"},sites={"sites","Site map","compass"},
+    seals={"roads","Roads","chart"},neighbours={"roads","Roads","chart"},departures={"roads","Roads","chart"},
+    years={"mood","Morale","heart"},healed={"work","People","people"}
+}
+local function link(row,s)
+    if row.kind=="charter" and not G.story.chapter(s) then return {"roads","Roads","chart"} end
+    local k=row.key
+    if row.kind=="make" then return {"stock:"..k,"Stores",k} end
+    if row.kind=="send" then return {"roads","Send cargo","cart"} end
+    if row.kind=="build" or row.kind=="hall" then
+        if D.building[k].monument then return {"landmark","Landmark",k} end
+        return {"browse:"..k,"Build",k}
+    end
+    return links[row.kind] or {"work","People","people"}
+end
+function M.objective(a)
+    local u,s=a.ui,a.s
+    local item=a.objective
+    local row=P.conditions(s,item.n)[item.i]
+    local t=P.chapter(s,item.n)
+    local x,y,w,h,cx=B.start(a,t.name,869,573,"scroll","CHAPTER "..item.n)
+    u:icon(row.icon,cx,y+168,136)
+    u:text(row.label,cx,y+269,34,B.light,"serif","center",w-89)
+    u:text((row.ok and "Met    " or "Now    ")..row.n.." / "..row.need,cx,y+319,24,row.ok and B.green or B.gold,"bold")
+    u:wrap(row.info,cx,y+375,w-139,23,B.text,"regular","center",4,27)
+    local ref=link(row,s)
+    B.button(a,"back",cx-w*.202,y+h-64,w*.362,66,"Chapters","back")
+    B.button(a,ref[1],cx+w*.202,y+h-64,w*.362,66,ref[2],ref[3],"gold")
+    B.done(a)
+end
+function M.landmark(a)
+    local u,s=a.ui,a.s
+    local id=D.monuments[s.province]
+    local spec=D.building[id]
+    local x,y,w,h,cx=B.start(a,spec.name,998,614,"scroll",s.name)
+    local left=x+w*.237
+    local r=x+w*.464
+    local rw=x+w-r-40
+    local ok,why=E.available(s,id)
+    local placed
+    for _,b in ipairs(s.buildings) do if b.type==id then placed=b;break end end
+    u:icon(s.snowpack>.54 and id.."_snow" or id,left,y+294,352)
+    B.small(u,r,y+139,placed and (placed.done and "BUILT" or "UNDER CONSTRUCTION") or "LOCAL LANDMARK")
+    u:wrap(spec.desc,r,y+196,rw,25,B.text,"regular","left",5,29)
+    B.line(u,r+rw/2,y+344,rw)
+    u:text(placed and "Construction cost" or "Materials needed",r,y+383,22,B.sub,"bold","left")
+    B.cost(u,spec.cost,r,y+437,rw,38,not placed and s or nil)
+    local note=placed and (placed.done and "The whole town benefits." or "Your builders are at work.") or ok and "Permanently occupies one tile." or why
+    u:text(note,r+rw/2,y+483,21,placed and B.green or B.gold,"bold","center",rw)
+    B.button(a,"projects",left,y+h-66,w*.32,70,"Chapters","scroll")
+    B.button(a,placed and "look:"..placed.k or "raise_landmark",r+rw/2,y+h-66,rw,70,placed and "View on map" or "Choose site",placed and "compass" or "build",(placed or ok) and "gold" or "muted")
+    B.done(a)
+end
+return M

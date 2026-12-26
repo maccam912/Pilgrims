@@ -72,12 +72,14 @@ local function advisor(a)
         u:icon("next",x+width-22,y,22,B.gold)
         u:hit("charter",x+width*.5,y,width,63)
     elseif not c and a.settings.advice then
-        local width=310
+        local current=G.projects.chapter(s)
+        local width=math.min(372,u.w*.314)
         B.card(u,x+width*.5,y,width,59,B.ink,"8C744B",.94)
-        u:icon("chart",x+31,y,40)
-        u:text("Lantern Roads",x+62,y,22,B.light,"bold","left",178)
-        u:text(s.realm.founded.." / 13",x+width-18,y,19,B.gold,"bold","right")
-        u:hit("roads",x+width*.5,y,width,62)
+        u:icon(current and current.icon or "chart",x+31,y,40)
+        u:text(current and current.name or "Lantern Roads",x+62,y,21,B.light,"bold","left",width-139)
+        u:text(current and (s.chapterwork.stage+1).." / 6" or s.realm.founded.." / 13",x+width-18,y,19,B.gold,"bold","right")
+        u:hit(current and "projects" or "roads",x+width*.5,y,width,62)
+        if current then B.button(a,"roads",x+width+44,y,67,59,false,"chart") end
     end
     local warnings=a.warnings or {}
     local item=warnings[1]
@@ -273,6 +275,7 @@ local function inspector(a)
     local footer=y+h-51
     B.line(u,cx,footer-48,w-40)
     if b.type=="hall" then B.button(a,"council",cx,footer,w-41,64,"Council","book","gold")
+    elseif d.monument and b.done then B.button(a,"landmark",cx,footer,w-41,64,"Landmark","scroll","gold")
     elseif (b.type=="bridge" or b.type=="beacon") and b.done then B.button(a,"charter",cx,footer,w-41,64,"Charter","scroll","gold")
     else
         local act=d.ward and "districts" or b.type=="trade" and "trade" or b.type=="camp" and "trails" or b.type=="school" and "knowledge" or d.jobs>0 and "work" or "stores"

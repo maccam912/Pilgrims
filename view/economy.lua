@@ -1,6 +1,7 @@
 local G=require("sim.game")
 local C,D,W,E,S=G.core,G.data,G.world,G.work,G.story
 local B=require("view.widgets")
+local Orders=require("view.orders")
 local M={}
 local min,max,floor,ceil=math.min,math.max,math.floor,math.ceil
 local function amt(n)
@@ -70,8 +71,9 @@ function M.stock(a)
         B.button(a,"cap:auto",x+w-106,y+445,115,63,"Auto",nil,not s.limits[id] and "select" or nil)
     else u:text("Spend silver at the pass. Orders earn knowledge too.",cx,y+447,22,B.sub) end
     local producer=makers[id] or d.maker
-    B.button(a,"browse:"..producer,cx-w*.226,y+h-59,w*.428,66,D.building[producer].name,producer,"green")
-    B.button(a,"trade",cx+w*.226,y+h-59,w*.428,66,"Trade","coin")
+    B.button(a,"browse:"..producer,x+w*.224,y+h-59,w*.38,66,D.building[producer].name,producer,"green")
+    B.button(a,"instructions:"..id,x+w*.562,y+h-59,w*.266,66,"Orders","scroll",s.rules and s.rules[id] and "select" or nil)
+    B.button(a,"trade",x+w*.837,y+h-59,w*.25,66,"Trade","coin")
     B.done(a)
 end
 function M.food(a)
@@ -135,10 +137,11 @@ end
 function M.trade(a)
     local s,u=a.s,a.ui
     local x,y,w,h,cx=B.start(a,"Trade at the pass",1100,680,"coin",floor(s.stock.coin).." SILVER")
-    B.tabs(a,{"Exchange","Requests"},"tab",a.tab,x+232,y+111,423,58)
+    B.tabs(a,{"Exchange","Requests","Orders"},"tab",a.tab,x+332,y+111,623,58)
     local post=W.count(s,"trade")>0
     u:text("New caravan in "..C.units(24-s.day%24,"day"),x+w-32,y+111,21,B.sub,"regular","right")
-    if a.tab==1 then
+    if a.tab==3 then Orders.contracts(a,x,y,w,h,cx)
+    elseif a.tab==1 then
         local ids=S.wares(s)
         local qty=a.qty or 1
         local start,last=B.pages(a,#ids,5,cx,y+h-45,285)
@@ -157,6 +160,7 @@ function M.trade(a)
             u:text(D.item[id].name,x+116,yy,23,B.text,"bold","left",w-798)
             u:text(amt(s.stock[id]),r-588,yy,23,B.text,"bold")
             u:text(left,r-464,yy,23,B.sub,"bold")
+            u:hit("stock:"..id,x+178,yy,310,70)
             B.button(a,"buy:"..id,r-302,yy,167,58,"Buy "..price*qty,"coin",left>=qty and s.stock.coin>=price*qty and "green" or "muted")
             B.button(a,"sell:"..id,r-118,yy,167,58,"Sell "..pay*qty,"coin",s.stock[id]>=qty and s.purse>=pay*qty and "regular" or "muted")
         end

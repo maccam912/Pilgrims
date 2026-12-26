@@ -21,7 +21,34 @@ local function change(a,fn)
 end
 function M.press(a,key,action,val,n)
     local s=a.s
-    if key=="roads" then
+    if key=="projects" or key=="charter" and not G.story.chapter(s) then
+        local previous=a.stack[#a.stack]
+        if previous and previous.page=="projects" then a:back();return true end
+        a:open("projects");a.tab=math.min(6,s.chapterwork.stage+1)
+    elseif action=="objective" then
+        a.objective={n=a.tab,i=n}
+        a:open("objective")
+    elseif key=="sites" then a:open("map");a.tab=2
+    elseif key=="landmark" then a:open("landmark")
+    elseif key=="raise_landmark" then
+        a.plan=G.data.monuments[s.province];a.anchor=nil;a:action("prepare")
+    elseif key=="ratify" then
+        local p=G.projects
+        local number=a.tab
+        local ok,why=p.ready(s,number)
+        if not ok then a:toast(why,true);return true end
+        local t=p.chapter(s,number)
+        local charge=G.core.items(t.goods,", ")..", "..p.grants[number].." silver"
+        if p.ideas[number]>0 then charge=charge.." and "..p.ideas[number].." knowledge" end
+        a:ask(t.name,"Spend "..charge.."? "..p.reward[number],"Sign the grant",t.icon,function()
+            a:back()
+            if a:result(p.complete(s,number)) then
+                a:changed();a:save(false)
+                a.tab=math.min(6,number+1)
+            end
+        end)
+        a.confirm.positive=true
+    elseif key=="roads" then
         a:open("roads")
         a.placeId=s.province
         if s.over then

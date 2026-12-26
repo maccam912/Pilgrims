@@ -15,6 +15,8 @@ end
 function E.available(s,id)
     local d=D.building[id]
     if not d or id=="hall" then return false,"Choose another structure" end
+    if d.monument and d.monument~=s.province then return false,"This design belongs to another town" end
+    if d.monument and s.chapterwork.stage<3 then return false,"Finish civic chapter three" end
     if d.tech and not s.tech[d.tech] then return false,"Learn "..D.tech[d.tech].name end
     if d.unique and countopen(s,id)>0 then return false,"Already in the village" end
     if id=="beacon" and s.relics<3 then return false,"Bring back three relics" end
@@ -55,7 +57,7 @@ function E.place(s,id,k,starter)
 end
 function E.remove(s,k)
     local b=s.map.build[k]
-    if not b or b.type=="hall" or b.type=="beacon" and b.done then return false,"This landmark must stay" end
+    if not b or b.type=="hall" or (b.type=="beacon" or D.building[b.type].monument) and b.done then return false,"This landmark must stay" end
     if b.type=="bridge" and b.done then return false,"Travellers rely on this crossing" end
     if b.type=="camp" and s.trip then return false,"Scouts are still away" end
     local d=D.building[b.type]
@@ -173,7 +175,7 @@ function E.block(s,b)
     if d.ward then
         if V.active(s,b) then return "Active for "..C.units(b.until_day-s.day,"day") end
         if (b.quality or 0)<1 then return "Needs neighbours" end
-        local ok,key=C.can(s,V.program(b,true).cost)
+        local ok,key=C.can(s,V.program(b,true).cost,true)
         if not ok then return "Needs "..D.item[key].name:lower() end
         return
     end
@@ -184,10 +186,10 @@ function E.block(s,b)
     if E.services[id] then
         local f=E.services[id]
         if (b.until_day or 0)>s.day then return "Active for "..C.units(b.until_day-s.day,"day") end
-        if s.stock[f.good]<1 then return "Needs "..D.item[f.good].name:lower() end
+        if C.spare(s,f.good)<1 then return "Needs "..D.item[f.good].name:lower() end
     end
     if id=="college" then
-        if s.stock.folio<1 then return "Needs books" end
+        if C.spare(s,"folio")<1 then return "Needs books" end
         if (b.until_day or 0)>s.day then return "In session" end
     end
     if season==4 and (id=="gather" or id=="hives" or id=="healer") then return "Winter rest" end
@@ -195,10 +197,10 @@ function E.block(s,b)
     if id=="bath" or id=="tavern" then
         local need=id=="bath" and "firewood" or "ale"
         if s.buff[id]>3 then return "Serving the village" end
-        if s.stock[need]<2 then return "Needs "..D.item[need].name:lower() end
+        if C.spare(s,need)<2 then return "Needs "..D.item[need].name:lower() end
     end
     if id=="clinic" then
-        if s.stock.herbs<1 then return "Needs herbs" end
+        if C.spare(s,"herbs")<1 then return "Needs herbs" end
         if s.buff.clinic>3 then return "Patients resting" end
     end
     if d.terrain=="ore" or d.terrain=="stone" then
@@ -215,8 +217,12 @@ function E.block(s,b)
         if b.recipe~=2 and #trees==0 and (b.recipe==3 or #empty==0) then return "Waiting for trees" end
     end
     if r.need.firewood and s.stock.firewood-r.need.firewood<s.policy.reserve and s.temp<9 then return "Home fuel reserved" end
-    local ok,missing=C.can(s,r.need)
-    if not ok then return "Needs "..D.item[missing].name:lower() end
+    local ok,missing=C.can(s,r.need,true)
+    if not ok then
+        local label=D.item[missing].name
+        if s.stock[missing]>=r.need[missing] then return label.." reserved" end
+        return "Needs "..label:lower()
+    end
     if r.need.ore and id~="smith" and s.stock.ore-r.need.ore<6 and
        s.stock.tools<min(C.target(s,"tools"),max(4,ceil(#s.people/6))) then
         for _,smith in ipairs(s.map.bytype.smith or {}) do
@@ -250,7 +256,7 @@ function E.rate(s,b,p)
         if b.type=="fish" and W.active(s,nil,"port") then speed=speed*1.3 end
         if s.boons.anvil and (b.type=="smith" or b.type=="mine") then speed=speed*1.25 end
     end
-    if s.weather==9 then speed=speed*.86 end
+    if s.weather==9 and not s.map.count.sundial then speed=speed*.86 end
     return speed*(s.policy.shift==1 and .84 or s.policy.shift==3 and 1.19 or 1)
 end
 function E.assign(s)
@@ -308,7 +314,7 @@ function E.assign(s)
     fill(priority)
     local function builder()
         for _,b in ipairs(sites) do
-            if b.staff<(b.type=="beacon" and 6 or 3) and enlist(b.k) then b.staff=b.staff+1;return true end
+            if b.staff<(D.building[b.type].monument and 8 or b.type=="beacon" and 6 or 3) and enlist(b.k) then b.staff=b.staff+1;return true end
         end
         for _,o in ipairs(s.orders) do
             if not o.worker and enlist(-o.k) then o.worker=true;return true end
@@ -355,17 +361,18 @@ local function deliver(s,p)
 end
 local function cut(s,b)
     local trees,empty=tree_options(s,b)
+    local speed=s.map.count.greentower and 2 or 1
     local n=0
     if b.recipe~=2 and #trees>0 then
         local k=trees[W.rand(s,#trees)]
         local days=(s.boons.cedar and 21 or 28)/(1+V.power(s,b.k,"woodward",1))
-        W.change(s,k,b.recipe==1 and s.day+ceil(days) or 0)
+        W.change(s,k,b.recipe==1 and s.day+ceil(days/speed) or 0)
         n=b.recipe==1 and 6 or 8
     end
     if b.recipe~=3 and #empty>0 and (b.recipe==2 or n==0 or #trees<12) then
         for i=1,min(#empty,b.recipe==2 and 3 or 1) do
             local k=table.remove(empty,W.rand(s,#empty))
-            W.change(s,k,s.day+(s.boons.cedar and 15 or 22))
+            W.change(s,k,s.day+ceil((s.boons.cedar and 15 or 22)/speed))
         end
     end
     return n>0 and {log=n} or {}
@@ -417,7 +424,7 @@ local function process(s,p,b)
         C.fx(s,b.k,"heart",1)
     elseif d.service=="heal" then
         C.adjust(s,"herbs",-1); s.buff.clinic=s.buff.clinic+6
-        for _,q in ipairs(s.people) do if q.sick>0 then q.sick=max(0,q.sick-3);q.health=min(100,q.health+8) end end
+        for _,q in ipairs(s.people) do if q.sick>0 then q.sick=max(0,q.sick-3);q.health=min(100,q.health+8);if q.sick==0 then q.treated=nil end end end
         C.fx(s,b.k,"heart",1)
     end
     b.cycle=b.cycle+1
@@ -463,8 +470,8 @@ function E.fields(s)
                 if b.harvest<1 and (b.sown or b.care or 0)>0 then C.log(s,"Frost took the unpicked crop.","cold",b.k) end
             elseif b.type=="field" and b.sown==1 and b.growth<1 and s.day%96<72 then
                 local rate=s.temp<0 and 0 or s.temp<5 and .56 or 1
-                if s.weather==6 and not W.service(s,b.k,"well") and V.power(s,b.k,"grange",1)==0 then b.dry=(b.dry or 0)+1; rate=.86 end
-                if s.weather==11 then rate=rate*.3;b.dry=(b.dry or 0)+1 end
+                if s.weather==6 and not s.map.count.dyehouse and not W.service(s,b.k,"well") and V.power(s,b.k,"grange",1)==0 then b.dry=(b.dry or 0)+1; rate=.86 end
+                if s.weather==11 and not s.map.count.vaultedspring then rate=rate*.3;b.dry=(b.dry or 0)+1 end
                 if s.weather==1 then rate=1.17 end
                 local days=b.crop=="roots" and 28 or b.crop=="grain" and 35 or 31
                 b.growth=min(1,b.growth+rate/days)
@@ -555,7 +562,7 @@ function E.tick(s)
                             work=work*(1+(b.mentor or 0))
                             if p.skill~=skill then
                                 if p.apprentice~=skill then p.learning=0;p.apprentice=skill end
-                                p.learning=p.learning+work
+                                p.learning=p.learning+work*(s.chapterwork.stage>=2 and 1.25 or 1)*(s.map.count.scriptorium and 2 or 1)
                                 if p.learning>12 then p.skill=skill; p.practice=14; p.apprentice=nil end
                             else p.practice=min(100,p.practice+work*.65*(s.tech.guilds and 2 or 1)*(p.trait==3 and 1.6 or 1)) end
                         end

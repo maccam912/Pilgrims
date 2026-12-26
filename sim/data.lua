@@ -146,5 +146,6 @@ branch("Society",{
 })
 require("sim.industry")(D,def,recipe,group,branch,item)
 require("sim.wards").register(D,def,group)
+require("sim.landmarks")(D,def)
 D.homes={"rowhouse","house","cabin","hall"}
 return D

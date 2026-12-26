@@ -23,6 +23,7 @@ function M.act(a,key,arg,x,y)
     if action=="tab" or action=="topic" then
         a.tab=n;a.index=1;a.maxpage=1;a.focus=nil
     elseif not s then return
+    elseif key=="charter" and not S.chapter(s) then Routes.press(a,key,action,val,n)
     elseif screens[key] then
         if key=="knowledge" then a.focus=nil end
         if key=="journal" then a.lastnotice=s.notice end
@@ -55,6 +56,17 @@ function M.act(a,key,arg,x,y)
         a:toast("All known sites are occupied",true)
     elseif key=="thinner" then a.thin=not a.thin
     elseif action=="stock" then a:open("stock");a.item=val
+    elseif action=="instructions" then a:open("instructions");a.item=val;a.rule=G.orders.read(s,val)
+    elseif action=="keep" or action=="threshold" then
+        local k=action=="keep" and "keep" or "line"
+        a.rule[k]=C.clamp(a.rule[k]+n,0,10000000)
+    elseif action=="ordermode" then a.rule.mode=n
+    elseif action=="volume" then a.rule.volume=n
+    elseif key=="auto_offer" then a.rule.requests=not a.rule.requests
+    elseif key=="receipts" then a:open("receipts")
+    elseif key=="clear_order" then a.rule={keep=0,line=0,mode=1,volume=2,requests=false}
+    elseif key=="save_order" then
+        if a:result(G.orders.set(s,a.item,a.rule)) then a:changed();a:back() end
     elseif action=="person" then a:open("person");a.person=n
     elseif action=="cap" then
         if val=="auto" then s.limits[a.item]=nil
