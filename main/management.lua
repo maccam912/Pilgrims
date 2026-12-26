@@ -2,6 +2,7 @@ local G=require("sim.game")
 local C,D,W,E,S=G.core,G.data,G.world,G.work,G.story
 local F=require("view.valley")
 local Map=require("view.map")
+local Routes=require("main.routes")
 local M={}
 local screens={work=true,policy=true,stores=true,calendar=true,food=true,council=true,
     knowledge=true,mood=true,charter=true,ledger=true,map=true,journal=true,trade=true,warnings=true,trails=true}
@@ -87,6 +88,7 @@ function M.act(a,key,arg,x,y)
     elseif action=="route" then a.route=n
     elseif key=="expedition" then
         if a:result(S.travel(s,a.route or 1)) then a:changed() end
+    else Routes.press(a,key,action,val,n)
     end
 end
 return M

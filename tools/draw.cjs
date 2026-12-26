@@ -25,6 +25,7 @@ const glyph={
  check:'<path d="M10 35L25 50 55 14"/>',
  home:'<path d="M6 31L32 8 58 31M13 28V55H26V38H38V55H51V28M44 17V11H51V24"/>',
  eye:'<path d="M4 32Q32 -4 60 32Q32 68 4 32Z"/><circle cx="32" cy="32" r="10"/>',
+ lock:'<path d="M13 28H51V56H13ZM20 28V19A12 12 0 0 1 44 19V28M32 40V46"/><circle cx="32" cy="40" r="2"/>',
  star:'<path d="M32 6L39 23 58 24 43 37 49 56 32 45 15 56 21 37 6 24 25 23Z"/>',
  target:'<path d="M7 23V8H23M41 8H57V23M57 41V56H41M23 56H7V41"/><circle cx="32" cy="32" r="10"/>',
  flag:'<path d="M13 57V8M13 14Q21 4 34 12T56 11V37Q48 44 34 38T13 39"/>',

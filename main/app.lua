@@ -79,6 +79,7 @@ function App:start(s,slot,camera,stamp)
     self.camera=camera or Valley.origin()
     self.part=0;self.group=1;self.plan="cabin";self.warnings=G.warnings(s)
     self.route=1;self.qty=1;self.miniVersion=nil
+    self.placeId=s.province;self.cutaway=false;self.pack=1
     self.flash=0;self.speed=stamp and 0 or 1;self.before=1
     self.repeatBuild=false;self.nextwarn=1;self.lastnotice=s.notice
     self.pulse=0;self.savein=0

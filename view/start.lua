@@ -130,8 +130,8 @@ function M.confirm(a)
     local u=a.ui
     local x,y,w,h,cx=B.start(a,q.name,706,360,q.icon)
     u:wrap(q.note,cx,y+130,w-85,24,B.text,"regular","center",4,31)
-    B.button(a,"back",cx-w*.229,y+h-65,w*.422,72,"Keep it")
-    B.button(a,"confirm",cx+w*.229,y+h-65,w*.422,72,q.action,nil,"red")
+    B.button(a,"back",cx-w*.229,y+h-65,w*.422,72,"Cancel")
+    B.button(a,"confirm",cx+w*.229,y+h-65,w*.422,72,q.action,nil,q.positive and "gold" or "red")
     B.done(a)
 end
 function M.over(a)
@@ -142,7 +142,8 @@ function M.over(a)
     u:text(C.date(s).."  ·  Peak population "..s.high,cx,y+320,21,B.sub)
     local cause=s.last_death=="exposure" and "Keep firewood and coats in reserve before the first frost." or "Check days of food and protect a winter source of meals."
     u:wrap(cause,cx,y+361,w-84,20,B.sub,"regular","center",2)
-    B.button(a,"retry",cx-163,y+h-56,303,68,"Try this valley",nil,"gold")
+    if G.realm.summary(s).living>0 then B.button(a,"roads",cx-163,y+h-56,303,68,"Visit a town","chart","gold")
+    else B.button(a,"retry",cx-163,y+h-56,303,68,"Try this valley",nil,"gold") end
     B.button(a,"title",cx+163,y+h-56,303,68,"Return to title")
     B.done(a)
 end

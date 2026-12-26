@@ -24,7 +24,8 @@ function M.council(a)
         u:text(v[4],xx,yy+60,19,B.sub,"regular","center",step-25)
         u:hit(v[1],xx,yy,step-12,191)
     end
-    u:text(s.ideas.." knowledge    ·    "..s.relics.." relics    ·    "..s.winters.." winters",cx,y+h-64,23,B.gold,"bold")
+    u:text(s.ideas.." knowledge    ·    "..s.relics.." relics    ·    "..s.winters.." winters",x+39,y+h-64,21,B.gold,"bold","left",w*.48)
+    B.button(a,"roads",x+w*.756,y+h-64,w*.413,72,"Lantern Roads","chart","gold")
     B.done(a)
 end
 function M.charter(a)
@@ -34,8 +35,8 @@ function M.charter(a)
     if not current then
         u:icon("beacon",cx,y+224,205)
         u:text("The valley stands",cx,y+372,42,B.gold,"serif")
-        u:wrap("The charter is sealed. Keep your settlement thriving, recover the other relics and shelter the next generation.",cx,y+437,w-130,23,B.sub,"regular","center",3,31)
-        B.button(a,"trails",cx,y+h-73,265,69,"Expeditions","compass","gold")
+        u:wrap("A beacon burns across the river. Study Cartography, build a freight yard and choose a pass for ten volunteers to cross.",cx,y+437,w-130,23,B.sub,"regular","center",3,31)
+        B.button(a,"roads",cx,y+h-73,329,69,"Lantern Roads","chart","gold")
     else
         u:icon(current.icon,x+151,y+223,197)
         u:text(current.name,x+282,y+127,33,B.gold,"serif","left",w-347)

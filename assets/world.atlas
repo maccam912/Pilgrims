@@ -405,6 +405,7 @@ images { image: "/assets/ui/u_gear.png" }
 images { image: "/assets/ui/u_help.png" }
 images { image: "/assets/ui/u_home.png" }
 images { image: "/assets/ui/u_leaf.png" }
+images { image: "/assets/ui/u_lock.png" }
 images { image: "/assets/ui/u_loop.png" }
 images { image: "/assets/ui/u_menu.png" }
 images { image: "/assets/ui/u_minus.png" }

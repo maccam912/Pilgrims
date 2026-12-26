@@ -70,6 +70,13 @@ local function advisor(a)
         u:text(c.tip,x+63,y,21,B.light,"bold","left",width-103)
         u:icon("next",x+width-22,y,22,B.gold)
         u:hit("charter",x+width*.5,y,width,63)
+    elseif not c and a.settings.advice then
+        local width=310
+        B.card(u,x+width*.5,y,width,59,B.ink,"8C744B",.94)
+        u:icon("chart",x+31,y,40)
+        u:text("Lantern Roads",x+62,y,22,B.light,"bold","left",178)
+        u:text(s.realm.founded.." / 13",x+width-18,y,19,B.gold,"bold","right")
+        u:hit("roads",x+width*.5,y,width,62)
     end
     local warnings=a.warnings or {}
     local item=warnings[1]
