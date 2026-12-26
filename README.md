@@ -2,11 +2,13 @@
 
 A single-player settlement game for Android built with Defold. Twelve people have come to a mountain valley. Four of them have nowhere to sleep. Before the river freezes, you need a reliable source of food, warm homes and someone left to chop wood.
 
-[Android APK, version 1.10.0](dist/Pilgrims-1.10.0.apk) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
+[Download the latest APK](https://github.com/maccam912/Pilgrims/releases/latest/download/Pilgrims.apk) · [Releases and checksums](https://github.com/maccam912/Pilgrims/releases) · [Playtest log](docs/checkpoints.md) · [Design](docs/design.md) · [Blender scene](art/Pilgrims.blend)
 
 ![Alder Falls in its thirteenth summer on Android](docs/alder-town.png)
 
 ## Play
+
+GitHub releases appear as **Pilgrims Community** (`dev.maccam912.pilgrims.community`). They can coexist with the original local build (`dev.maccam912.pilgrims`). Each has its own saves.
 
 Install the signed APK on an ARM Android device running Android 7 or newer. Play in landscape. The game works offline. Saves live in the app's private storage. Installing an update with the same signature keeps them. Uninstalling clears that storage.
 
@@ -72,6 +74,14 @@ Keep a patron for three deliveries to learn a new skill. A twelfth brings master
 
 ## Build and test
 
+Install Git LFS before cloning. If the repo is already on disk, run `git lfs install` and `git lfs pull` inside it.
+
+```sh
+git lfs install
+git clone https://github.com/maccam912/Pilgrims.git
+cd Pilgrims
+```
+
 Open `game.project` in Defold or use the scripts from the project root. The scripts use the pinned Defold Bob archive, a JDK (tested with 25), curl and a POSIX shell with Bash. The first build downloads Bob unless `BOB` points to an existing jar. A macOS JDK in `.tools/jdk/Contents/Home` takes precedence over the system JDK.
 
 ```sh
@@ -98,6 +108,14 @@ luajit tests/accounts.lua
 The signed APK and checksum go to `dist/`. The debug package uses a separate app ID and saves. Verification uses the Android SDK at `$ANDROID_HOME` or `~/Library/Android/sdk`, with build tools 36.0.0 by default. The local signing key and password file in `~/.android/pilgrims/` must be backed up together to sign future upgrades. A new machine creates a different identity unless the files are restored or the three signing variables used by `tools/build.sh` are set. Keep the key and password outside Git.
 
 The simulation in `sim/` runs under LuaJIT and Defold. The Android controls are in `main/` and `view/`. See the [test notes](docs/checkpoints.md) for long campaigns and the difference between simulation, emulator and device evidence.
+
+## Community releases
+
+Each push to `main` builds the tip of the branch. You can also run [Android release](https://github.com/maccam912/Pilgrims/actions/workflows/android.yml) manually on `main`. The Android version code is 1000 plus the workflow run number. The workflow appends this number to the game version and tags the source as `build-<code>`. A rerun retains the original release once published.
+
+Download `Pilgrims.apk` and `SHA256SUMS.txt` from the same release. Run `shasum -a 256 -c SHA256SUMS.txt` in their folder to check the download. The Community signing certificate has SHA-256 fingerprint `125d909f108502d3ddfeb31fdb4b14afb2b3c5191962c2142958c25705414e8f`.
+
+The workflow fetches the game assets through Git LFS, checks the simulation and touch interface, and packages the release variant. A separate job uses an environment named `android-release`, restricted to the `main` branch. Its two secrets are `COMMUNITY_KEYSTORE_BASE64` (base64 PKCS12 keystore with alias `community`) and `COMMUNITY_STORE_PASSWORD`. The private signing identity must be retained for updates. Local builds continue to use the original package and signing setup.
 
 ## Art and sound
 

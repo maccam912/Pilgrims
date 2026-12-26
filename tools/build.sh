@@ -4,7 +4,8 @@ cd "$(dirname "$0")/.."
 bob=${BOB:-.tools/bob.jar}
 if [ ! -f "$bob" ]; then
     mkdir -p .tools
-    curl -fL 'https://d.defold.com/archive/6e41e89fcfe6b560631b4387edbe3740c398f73c/bob/bob.jar' -o .tools/bob.tmp
+    curl --retry 3 -fsSL 'https://d.defold.com/archive/6e41e89fcfe6b560631b4387edbe3740c398f73c/bob/bob.jar' -o .tools/bob.tmp
+    echo '360254ced485cd1ed35c56143acefc3954ee3753745e110699643c9fc9cdf7c9  .tools/bob.tmp' | shasum -a 256 -c -
     mv .tools/bob.tmp "$bob"
 fi
 if [ -x .tools/jdk/Contents/Home/bin/java ]; then

@@ -18,3 +18,7 @@ __pycache__/
 /node_modules/
 /art/renders/
 /art/lights/
+*.p12
+*.pfx
+*.pass
+*.key

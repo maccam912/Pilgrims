@@ -1,0 +1,149 @@
+name: Android release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ANDROID_BUILD_TOOLS: '36.0.0'
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      code: ${{ steps.version.outputs.code }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Fetch only the LFS assets bundled in the game
+        run: |
+          git lfs pull --include='assets/**'
+          git lfs ls-files -I 'assets/**' > "$RUNNER_TEMP/media"
+          test -s "$RUNNER_TEMP/media"
+          if grep -E '^[a-f0-9]+ - ' "$RUNNER_TEMP/media"; then exit 1; fi
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Test settlement, saves, audio and touch controls
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends luajit
+          for suite in storage accounts homes keepsakes training supply audio light ui; do
+            luajit "tests/$suite.lua"
+          done
+      - name: Set the Community identity and increasing Android version
+        id: version
+        run: |
+          code=$((1000 + GITHUB_RUN_NUMBER))
+          base=$(awk '/^version = / {print $3;exit}' game.project)
+          [[ "$base" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version="$base.$code"
+          sed -i -e "s/^version = .*/version = $version/" \
+                 -e "s/^version_code = .*/version_code = $code/" \
+                 -e 's/^package = .*/package = dev.maccam912.pilgrims.community/' game.project
+          sed -i 's/android:label="{{project.title}}"/android:label="Pilgrims Community"/g' main/AndroidManifest.xml
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Build and inspect the release variant with a disposable key
+        run: |
+          if [[ ! -x "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner" ]]; then
+            sdkmanager "build-tools;$ANDROID_BUILD_TOOLS"
+          fi
+          tools/build.sh android
+          tools/verify.sh
+          mv dist/Pilgrims/Pilgrims.apk dist/staging.bin
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: staging-only-${{ github.run_id }}
+          path: dist/staging.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: android-release
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    concurrency:
+      group: public-android-releases
+      cancel-in-progress: false
+    env:
+      CODE: ${{ needs.build.outputs.code }}
+      VERSION: ${{ needs.build.outputs.version }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # Keep game code and build dependencies off the signing runner.
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: staging-only-${{ github.run_id }}
+          path: staging
+      - name: Verify package, build number, platforms and permissions
+        run: |
+          tools="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
+          if [[ ! -x "$tools/apksigner" ]]; then sdkmanager "build-tools;$ANDROID_BUILD_TOOLS"; fi
+          echo "$tools" >> "$GITHUB_PATH"
+          "$tools/aapt" dump badging staging/staging.bin > manifest.txt
+          grep -F "package: name='dev.maccam912.pilgrims.community' versionCode='$CODE' versionName='$VERSION'" manifest.txt
+          grep -F "application-label:'Pilgrims Community'" manifest.txt
+          grep -Fx "native-code: 'arm64-v8a' 'armeabi-v7a'" manifest.txt
+          grep -Fx "sdkVersion:'24'" manifest.txt
+          if grep -E 'application-debuggable|android.permission.(INTERNET|ACCESS_NETWORK_STATE)' manifest.txt; then exit 1; fi
+      - name: Sign with the Community release key
+        env:
+          KEY_BASE64: ${{ secrets.COMMUNITY_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.COMMUNITY_STORE_PASSWORD }}
+        run: |
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "${KEY_BASE64:?}" | base64 -d > "$key"
+          unset KEY_BASE64
+          apksigner sign --ks "$key" --ks-type PKCS12 --ks-key-alias community \
+            --ks-pass env:STORE_PASSWORD --key-pass env:STORE_PASSWORD \
+            --v4-signing-enabled false --out Pilgrims.apk staging/staging.bin
+      - name: Check signer, signatures and alignment
+        run: |
+          apksigner verify --verbose --print-certs Pilgrims.apk | tee signer.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: 125d909f108502d3ddfeb31fdb4b14afb2b3c5191962c2142958c25705414e8f' signer.txt
+          grep -E '^Verified using v2 scheme .*: true' signer.txt
+          grep -E '^Verified using v3 scheme .*: true' signer.txt
+          zipalign -c 4 Pilgrims.apk
+          sha256sum Pilgrims.apk > SHA256SUMS.txt
+      - name: Publish the numbered APK and keep Latest on the highest build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="build-$CODE"
+          url="https://github.com/$GH_REPO/releases/download/$tag/Pilgrims.apk"
+          echo "[Download Pilgrims Community $VERSION]($url)" >> "$GITHUB_STEP_SUMMARY"
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
+            --jq '.[] | [.tag_name, .draft, .prerelease, .target_commitish] | @tsv' > releases.tsv
+          highest=$(awk '$2=="false" && $3=="false" && $1~/^build-[0-9]+$/ {n=substr($1,7)+0; if(n>m)m=n} END{print m+0}' releases.tsv)
+          latest=false
+          if (( CODE >= highest )); then latest=true; fi
+          status=$(awk -v tag="$tag" '$1==tag {print $2}' releases.tsv)
+          if [[ "$status" == false ]]; then
+            echo "Already published $tag. Keeping original assets."
+            exit 0
+          fi
+          if [[ "$status" == true ]]; then
+            test "$(awk -v tag="$tag" '$1==tag {print $4}' releases.tsv)" = "$GITHUB_SHA"
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" \
+              --title "Pilgrims Community $VERSION" \
+              --notes "[Download Pilgrims.apk]($url) for Android 7 or newer (ARM64 and ARMv7). This edition has separate saves from the original local build. Install over earlier Community builds to keep your village."
+          fi
+          gh release upload "$tag" Pilgrims.apk SHA256SUMS.txt --clobber
+          gh release edit "$tag" --draft=false --latest="$latest"
