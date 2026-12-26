@@ -1,5 +1,6 @@
 """Forest, weather, wildlife and settler models based on the same projection."""
 from buildings import *
+from highlands import MOUNTAINS
 
 def fir(variant):
     # Rough tiers of boughs break up the silhouette even at far zoom.
@@ -99,14 +100,6 @@ def ruin():
     for i in range(14):blob(rand(-2,2),rand(-1.34,1.34),.19,.52,.59,.49,choice(STONE))
     box(-1.23,-.596,2.548,.632,.153,.63,'479684',(0,pi/4,0))
     for k in range(6):plant(rand(-1.71,1.57),rand(-1.42,-1.041),.13,rand(.43,.81))
-def dune():
-    for i in range(28):
-        a=i*2.4
-        d=rand(.33,2.5)
-        x,y=d*cos(a),d*sin(a)
-        h=rand(1.13,2.27)*(3.09-d)
-        blob(x,y,h*.39,1.126,1.27,h*.776,choice(['676362','777678','868777','8E8071','686964']),.18,1,a)
-        if winter() or h>4.8:blob(x,y,h*.951,.776,.811,h*.314,SNOW,.23,1,a)
 def steps(axis):
     # The middle landing lines up with passing travellers. Carved risers and a
     # timber rail climb out of the snow on either side of a cleft.
@@ -179,7 +172,8 @@ def person(costume,back,step):
 WILDS={'fir1':lambda:fir(0),'fir2':lambda:fir(1),'fir3':lambda:fir(2),'oak':lambda:oak(0),'birch':lambda:oak(1),
        'russet':lambda:oak(1,True),'golden':lambda:oak(0,True),'boulder':rocks,'ironstone':lambda:rocks(True),
        'flowers':lambda:flowers(0),'bush':lambda:flowers(1),'pebble':lambda:flowers(2),'reeds':lambda:flowers(3),
-       'deer':stag,'ruin':ruin,'ridge':dune,'passx':lambda:steps(0),'passy':lambda:steps(1)}
+       'deer':stag,'ruin':ruin,'passx':lambda:steps(0),'passy':lambda:steps(1)}
+WILDS.update(MOUNTAINS)
 for c in range(6):
     for back in range(2):
         for t in range(8):

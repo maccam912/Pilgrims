@@ -4,6 +4,7 @@ local sprites=Draw.sprites
 local masks=require("view.shapes")
 local V=require("sim.wards")
 local Survey=require("view.survey")
+local ridge=require("view.ridges")
 local G=require("sim.game")
 local C,W,E,D=G.core,G.world,G.work,G.data
 local F={}
@@ -99,7 +100,7 @@ local function art(s,t,anim,snow)
     elseif t.kind=="ridge" and s.roads[t.k] then
         local function links(d) return (s.roads[t.k+d] or s.map.build[t.k+d]) and 1 or 0 end
         id,scale=links(1)+links(-1)>=links(W.N)+links(-W.N) and "passx" or "passy",1
-    elseif t.kind=="ridge" then id,scale="ridge",1.32+t.flavor*.569
+    elseif t.kind=="ridge" then id,scale=ridge(s,t)
     elseif t.kind=="stone" then id,scale="boulder",.92+t.flavor*.41
     elseif t.kind=="ruin" then id,scale="ruin",1.08
     end
@@ -201,7 +202,7 @@ local function live(a,s,u,c)
     local marked=a.sel
     local mode=a.tool
     local low=max(-2*W.R,floor((c.y-u.h*.5/z-67)/36))
-    local high=min(2*W.R,ceil((c.y+u.h*.5/z+215)/36))
+    local high=min(2*W.R,ceil((c.y+u.h*.5/z+255)/36))
     local left=floor((c.x-u.w*.5/z-145)/72)
     local right=ceil((c.x+u.w*.5/z+145)/72)
     local objects,rows={},{}

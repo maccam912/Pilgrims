@@ -15,7 +15,9 @@ function init(self)
     if not f then return end
     local data=f:read("*a");f:close()
     local s=G.restore(restore_keys(json.decode(data)))
-    local stamp=Storage.save(3,s,{x=0,y=-22,z=.817},0)
+    local camera=s.previewCamera or {x=0,y=-22,z=.817}
+    s.previewCamera=nil
+    local stamp=Storage.save(3,s,camera,0)
     print("Preview",s.day,#s.people,#s.buildings,"saved",stamp and stamp.stamp or "failed")
     if stamp then msg.post("/village#view","preview_load") end
 end
