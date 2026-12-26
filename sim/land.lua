@@ -2,6 +2,7 @@
 -- Site positions are a property of the seed. Building and removing a works leaves
 -- the underlying spring / vein intact.
 local L={}
+local Regions=require("sim.regions")
 local abs,min,max,sin,cos,floor=math.abs,math.min,math.max,math.sin,math.cos,math.floor
 L.types={"claybank","brine","coppervein","crystal","crocus","hotspring"}
 L.sites={
@@ -24,15 +25,21 @@ function L.profile(s,W)
     s.map.sweep=old and 0 or (phase-.5)*.37
     s.map.bend=old and 0 or 1.5+W.noise(s.seed,8,6,41)*3.8
     s.map.shade=old and 0 or s.region
+    local spec=Regions.spec(s)
+    s.map.sweep=spec.sweep or s.map.sweep
+    s.map.bend=spec.bend or s.map.bend
+    s.width=spec.width or s.width
+    s.map.land=spec
 end
 function L.habitat(s,t,high,richness)
     local x,y=t.x,t.y
     local v=sin(.156*x+s.phase)+cos(.193*y-s.phase*.53)+.74*sin(.111*x+.259*y)
     local hills=sin(.182*x-.086*y+s.phase)+cos(.101*x+.107*y)
-    local mountain=(s.region==2 and .39 or .15)*hills
+    local land=s.map.land
+    local mountain=((s.region==2 and .39 or .15)+(land.mines or 0))*hills
     if s.region==4 then v=v+.98*cos(.204*x-.102*y) end
     high=high+mountain+.29*hills
-    local forest=richness*.067+v*.19
+    local forest=richness*.067+v*.19+(land.trees or 0)
     local fertile=(s.region==3 and .14 or .07)*v-.09*hills
     t.zone=v>1 and 1 or hills>1.1 and 2 or v<-.8 and 3 or 0
     t.fert=floor(max(52,min(149,t.fert*(1+fertile)))+.5)
@@ -89,6 +96,18 @@ function L.lay(s,W)
             if t then
                 t.base="ruin";t.kind="ruin"
                 W.near(s,t.k,5,function(q) blocked[q.k]=true end)
+            end
+        end
+        local spec=s.map.land
+        if spec.site then
+            local list=m.lodes[spec.site]
+            for i,r in ipairs({10,19,28,39}) do
+                local t=choose(s,W,spec.site,310+i,r,i%2==0,blocked)
+                if t then
+                    t.base=nil;t.kind=nil;t.site=spec.site
+                    list[#list+1]=t.k;m.sites[#m.sites+1]=t.k
+                    W.near(s,t.k,5,function(q) blocked[q.k]=true end)
+                end
             end
         end
     end

@@ -12,7 +12,7 @@ function H.top(a)
     local dw=wide and 236 or 206
     local dd=wide and 226 or 208
     local weather=({"leaf","sun","autumn","snow"})[C.season(s)]
-    local glyph=s.weather==1 and "rain" or s.weather==7 and "wind" or s.weather>=8 and "snow" or weather
+    local glyph=s.weather==1 and "rain" or (s.weather==7 or s.weather==11) and "wind" or s.weather>=8 and "snow" or weather
     local x=u.pad
     B.card(u,x+dw*.5,y,dw,76,B.ink,B.brass,.973,14)
     u:icon(glyph,x+37,y,41,s.temp<2 and "BAE7F7" or B.gold)

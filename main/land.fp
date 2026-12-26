@@ -6,6 +6,7 @@ uniform fs_uniforms {
     highp vec4 camera;
     highp vec4 climate;
     highp vec4 valley;
+    highp vec4 province;
 };
 
 // Continuous meadow and river in the same coordinates as sim/world.lua.
@@ -40,6 +41,21 @@ void main() {
     if (valley.z==2.0) grass=grass*vec3(.89,.93,1.09)+vec3(.006,.017,.029);
     if (valley.z==3.0) grass=mix(grass,vec3(.957,.773,.373)*(.64+.51*light),.37+.21*a.r);
     if (valley.z==4.0) grass=grass*vec3(.78,.94,1.)+vec3(.0,.013,.091);
+    highp float land=province.x;
+    highp float band=smoothstep(.14,.81,a.b+.33*zone);
+    highp float ledge=smoothstep(.27,.82,b.b+.27*hills);
+    if (land==2.) grass*=vec3(.73,.93,.97);
+    if (land==3.) grass=mix(grass,vec3(.59,.31,.19)*(.75+.46*light),ledge*.87);
+    if (land==4.) grass=mix(grass,vec3(.44,.65,.28)*(.51+.63*light),band*.52);
+    if (land==5.) grass=mix(grass,vec3(.85,.72,.24)*(.7+.55*light),band*.59);
+    if (land==6.) grass=mix(grass,vec3(.46,.45,.45)*(.59+.48*light),ledge*.84);
+    if (land==7.) grass=mix(grass,vec3(.62,.36,.55)*(.53+.72*light),band*.54);
+    if (land==8.) grass=mix(grass,vec3(.45,.58,.63)*(.52+.71*light),ledge*.79);
+    if (land==9.) grass=mix(grass,vec3(.69,.68,.45)*(.82+.23*light),band*.61);
+    if (land==10.) grass*=vec3(.83,.93,.78);
+    if (land==11.) grass=mix(grass,vec3(.52,.53,.43)*(.52+.71*light),ledge*.86);
+    if (land==12.) grass=mix(grass,vec3(.32,.27,.25)*(.63+.54*light),.19+ledge*.7);
+    if (land==13.) grass=mix(grass,vec3(.64,.78,.78)*(.51+.78*light),.32+ledge*.55);
     grass=mix(grass,grass*vec3(1.15,.95,.88)+vec3(.078,-.024,.012),autumn);
     highp float snow=clamp((winter*1.54+.35*b.r+.35*a.g-.49)*1.15,0.0,1.0);
     highp vec3 powder=mix(vec3(.57,.739,.802),vec3(.964,.966,.934),clamp(light,0.,1.));
@@ -50,6 +66,8 @@ void main() {
     highp float eddy=texture(terrain,tex*vec2(1.2,5.1)+vec2(-t*.009,t*.028)).r;
     highp float foam=smoothstep(.69,.91,(ripple+eddy)*.5);
     highp vec3 water=mix(vec3(.083,.342,.406),vec3(.22,.628,.643),.75*a.b+.26*ripple);
+    if (land==4.||land==9.) water=water*vec3(.79,.96,.79);
+    if (land==8.||land==13.) water=water*vec3(1.03,1.18,1.24);
     water=mix(water,vec3(.37,.72,.698),smoothstep(-.7,-.018,d)*.71);
     water=mix(water,vec3(.688,.854,.887),winter*smoothstep(-.53,.23,d+.28*a.b)*.8);
     water+=vec3(.43,.39,.28)*foam;

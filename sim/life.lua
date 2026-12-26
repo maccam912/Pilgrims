@@ -10,6 +10,7 @@ local function preserve(s)
     if barn>0 then keep=1-.66*min(1,450*barn/max(1,C.food(s))) end
     if s.tech.icehouse then keep=keep*.5 end
     local rot=keep*(s.boons.salt and .75 or 1)*(s.temp>23 and 1.51 or s.temp<2 and .26 or 1)
+    if s.province==5 and C.season(s)==2 then rot=rot*2 end
     for _,id in ipairs(D.food) do
         local lost=s.stock[id]*D.item[id].rot*rot
         C.adjust(s,id,-lost); s.spoiled=s.spoiled+lost
@@ -42,6 +43,7 @@ local function supply(s)
     end
     preserve(s)
     local life=(s.tech.tempering and 1.65 or 1)*12*42/D.modes[s.mode].needs
+    if s.province==6 then life=life/1.45 end
     while s.wear>=life and s.stock.tools>=1 do
         C.adjust(s,"tools",-1)
         s.wear=s.wear-life
@@ -55,6 +57,7 @@ local function ailment(s,p)
         *(s.buff.bath>0 and .55 or 1)*(s.buff.clinic>0 and .71 or 1)
         *(p.hunger>.3 and 2.4 or 1)*(s.variety>=3 and .74 or 1)*D.modes[s.mode].harsh
     if s.weather==1 then chance=chance*1.36 end
+    if s.province==10 then chance=chance*1.82 end
     if p.sick<=0 and W.rand(s)<chance then p.sick=7+W.rand(s,5) end
     if p.sick>0 then
         if s.stock.tonic>=1 and not p.treated then

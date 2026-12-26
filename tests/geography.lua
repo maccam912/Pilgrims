@@ -20,9 +20,10 @@ local function reachable(s,start)
     return reached,#queue
 end
 local count=tonumber(arg[1]) or 32
+local abroad=arg[2]=="abroad"
 local dry,far,sites=0,0,0
 for i=1,count do
-    local s=G.new(i*6229,1+(i-1)%4)
+    local s=G.new(i*6229,1+(i-1)%4,2,abroad and 2+(i-1)%12 or 1)
     local front=reachable(s,W.center)
     for j,t in ipairs(s.map.tiles) do
         if math.max(math.abs(t.x),math.abs(t.y))<W.R and not t.wet then
@@ -37,7 +38,7 @@ for i=1,count do
     local initial=table.concat(s.map.sites,",")
     for _,kind in ipairs(W.land.types) do
         local lodes=s.map.lodes[kind]
-        assert(#lodes==4,kind.." missing in "..s.seed)
+        assert(#lodes==(s.map.land.site==kind and 8 or 4),kind.." missing in "..s.seed)
         for _,l in ipairs(lodes) do
             assert(all[l])
             if not front[l] then far=far+1 end

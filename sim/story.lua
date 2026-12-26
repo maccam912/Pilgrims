@@ -60,6 +60,11 @@ function S.market(s,id)
     for i,k in ipairs(D.stock_order) do if k==id then index=i; break end end
     local post=W.count(s,"trade")>0
     local rate=.83+W.noise(s.seed,season,index,87)*.46
+    local land=s.map.land
+    if land.ring>0 then
+        if id==land.goods then rate=rate*.78 elseif id==land.trade then rate=rate*1.45 end
+        if s.province==5 and id=="ale" then rate=rate*1.63 end
+    end
     if C.season(s)==4 and (id=="firewood" or id=="coat" or D.item[id].rot) then rate=rate*1.27 end
     local value=rate*D.item[id].price
     local price=max(2,ceil(value*(post and 1.19 or 1.47)))

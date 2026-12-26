@@ -1,6 +1,7 @@
 local D=require("sim.data")
 local C=require("sim.core")
 local W=require("sim.world")
+local Regions=require("sim.regions")
 local E={services={
     station={good="cart",days=48},lamp={good="lantern",days=24},port={good="boat",days=96}
 }}
@@ -219,6 +220,7 @@ function E.rate(s,b,p)
         if p.health<52 then speed=speed*.74 end
     end
     if b.done then
+        if s.province and s.province~=1 then speed=speed*Regions.rate(s,b) end
         if b.type=="gather" or b.type=="hunt" or b.type=="fish" or b.type=="healer" or b.type=="quarry" or b.type=="mine" then
             speed=speed*(b.quality or 1)
         end
@@ -435,7 +437,8 @@ function E.fields(s)
                 if b.harvest<1 and (b.sown or b.care or 0)>0 then C.log(s,"Frost took the unpicked crop.","cold",b.k) end
             elseif b.type=="field" and b.sown==1 and b.growth<1 and s.day%96<72 then
                 local rate=s.temp<0 and 0 or s.temp<5 and .56 or 1
-                if s.weather==6 then b.dry=(b.dry or 0)+1; rate=.86 end
+                if s.weather==6 and not W.service(s,b.k,"well") then b.dry=(b.dry or 0)+1; rate=.86 end
+                if s.weather==11 then rate=rate*.3;b.dry=(b.dry or 0)+1 end
                 if s.weather==1 then rate=1.17 end
                 local days=b.crop=="roots" and 28 or b.crop=="grain" and 35 or 31
                 b.growth=min(1,b.growth+rate/days)

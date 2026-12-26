@@ -5,15 +5,16 @@ local C=require("sim.core")
 local E=require("sim.work")
 local L=require("sim.life")
 local S=require("sim.story")
-local G={data=D,core=C,world=W,work=E,life=L,story=S,version=1}
+local Regions=require("sim.regions")
+local G={data=D,core=C,world=W,work=E,life=L,story=S,regions=Regions,version=1}
 local names={"Alderwick","Kestrel Ford","Briarhill","Greenweir","Loam","Westmere","Alder Falls","Kingswood","Mistwood",
     "Finch Hollow","Whitewater","Bellstone","Hearthglen","Ironwood","Larkspur","Driftwood","Stonehaven","Foxmere","Rook Hill","Greymill"}
 function G.name(seed) return names[seed%#names+1] end
-function G.new(seed,region,mode)
+function G.new(seed,region,mode,province)
     seed=math.floor(seed or 7346)%1000000
     region=region or 1
     mode=mode or 2
-    local s={schema=G.version,terrain_version=2,seed=seed,name=G.name(seed),region=region,mode=mode,rng=seed+21373,
+    local s={schema=G.version,terrain_version=2,seed=seed,name=G.name(seed),region=region,mode=mode,rng=seed+21373,province=province or 1,
         roads={},buildings={},orders={},changes={},people={},next_person=1,stock={},limits={},made={},used={},spoiled=0,wear=0,
         day=0,tick=0,tick_count=0,history={},journal={},memorial={},notice=0,totals={},high=0,
         chapter=1,ideas=1,study=0,tech={},buff={tavern=0,bath=0,clinic=0},boons={},requests=0,
@@ -23,6 +24,7 @@ function G.new(seed,region,mode)
     for _,id in ipairs(D.stock_order) do s.stock[id]=0 end
     local start={log=74,stone=31,firewood=49,ore=6,tools=8,herbs=5,hide=2,berries=18,roots=52,bread=40,smoked=32,coin=36}
     for id,n in pairs(start) do s.stock[id]=math.floor(n*D.modes[mode].stock*D.climates[region].start) end
+    if s.province>1 then s.name=Regions.spec(s).name;s.region=Regions.spec(s).region end
     W.restore(s)
     E.place(s,"hall",W.center,true)
     E.place(s,"cabin",W.key(-2,0),true)

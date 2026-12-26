@@ -66,6 +66,7 @@ local function land(a,s,u,c)
     gui.set(n,"camera",vmath.vector4(c.x,c.y,u.w/c.z,u.h/c.z))
     gui.set(n,"climate",vmath.vector4(s.phase,s.width,s.day%96,a.ambient%2048))
     gui.set(n,"valley",vmath.vector4(s.map.sweep,s.map.bend,s.map.shade,s.snowpack or 0))
+    gui.set(n,"province",vmath.vector4(s.province or 1,0,0,0))
 end
 local function visual(s,b,anim)
     if not b.done then return "site" end
@@ -353,17 +354,17 @@ function F.draw(a)
     end
     if not a.settings.still then
         local rain=s.weather==1 or s.weather==7
-        local snow=s.weather==8 or s.weather==9
+        local snow=s.weather==8 or s.weather==9 or s.weather==11
         if snow or rain then
             local n=(s.weather==9 and 155 or 74)
             local t=a.ambient
-            u:rect(u.w/2,u.h/2,u.w,u.h,rain and "183D50" or "BCD9E4",.115)
+            u:rect(u.w/2,u.h/2,u.w,u.h,rain and "183D50" or s.weather==11 and "BB8056" or "BCD9E4",.115)
             for i=1,n do
                 local x=(i*113.56+t*(rain and -97 or s.weather==9 and 165 or 25)+sin(t+i)*16)%(u.w+80)-40
                 local y=(i*290.89+t*(rain and 734 or (i%11)*5+51))%(u.h+38)-19
                 local r=2+i%5
                 if rain then u:box("beam",x,y,18,3,"DAF2FD",.41,nil,78)
-                else u:box("coinback",x,y,r,r,"FCFFFA",.45+i%8*.052) end
+                else u:box("coinback",x,y,r,r,s.weather==11 and "665144" or "FCFFFA",.45+i%8*.052) end
             end
         end
     end

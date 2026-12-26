@@ -61,7 +61,7 @@ local function tile(s,x,y,region)
         if dist>119 and s.map.shade>0 then high,timber=Land.habitat(s,t,high,richness) end
         if dist>113 and high>2.075 or dist>30 and high>2.456 then t.base="ridge"
         elseif r<.058+max(0,high)*.018 then t.base="stone"
-        elseif r<.09+max(0,high)*.018+(s.region==2 and .038 or 0) and (t.far or s.region~=4) then t.base="ore"
+        elseif r<.09+max(0,high)*.018+(s.region==2 and .038 or 0)+(s.map.land.mines or 0)*.124 and (t.far or s.region~=4) then t.base="ore"
         elseif n<.43+timber+region.wood then t.base="tree"
         end
     end
@@ -185,7 +185,8 @@ function W.survey(s,k,id)
         return t.site==d.site and 1 or 0,info.name
     end
     if id=="field" or id=="orchard" then
-        local f=t.fert*D.climates[s.region].farm
+        local f=t.fert*D.climates[s.region].farm*(s.map.land.farm or 1)
+        if id=="orchard" and s.province==12 then f=f*1.8 end
         if W.service(s,k,"hives",4) then f=f*1.18 end
         return f/100,"Fertility "..floor(f+.5).."%"
     end

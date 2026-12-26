@@ -1,5 +1,6 @@
 local D=require("sim.data")
 local W=require("sim.world")
+local Regions=require("sim.regions")
 local C={}
 local min,max,floor=math.min,math.max,math.floor
 function C.clamp(n,a,b) return min(b,max(a,n)) end
@@ -147,14 +148,14 @@ function C.summary(s)
     m.hp=m.hp/max(1,#s.people)
     return m
 end
-local weather={"Soft rain","Clear","Fair","Breezy","Misty","Dry spell","Gale","Snow","Blizzard","Hard frost"}
+local weather={"Soft rain","Clear","Fair","Breezy","Misty","Dry spell","Gale","Snow","Blizzard","Hard frost","Falling ash"}
 function C.weather(s,day)
     day=day or s.day
     local season=floor(day/24)%4+1
     local d=day%96
     local w=W.noise(s.seed,floor(day/4),39,11)
     local year=floor(day/96)
-    local base=7.9+14.45*math.sin((d-10)*math.pi/48)+D.climates[s.region].cold
+    local base=7.9+14.45*math.sin((d-10)*math.pi/48)+D.climates[s.region].cold+(Regions.spec(s).cold or 0)
     local temp=base+(w-.51)*7.6+(W.noise(s.seed,year,91,22)-.5)*3.2
     if day<6 then temp=max(temp,5.4) end
     local ix=w<.19 and 1 or w<.43 and 5 or w<.59 and 4 or w<.76 and 3 or 2
@@ -163,6 +164,7 @@ function C.weather(s,day)
         if ix==9 then temp=temp-5 end
     elseif season==2 and w>.78 then ix=6; temp=temp+4
     elseif w<.079 then ix=7 end
+    if (s.province or 1)>1 then temp,ix=Regions.weather(s,d,temp,ix,year) end
     return floor(temp+.5),weather[ix],ix
 end
 function C.snowcover(s)
@@ -177,7 +179,7 @@ function C.heat(s,p,temp)
     local home=not h and 1.67 or h.type=="rowhouse" and .38 or h.type=="house" and .54 or h.type=="hall" and 1.12 or 1
     return .611*cold*home*(p.coat>0 and .71 or 1)*(p.trait==2 and .75 or 1)
         *(s.tech.stoves and .8 or 1)*(s.policy.heat==1 and .8 or s.policy.heat==3 and 1.16 or 1)
-        *D.modes[s.mode].needs
+        *D.modes[s.mode].needs*(s.province==11 and 1.3 or 1)
 end
 function C.forecast(s,days)
     local f=0
