@@ -159,6 +159,23 @@ function W.active(s,k,id)
     end
     return false
 end
+local function rock(kind,id)
+    return id=="quarry" and (kind=="stone" or kind=="ridge") or id=="mine" and kind=="ore"
+end
+-- Look at queued gathering as well as unfinished works. A sweep with the
+-- harvest brush should never destroy a mine's final source of iron.
+function W.protected(s,k)
+    local kind=s.map.tiles[k].kind
+    local id=kind=="stone" and "quarry" or kind=="ore" and "mine"
+    if not id then return end
+    for _,b in ipairs(s.buildings) do
+        if b.type==id and W.within(k,b.k,D.building[id].radius) and
+           s.map.tiles[k].far==s.map.tiles[b.k].far then
+            local q=W.survey(s,b.k,id)
+            if q<=1 then return b end
+        end
+    end
+end
 function W.survey(s,k,id)
     local d=D.building[id]
     local t=s.map.tiles[k]
@@ -173,16 +190,19 @@ function W.survey(s,k,id)
         return f/100,"Fertility "..floor(f+.5).."%"
     end
     if id=="fish" then
-        local f=W.service(s,k,"fish",4) and .62 or 1
-        if s.region==4 then f=f*1.22 end
-        return f,f<1 and "Crowded fishing water" or "Open fishing water"
+        local n=0
+        for _,pier in ipairs(s.map.bytype.fish or {}) do
+            if k~=pier.k and pier.want>0 and W.within(k,pier.k,4) then n=n+1 end
+        end
+        local f=(s.region==4 and 1.22 or 1)/math.min(3.3,1+n*.56)
+        return f,(n==0 and "Open water" or "Shared fishing").." · "..floor(f*100+.5).."% yield"
     end
     if d.terrain=="wood" or id=="mine" or id=="quarry" then
         local n,q=0,0
         W.near(s,k,d.radius,function(a)
             if a.k~=k and a.far==t.far and not s.map.build[a.k] then
                 if a.kind=="tree" then n=n+1 end
-                if id=="quarry" and (a.kind=="stone" or a.kind=="ridge") or id=="mine" and a.kind=="ore" then q=q+1 end
+                if rock(a.kind,id) and not s.map.queue[a.k] then q=q+1 end
             end
         end)
         if d.terrain~="wood" then

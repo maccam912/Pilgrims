@@ -183,11 +183,17 @@ local function inspector(a)
             water={"River","Choose a bank for fishing and sawmills. A single bridge will span the channel."},
             sapling={"Sapling","This young tree will mature in "..((t.grows or s.day)-s.day).." days."}}
         local info=msgs[t.kind] or {t.bank and "Riverbank" or "Meadow","Open land. Tap Build to choose a structure for this spot."}
+        local protected=not s.map.queue[k] and W.protected(s,k)
+        if protected then info[2]="The last outcrop for a "..D.building[protected.type].name:lower()..". Its workers will keep gathering here." end
         u:icon(ids[t.kind] or "leaf",x+58,y+53,68)
         u:text(info[1],x+107,y+44,30,B.text,"serif","left",w-164)
         u:text("Fertility "..math.floor(W.survey(s,k,"field")*100).." %",x+108,y+78,18,B.gold,"bold","left")
         u:wrap(info[2],x+23,y+127,w-46,22,B.sub,"regular","left",4,28)
         local can=t.kind=="tree" or t.kind=="stone" or t.kind=="ore" or t.kind=="ruin"
+        if protected then
+            B.button(a,"look:"..protected.k,cx,y+h-52,w-40,67,"Visit worksite",protected.type,"gold")
+            return
+        end
         B.button(a,can and "mark_one" or "build_here",cx,y+h-52,w-40,67,
             can and (s.map.queue[k] and "Cancel order" or t.kind=="ruin" and "Search ruin" or "Gather") or "Build here",
             can and "axe" or "build","gold")

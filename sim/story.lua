@@ -228,7 +228,8 @@ local function next_tale(s,low,high)
     return tales[pick]
 end
 function S.permitted(s,r)
-    if r.guests and (C.beds(s)<#s.people+r.guests or #s.people+r.guests>180) then return false,"Needs "..r.guests.." free beds" end
+    if r.guests and #s.people+r.guests>D.population_limit then return false,"Village limit of "..D.population_limit end
+    if r.guests and C.beds(s)<#s.people+r.guests then return false,"Needs "..r.guests.." free beds" end
     local ok,missing,n=C.can(s,r.cost)
     if not ok then return false,"Short "..n.." "..D.item[missing].name:lower() end
     return true
@@ -274,10 +275,9 @@ function S.day(s)
     if d==42 and s.day>96 then threat(s) end
     if s.day==12 then s.event=next_tale(s,1,1)
     elseif d==28 or d==61 then
-        if s.policy.arrivals and #s.people<min(180,C.beds(s)) then
+        if s.policy.arrivals and #s.people<min(D.population_limit,C.beds(s)) then
             s.event=visitors(s)
             if s.policy.arrivals=="safe" then
-                local n=s.event.choices[1].guests
                 if C.days(s)>21 and s.mood>=57 and s.warm>=.99 and s.stock.firewood>=C.forecast(s,16) then
                     S.choose(s,S.permitted(s,s.event.choices[1]) and 1 or 2)
                     s.map.milestone="Visitors welcomed"

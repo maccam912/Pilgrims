@@ -15,7 +15,7 @@ local D = {
         {name="Exile", note="Scarce stores, harsher weather and faster wear.", stock=.72, needs=1.12, harsh=1.22},
     },
     stock_order = {"log","stone","firewood","plank","ore","coal","tools","coat","herbs","hide","wool","flax","cloth","grain","flour","ale","berries","fish","meat","roots","apple","bread","smoked","honey","coin"},
-    item = {}, building = {}, tech = {}, branches = {}, build_groups = {},
+    item = {}, building = {}, tech = {}, branches = {}, build_groups = {}, population_limit=360,
     food = {"fish","meat","berries","apple","roots","bread","smoked","honey"}
 }
 local function item(id,name,price,limit,desc,rot)

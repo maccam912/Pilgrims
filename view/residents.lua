@@ -43,7 +43,7 @@ function M.work(a)
         for _,b in ipairs(s.buildings) do if b.done and D.building[b.type].beds then list[#list+1]=b end end
     elseif a.tab==4 then list=s.memorial end
     local caption=m.idle.." available     "..m.workers.." at work     "..m.builders.." building or gathering     "..m.young.." children     "..m.away.." away"
-    if a.tab==3 then caption=C.beds(s).." beds   ·   "..#s.people.." residents   ·   "..m.clothed.." wearing coats" end
+    if a.tab==3 then caption=C.beds(s).." beds   ·   "..#s.people.." / "..D.population_limit.." residents   ·   "..m.clothed.." wearing coats" end
     if a.tab==4 then caption=s.deaths.." deaths   ·   "..s.births.." births" end
     u:text(caption,cx,y+169,20,B.sub,"regular",nil,w-64)
     local first,last=B.pages(a,#list,5,cx,y+h-48,275)

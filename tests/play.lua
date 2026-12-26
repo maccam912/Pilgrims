@@ -10,16 +10,42 @@ function P.site(s,id,edge)
         return
     end
     local top,at=-1e9
-    local range=math.min(31,11+math.floor(#s.buildings/60)*3)
+    local spread=#s.buildings>18
+    local range=math.min(45,11+math.floor(#s.buildings/32)*3)
+    if id=="fish" then range=range+8 end
+    local need={}
+    local service=id=="market" or id=="well" or id=="watch"
+    if spread and (service or def.store) then
+        for _,b in ipairs(s.buildings) do
+            local kind=D.building[b.type]
+            if service and kind.beds and not W.service(s,b.k,id) or not service and kind.jobs>0 then
+                local minutes=1000
+                for _,k in ipairs(s.map.stores) do minutes=math.min(minutes,W.distance(k,b.k)) end
+                if minutes>4 or service then need[#need+1]=b.k end
+            end
+        end
+    end
     for y=-range,range do for x=-range,range do
         local t=s.map.tiles[W.key(x,y)]
         if (not edge or t.far) and W.allowed(s,id,t.k) then
             local q=W.survey(s,t.k,id)
             local dist=math.abs(t.x)+math.abs(t.y)
             local want=(id=="hunt" or id=="forester" or id=="gather") and 15 or 4
+            if id=="fish" then want=38 end
             local v=q*want-dist-(s.roads[t.k] and 4 or 0)-(t.kind=="tree" and 2 or 0)
             if t.bank and D.building[id].terrain~="bank" then v=v-5 end
             if id=="forester" and W.service(s,t.k,"gather",3) then v=v-4 end
+            if spread and not t.wet then
+                -- Reserve lanes, seek intact forests and serve distant producers.
+                if (x+1)%4==0 or (y+1)%4==0 then v=v-13 end
+                if def.terrain=="wood" then v=v+q*16 end
+                if id=="field" or id=="orchard" then v=v+(q-.7)*17 end
+                if def.beds and W.service(s,t.k,"well") then v=v+2 end
+                for _,key in ipairs(need) do
+                    local d=W.distance(key,t.k)
+                    if d<=6 then v=v+(7-d)*.81 end
+                end
+            end
             if v>top then at=t.k;top=v end
         end
     end end
@@ -30,6 +56,13 @@ function P.place(s,id,edge)
         local k=P.site(s,id,edge)
         if k then
             local ok,_,b=E.place(s,id,k)
+            if ok and #s.buildings>18 and not s.map.tiles[k].wet then
+                W.near(s,k,2,function(t)
+                    if not t.kind and not s.roads[t.k] and ((t.x+1)%4==0 or (t.y+1)%4==0) then
+                        E.road(s,t.k,true)
+                    end
+                end)
+            end
             return ok and b
         end
     end

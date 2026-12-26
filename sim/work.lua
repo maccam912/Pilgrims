@@ -91,6 +91,8 @@ function E.mark(s,k,on)
         if on then return false,"Already marked" end
         unmark(s,k); return true,"Order cancelled"
     elseif on==false then return false,"No order" end
+    local dependent=W.protected(s,k)
+    if dependent then return false,"Last outcrop for a "..D.building[dependent.type].name:lower() end
     local o={k=k,kind=t.kind,remaining=t.kind=="tree" and 1.25 or t.kind=="ruin" and 3.5 or 1.86}
     s.orders[#s.orders+1]=o
     s.map.queue[k]=o; s.reassign=true
@@ -449,7 +451,13 @@ local function relax(s,p)
         local k=W.key(x+W.rand(s,7)-4,y+W.rand(s,7)-4)
         local t=s.map.tiles[k]
         if not t or t.wet or t.far~=s.map.tiles[home].far or t.kind then k=home end
-        if not C.adult(s,p) and W.count(s,"school")>0 and s.day%3==0 then k=s.map.bytype.school[1].k end
+        if not C.adult(s,p) and s.day%3==0 and W.count(s,"school")>0 then
+            local dist=18
+            for _,b in ipairs(s.map.bytype.school) do
+                local d=W.distance(home,b.k)
+                if d<dist and b.want>0 then dist=d;k=b.k end
+            end
+        end
         p.wander=k; p.pause_until=s.day*12+s.tick+W.rand(s,13)+6
     end
     W.walk(s,p,p.wander)

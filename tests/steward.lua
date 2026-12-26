@@ -11,7 +11,8 @@ local function tally(s)
         c[b.type]=(c[b.type] or 0)+1
         if not b.done then c.sites=c.sites+1 end
     end
-    c.beds=4+4*(c.cabin or 0)+6*(c.house or 0)
+    c.beds=0
+    for _,id in ipairs(D.homes) do c.beds=c.beds+(c[id] or 0)*D.building[id].beds end
     return c
 end
 local function listed(s,kind)

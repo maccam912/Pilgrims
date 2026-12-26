@@ -18,7 +18,7 @@ local function paint(a)
         local b=s.map.build[t.k]
         local id
         if b then
-            id=b.type=="bridge" and "crossing" or b.type=="field" and "field" or b.type=="cabin" and "home" or b.type=="house" and "home" or "town"
+            id=b.type=="bridge" and "crossing" or b.type=="field" and "field" or G.data.building[b.type].beds and "home" or "town"
         elseif s.roads[t.k] then id="road"
         elseif t.kind then id=t.kind=="sapling" and "tree" or t.kind
         elseif t.fert>100 then id="green" else id="empty" end

@@ -134,7 +134,7 @@ local function morale(s,preview)
 end
 local function grow(s)
     local count=#s.people
-    if count>=C.beds(s) or count>=180 or s.fed<.99 or s.warm<.99 or s.mood<53 or C.days(s)<12 then return end
+    if count>=C.beds(s) or count>=D.population_limit or s.fed<.99 or s.warm<.99 or s.mood<53 or C.days(s)<12 then return end
     if s.policy.family==false then return end
     local parents={}
     for _,p in ipairs(s.people) do
@@ -205,7 +205,7 @@ function L.advance(s)
         end
         s.map.paths={}; s.map.depots={}
     end
-    if s.day%24==5 then grow(s) end
+    if s.day%24==5 or #s.people>=162 and s.day%24==17 then grow(s) end
     s.reassign=true
 end
 L.morale=morale
