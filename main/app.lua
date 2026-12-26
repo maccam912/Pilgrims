@@ -1,0 +1,197 @@
+local G=require("sim.game")
+local D,C,W,E,S=G.data,G.core,G.world,G.work,G.story
+local Storage=require("main.storage")
+local Valley=require("view.valley")
+local Draw=require("view.draw")
+local App={}
+App.__index=App
+function App.new()
+    local self=setmetatable({},App)
+    self.ui=Draw.new(); self.settings=Storage.settings()
+    self.ambient=0; self.walktime=0; self.time=0; self.part=0
+    self.page=nil; self.stack={}; self.flash=0; self.speed=1;self.before=1
+    self.camera=Valley.origin(); self.flashes={}
+    self.seed=7346;self.mode=2;self.region=1;self.group=1;self.tab=1;self.index=1
+    self.slots,self.latest=Storage.list()
+    self.android=sys.get_sys_info().system_name=="Android"
+    self.savein=0; self.savedAt=0;self.hulls={}
+    return self
+end
+function App:dirty()
+    if self.s then self.savein=self.savein>0 and self.savein or 1.1 end
+end
+function App:save(manual)
+    if not self.s or not self.slot then return false end
+    local record=Storage.save(self.slot,self.s,self.camera,self.savedAt)
+    if not record then
+        self:toast("Save failed. Check free space.",true);self.savein=15;return false
+    end
+    self.savedAt=record.stamp;self.latest=record;self.slots[self.slot]=record
+    self.savein=0
+    if manual then self:toast("Saved "..self.s.name) end
+    return true
+end
+function App:open(name,replace)
+    if self.page and not replace then
+        self.stack[#self.stack+1]={page=self.page,index=self.index,tab=self.tab,group=self.group,
+            plan=self.plan,item=self.item,person=self.person,topic=self.topic,focus=self.focus}
+    end
+    self.page=name;self.index=1;self.tab=1;self.maxpage=1;self.openTime=0
+    self.camera.dx=0;self.camera.dy=0
+end
+function App:clear(keep)
+    self.page=nil; self.stack={}; self.maxpage=1
+    if not keep then self.sel=nil; self.radius=nil; self.tool=nil; self.anchor=nil end
+end
+function App:back()
+    if self.page=="event" or self.page=="over" then return end
+    if self.page then
+        self.openTime=.25
+        local old=table.remove(self.stack)
+        self.page=old and old.page or nil
+        if old then
+            self.tab=old.tab;self.index=old.index;self.group=old.group;self.plan=old.plan
+            self.item=old.item;self.person=old.person;self.topic=old.topic;self.focus=old.focus
+        end
+        self.maxpage=1
+        return
+    end
+    if self.tool or self.sel then self:clear();return end
+    if self.s then self:open("menu") end
+end
+function App:toast(text,bad)
+    if not text then return end
+    self.message=text;self.flash=bad and 3.1 or 2.35;self.bad=bad
+end
+function App:result(ok,message)
+    self:toast(message,not ok)
+    if ok then self:dirty() end
+    return ok
+end
+function App:ask(name,summary,action,icon,fn)
+    self.confirm={name=name,note=summary,action=action,icon=icon,fn=fn}
+    self:open("confirm")
+end
+function App:start(s,slot,camera,stamp)
+    self:clear()
+    self.s=s; self.slot=slot; self.flashes={}; self.savedAt=stamp or 0
+    self.camera=camera or Valley.origin()
+    self.part=0;self.group=1;self.plan="cabin";self.warnings=G.warnings(s)
+    self.route=1;self.qty=1;self.miniVersion=nil
+    self.flash=0;self.speed=stamp and 0 or 1;self.before=1
+    self.repeatBuild=false;self.nextwarn=1;self.lastnotice=s.notice
+    self.pulse=0;self.savein=0
+    if not stamp then self:save(false) end
+    if s.over then self:open("over") elseif s.event then self:open("event") end
+end
+function App:load(slot)
+    local s,cam,stamp=Storage.load(slot)
+    if not s then return self:toast("Could not read this settlement",true) end
+    self:start(s,slot,cam,stamp)
+end
+function App:found(slot)
+    if not slot then
+        for i=1,Storage.size do if not self.slots[i] then slot=i;break end end
+    end
+    if not slot then self.replace=true;self:open("slots");return end
+    local s=G.new(self.seed,self.region,self.mode)
+    self:start(s,slot)
+end
+function App:inspect(k)
+    self:clear()
+    local s=self.s
+    local b=s.map.build[k]
+    self.sel=b and b.k or k
+    if b then self.radius=D.building[b.type].radius end
+    Valley.center(self,self.sel,math.min(224,self.ui.w*.18))
+end
+function App:pick_plan(id)
+    for i,g in ipairs(D.build_groups) do for _,key in ipairs(g.ids) do
+        if key==id then self.group=i;self.plan=id;return end
+    end end
+end
+function App:changed()
+    local s=self.s
+    if s.reassign then E.assign(s) end
+    self.warnings=G.warnings(s)
+    self:dirty()
+end
+function App:mapTap(x,y)
+    if not self.s or self.page then return end
+    local s=self.s
+    local k=Valley.pick(self,x,y,self.tool=="mark")
+    if k==0 then return end
+    if self.tool=="mark" then self:result(E.mark(s,k));self:changed()
+    elseif self.tool=="road" then self:result(E.road(s,k,not s.roads[k]));self:changed()
+    elseif self.tool then
+        self.sel=k
+    elseif self.sel then
+        if self.sel==k or not s.map.build[k] then self:clear()
+        else self:inspect(k) end
+    else self:inspect(k) end
+end
+function App:brush(k)
+    if not self.tool or k==0 or not self.touch then return end
+    local t=self.touch
+    if t.draw==nil then
+        t.draw=not (self.tool=="road" and self.s.roads[k] or self.tool=="mark" and self.s.map.queue[k])
+    end
+    if t.brushed==k then return end
+    t.brushed=k
+    local ok
+    if self.tool=="road" then ok=E.road(self.s,k,t.draw)
+    elseif self.tool=="mark" then ok=E.mark(self.s,k,t.draw) end
+    if ok then self:dirty() end
+end
+function App:timeAction(key)
+    if not self.s or self.page then return end
+    if key=="pause" then
+        if self.speed>0 then self.before=self.speed; self.speed=0 else self.speed=self.before end
+    elseif key=="speed" then
+        local current=self.speed>0 and self.speed or self.before
+        self.speed=current==1 and 3 or current==3 and 8 or 1;self.before=self.speed
+    elseif key=="one" then self.speed=1
+    elseif key=="two" then self.speed=3
+    elseif key=="three" then self.speed=8 end
+end
+function App:update(dt)
+    self.time=self.time+dt;self.ambient=self.ambient+dt
+    self.flash=math.max(0,self.flash-dt)
+    self.openTime=(self.openTime or 0)+dt
+    if not self.s then return end
+    local s=self.s
+    local wasPaused=self.page or self.speed==0
+    Valley.update(self,dt)
+    if not wasPaused then
+        self.part=self.part+dt*self.speed*D.ticks/D.day_seconds
+        self.walktime=self.walktime+dt*self.speed
+        while self.part>=1 and not self.page do
+            self.part=self.part-1
+            G.step(s)
+            if s.tick==0 then
+                self.warnings=G.warnings(s)
+                if s.day%3==0 then self:dirty() end
+                if s.map.milestone then self:toast(s.map.milestone.."  ·  Complete");s.map.milestone=nil end
+            end
+            if s.over or s.event then
+                self.touch=nil; self.part=0
+                self:open(s.over and "over" or "event"); self:save(false)
+            end
+        end
+    end
+    for i=#self.flashes,1,-1 do
+        local f=self.flashes[i];f.life=f.life-dt*.759
+        if f.life<=0 then table.remove(self.flashes,i) end
+    end
+    local fx=s.map.effects
+    if #fx>0 then
+        if not self.settings.still then
+            for _,e in ipairs(fx) do
+                if #self.flashes<11 and (e.n>0 or e.id=="build") then e.life=1; self.flashes[#self.flashes+1]=e end
+            end
+        end
+        s.map.effects={}
+    end
+    if self.savein>0 then self.savein=self.savein-dt; if self.savein<=0 then self:save(false) end end
+end
+return App

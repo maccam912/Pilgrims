@@ -1,0 +1,90 @@
+local G=require("sim.game")
+local D,C,W,E,S=G.data,G.core,G.world,G.work,G.story
+local Valley=require("view.valley")
+local M={}
+local floor,min,max=math.floor,math.min,math.max
+local function settings(a,key)
+    a.settings[key]=not a.settings[key]
+    require("main.storage").settings(a.settings)
+end
+local function begin(a,slot)
+    if a.replace and a.slots[slot] then
+        local old=a.slots[slot]
+        a:ask("Replace "..old.name.."?", "This starts a new settlement in slot "..slot.." and replaces the previous settlement. This cannot be undone.","Replace","alert",function() a:found(slot) end)
+    elseif a.slots[slot] then a:load(slot)
+    else a.replace=false; a:open("new") end
+end
+function M.press(a,key,arg)
+    if not key or key=="noop" then return end
+    local s=a.s
+    local action,val=key:match("^([^:]+):?(.*)$")
+    local n=tonumber(val)
+    if key=="back" or key=="cancel" or key=="outside" then a:back()
+    elseif key=="new" then
+        a.replace=false;a:open("new")
+    elseif key=="roll" then a.seed=(a.seed*48271+floor(a.time*10)+2981)%999983
+    elseif action=="climate" then a.region=n
+    elseif action=="difficulty" then a.mode=n
+    elseif key=="found" then a:found()
+    elseif key=="continue" then a:load(a.latest.slot)
+    elseif key=="slots" then a.replace=false;a:open("slots")
+    elseif key=="confirm" then a.confirm.fn()
+    elseif action=="slot" then begin(a,n)
+    elseif key=="title" then
+        if a:save(false) then a:clear();a.s=nil;a.slot=nil;a.flash=0 end
+    elseif key=="retry" then
+        a:ask("A fresh start?", "Begin this valley again with the founding group. The old settlement will be replaced.","Start again","loop",function()
+            a.seed=s.seed;a.region=s.region;a.mode=s.mode;a:found(a.slot)
+        end)
+    elseif key=="save" then a:save(true)
+    elseif key=="guide" or key=="settings" or key=="credits" then a:open(key)
+    elseif action=="toggle" then settings(a,val)
+    elseif key=="next" or key=="prev" then a.index=C.clamp(a.index+(key=="prev" and -1 or 1),1,a.maxpage or 1)
+    elseif not s then return false
+    elseif key=="speed" or key=="pause" or key=="one" or key=="two" or key=="three" then a:timeAction(key)
+    elseif key=="menu" then a:open("menu")
+    elseif action=="nav" then
+        if val=="home" then Valley.center(a,W.center) else Valley.zoom(a,a.camera.z*(val=="plus" and 1.21 or 1/1.21)) end
+    elseif key=="build" or key=="build_here" then
+        a.anchor=key=="build_here" and a.sel or nil
+        a:open("build")
+    elseif action=="group" then a.group=n;a.plan=D.build_groups[n].ids[1]
+    elseif action=="plan" then a.plan=val
+    elseif key=="prepare" then
+        local ok,msg=E.available(s,a.plan)
+        if not ok then a:toast(msg,true); return end
+        local k=a.anchor
+        a:clear();a.tool=a.plan;a.sel=k;a.radius=D.building[a.tool].radius
+        a.repeatBuild=false
+    elseif key=="repeat" then a.repeatBuild=not a.repeatBuild
+    elseif key=="place" then
+        if not a.sel then a:toast("Tap a site on the map first",true);return end
+        local ok,msg=E.place(s,a.tool,a.sel)
+        if not ok then a:toast(msg,true);return end
+        local id=a.tool
+        if a.repeatBuild and not D.building[a.tool].unique then a.sel=nil else a:clear() end
+        a:toast(D.building[id].name.." ordered"..(a.speed==0 and "  ·  Press play to work" or ""))
+        a:changed()
+    elseif key=="mark" or key=="road" then a:clear();a.tool=key
+    elseif key=="finish" then a:clear();a:changed()
+    elseif key=="mark_one" then
+        if a:result(E.mark(s,a.sel)) then a:clear();a:changed() end
+    elseif key=="less" or key=="more" or key=="priority" or key=="recipe" or key=="remove" then
+        local b=s.map.build[a.sel]
+        if not b then return end
+        if key=="priority" then b.priority=not b.priority;s.reassign=true;a:toast(b.priority and "High priority" or "Normal priority")
+        elseif key=="recipe" then a:result(E.cycle(s,b))
+        elseif key=="remove" then
+            local note=b.done and "Half the materials will be reclaimed." or "All reserved materials will be returned."
+            if b.residents and b.residents>0 then note=note.." "..b.residents.." people live here." end
+            a:ask(D.building[b.type].name,note,b.done and "Dismantle" or "Cancel build",b.type,function()
+                a:result(E.remove(s,b.k));a:clear();a:changed()
+            end)
+        else E.staff(s,b,key=="less" and -1 or 1) end
+        a:changed()
+    elseif action=="choice" then
+        if a:result(S.choose(s,n)) then a.page=nil;a:changed() end
+    else return false end
+    return true
+end
+return M

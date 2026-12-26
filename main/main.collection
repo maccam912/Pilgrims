@@ -1,0 +1,5 @@
+name: "Pilgrims"
+instances {
+  id: "village"
+  prototype: "/main/village.go"
+}

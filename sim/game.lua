@@ -50,7 +50,7 @@ end
 function G.restore(s)
     assert(s.schema==G.version,"Unknown village format")
     assert(s.people and s.buildings and s.stock,"Missing village records")
-    W.restore(s); C.house(s); E.assign(s)
+    W.restore(s); C.house(s); E.assign(s); L.morale(s,true)
     return s
 end
 function G.step(s)
@@ -75,7 +75,7 @@ function G.warnings(s)
     if C.days(s)<10 then add("food",math.floor(C.days(s)).." days of food","stores") end
     if s.stock.firewood<C.forecast(s,12) then add("heat","Short on firewood","stores") end
     if s.stock.tools<1 then add("tools","Out of tools","stores") end
-    if m.sick>0 then add("heart",m.sick.." sick","people") end
+    if m.sick>0 then add("heart",m.sick.." sick","work") end
     if s.mood<35 then add("heart","Morale is low","mood") end
     return a
 end

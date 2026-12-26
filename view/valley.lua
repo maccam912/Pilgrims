@@ -1,0 +1,347 @@
+-- Terrain, ornaments and settlement all use a 2:1 orthographic ground grid.
+local Draw=require("view.draw")
+local sprites=Draw.sprites
+local G=require("sim.game")
+local C,W,E,D=G.core,G.world,G.work,G.data
+local F={}
+local ceil,sin,cos,floor,pi,min,max,abs=math.ceil,math.sin,math.cos,math.floor,math.pi,math.min,math.max,math.abs
+local function blend(a,b,f) return a+(b-a)*f end
+local tree={"fir1","fir2","fir3","oak","birch"}
+function F.origin()
+    return {x=2,y=-25,z=1.11,dx=0,dy=0}
+end
+function F.view(a,x,y)
+    local c=a.camera
+    return a.ui.w*.5+((x-y)*72-c.x)*c.z,a.ui.h*.5+((x+y)*36-c.y)*c.z
+end
+function F.tile(a,x,y)
+    local c=a.camera
+    local u,v=((x-a.ui.w*.5)/c.z+c.x)/144,((y-a.ui.h*.5)/c.z+c.y)/72
+    return W.key(floor(u+v+.5),floor(v-u+.5))
+end
+function F.clamp(c)
+    local u,v=c.x/144,c.y/72
+    local x,y=C.clamp(u+v,1-W.R,W.R-1),C.clamp(v-u,1-W.R,W.R-1)
+    c.x=(x-y)*72;c.y=(x+y)*36
+end
+function F.zoom(a,nextz,x,y)
+    local c=a.camera
+    nextz=C.clamp(nextz,.56,2.38)
+    x=x or a.ui.w*.5; y=y or a.ui.h*.5
+    c.x=c.x+(x-a.ui.w*.5)*(1/c.z-1/nextz)
+    c.y=c.y+(y-a.ui.h*.5)*(1/c.z-1/nextz)
+    c.z=nextz;c.goal=nil;F.clamp(c)
+end
+function F.center(a,k,offset)
+    local x,y=W.xy(k)
+    local c=a.camera
+    c.dx=0;c.dy=0
+    c.goal={(x-y)*72+(offset or 0)/c.z,(x+y)*36-27}
+end
+function F.update(a,dt)
+    local c=a.camera
+    if c.goal then
+        local k=1-math.exp(-12.5*dt)
+        c.x=blend(c.x,c.goal[1],k);c.y=blend(c.y,c.goal[2],k)
+        if abs(c.x-c.goal[1])+abs(c.y-c.goal[2])<.4 then c.goal=nil end
+    elseif not a.touch then
+        c.x=c.x+c.dx*dt;c.y=c.y+c.dy*dt
+        c.dx=c.dx*math.exp(-8.4*dt);c.dy=c.dy*math.exp(-8.4*dt)
+        if abs(c.dx)<1 then c.dx=0 end
+        if abs(c.dy)<1 then c.dy=0 end
+    end
+    F.clamp(c)
+end
+local function image(u,id,x,y,z,flip,col,alpha)
+    local meta=sprites[id]
+    local h=flip and -z or z
+    u:box(id,x+meta[3]*h,y+meta[4]*z,meta[1]*h,meta[2]*z,col,alpha)
+end
+local function shadow(u,x,y,w,z,alpha)
+    u:box("shadow",x+w*z*.067,y+2*z,w*z,w*z*.462,"182321",alpha or .4)
+end
+local function land(a,s,u,c)
+    local n=u:box("terrain",u.w*.5,u.h*.5,u.w,u.h)
+    gui.set(n,"camera",vmath.vector4(c.x,c.y,u.w/c.z,u.h/c.z))
+    gui.set(n,"climate",vmath.vector4(s.phase,s.width,s.day%96,a.ambient%2048))
+end
+local function visual(s,b,anim)
+    if not b.done then return "site" end
+    if b.type=="field" then
+        if (b.sown or 0)<1 or b.harvest>=1 then return "furrows" end
+        if b.growth<.71 then return "greenplot" end
+        return b.crop=="grain" and "field" or b.crop.."plot"
+    end
+    if b.type=="mill" and b.staff>0 then
+        local t=floor(anim*10)%12
+        if t>0 then return string.format("mill%02d",t) end
+    end
+    return b.type
+end
+local function art(s,t,anim,snow)
+    local b=s.map.build[t.k]
+    local id,scale
+    if b then
+        id=visual(s,b,anim);scale=1
+        if b.type=="bridge" and not b.done and b.k~=t.k then return end
+    elseif t.kind=="tree" or t.kind=="sapling" then
+        local index=t.alt<.54 and floor(t.flavor*23)%3+1 or (t.flavor>.237 and 4 or 5)
+        id=tree[index]
+        if not snow and (s.day%96)>=47+t.flavor*12 and index>3 then id=index==4 and "golden" or "russet" end
+        scale=(.758+t.flavor*.477)*(t.kind=="sapling" and .426 or 1)
+    elseif t.kind=="ore" then id,scale="ironstone",.85+t.flavor*.36
+    elseif t.kind=="ridge" then id,scale="ridge",1.32+t.flavor*.569
+    elseif t.kind=="stone" then id,scale="boulder",.92+t.flavor*.41
+    elseif t.kind=="ruin" then id,scale="ruin",1.08
+    end
+    if snow and id and sprites[id.."_snow"] then id=id.."_snow" end
+    return id,scale
+end
+local function path(u,x,y,z,angle,snow)
+    u:box("beam",x,y,92*z,41*z,snow and "907F71" or "725031",.64,nil,angle)
+    u:box("beam",x,y-1*z,91*z,30*z,snow and "BBAA94" or "D9AC72",.9,nil,angle)
+end
+local function road(u,s,t,x,y,z,snow)
+    local k=t.k
+    local function link(d,dx,dy)
+        local nx=k+d
+        if s.roads[nx] or s.map.build[nx] then
+            if d>0 or not s.roads[nx] then path(u,x+dx*z,y+dy*z,z,dx*dy<0 and 26.565 or -26.565,snow) end
+        end
+    end
+    link(1,36,18);link(-1,-36,-18);link(W.N,-36,18);link(-W.N,36,-18)
+    u:box("dirt",x,y,43*z,20*z,snow and "BBAA94" or "D0A472",.89)
+    for j=1,3 do
+        u:box("lozenge",x+sin(t.alt*100+j*34)*10*z,y+cos(t.flavor*20*j)*6*z,7*z,3*z,"DAC298",.79)
+    end
+end
+local function valid(s,id,t)
+    local m=s.map
+    if m.build[t.k] or m.queue[t.k] or t.far and not m.far or abs(t.x)>=W.R or abs(t.y)>=W.R then return false end
+    if id=="bridge" then return t.wet end
+    if t.wet or t.kind and t.kind~="tree" and t.kind~="sapling" then return false end
+    local d=D.building[id]
+    if id=="road" then return not t.kind end
+    if d.terrain=="bank" then return t.bank end
+    if d.terrain=="far" then return t.far end
+    if d.terrain=="stone" or d.terrain=="ore" then return W.survey(s,t.k,id)>0 end
+    return true
+end
+local doors={cabin=true,house=true,fish=true,gather=true,hunt=true,hall=true,tavern=true}
+local chimneys={cabin={-30,-75},house={-32,-94},healer={-33,-74},forester={-59,-68},smoke={-8,-82},smith={-21,-89},bakery={-29,-84},clinic={-29,-90},bath={-28,-85},kiln={0,-59}}
+local function smoke(a,u,x,y,z,b,winter)
+    local pair=chimneys[b.type]
+    if pair and (b.staff>0 or b.residents and b.residents>0 and (winter or a.s.temp<15)) then
+        local adv=a.ambient*.42+b.k*.39
+        local wind=a.s.weather==7 and 42 or 17
+        for i=1,4 do
+            local t=(adv+i*.25)%1
+            local r=13+25*t
+            u:box("glow",x+(pair[1]+sin(t*4)*3+t*wind)*z,y+(pair[2]-47*t)*z,r*z,r*1.29*z,"FCF3DB",.52*(1-t))
+        end
+    end
+end
+local function people(a,s,rows,u)
+    local c=a.camera
+    local z=c.z
+    local m=s.map
+    for _,p in ipairs(s.people) do if not p.away then
+        local x,y=W.position(s,p)
+        local dx,dy=x-(p.px or x),y-(p.py or y)
+        local travel=abs(dx)+abs(dy)>.004
+        local frac=math.min(1,a.part or 1)
+        x=x-dx*(1-frac);y=y-dy*(1-frac)
+        local building=m.build[p.k]
+        local off=((p.id*147)%19-9)*.015
+        x=x+off+.07; y=y-off+.101
+        if not travel and building and building.type~="bridge" then y=y+.52; x=x+.18 end
+        local sx,sy=F.view(a,x,y)
+        if sx>=-60 and sy>=-60 and sx<u.w+60 and sy<u.h+70 then
+            local back=dy+dx<0 and "1" or "0"
+            local step=travel and floor((a.walktime*9+p.id)%8) or 2
+            local id="walker"..p.outfit..back..step
+            local rz=z*(C.adult(s,p) and .9 or .702)
+            local key=x+y
+            local row=floor(key+.062)
+            if rows[row] then
+                local list=rows[row]
+                list[#list+1]={sx,sy,id,rz,dx-dy<0,p.load,key}
+            end
+        end
+    end end
+end
+local function live(a,s,u,c)
+    local z=c.z
+    local snow=s.day%96>=72 and s.day%96<=93
+    local marked=a.sel
+    local mode=a.tool
+    local low=max(-2*W.R,floor((c.y-u.h*.5/z-67)/36))
+    local high=min(2*W.R,ceil((c.y+u.h*.5/z+215)/36))
+    local left=floor((c.x-u.w*.5/z-145)/72)
+    local right=ceil((c.x+u.w*.5/z+145)/72)
+    local objects,rows={},{}
+    local hilites={}
+    local m=s.map
+    local drawn={}
+    a.hulls=drawn
+    local margin=min(170,z*155)
+    for i=low,high do
+        objects[i]={};rows[i]={}
+        for j=left+(i-left)%2,right,2 do
+            local x,y=(i+j)*.5,(i-j)*.5
+            local k=W.key(x,y)
+            local t=m.tiles[k]
+            if t then
+                local sx,sy=u.w*.5+(j*72-c.x)*z,u.h*.5+(i*36-c.y)*z
+                local b=m.build[k]
+                local id,scale=art(s,t,a.walktime,snow)
+                if not b and id and t.kind~="ridge" then
+                    sx=sx+z*(t.flavor-.5)*28;sy=sy+z*(t.alt-.5)*17
+                end
+                if b and not t.wet then
+                    u:box("dirt",sx,sy+2*z,158*z,83*z,snow and "908873" or "8C603A",.58)
+                    u:box("dirt",sx,sy,132*z,65*z,snow and "D0CCBC" or "C89660",.73)
+                elseif s.roads[k] then road(u,s,t,sx,sy,z,snow)
+                elseif not t.wet and t.kind~="ridge" then
+                    if t.kind=="tree" then
+                        u:box("dirt",sx,sy+6*z,180*z,83*z,snow and "81A4BB" or "355D38",.32)
+                    end
+                    if not snow and (t.alt>.68 or t.bank) and z>.65 then
+                        local sid=t.bank and (t.alt>.42 and "reeds" or "pebble") or (t.flavor>.55 and "flowers" or (t.alt>.942 and "bush" or "pebble"))
+                        local jitter=t.bank and ((t.far and -1 or 1)*t.shore*62) or ((t.flavor-.5)*64)
+                        image(u,sid,sx+jitter*z,sy+(t.bank and jitter*.5 or 19*(t.alt-.5))*z,z*(.39+t.flavor*.589),t.alt>.5,nil,.91)
+                    end
+                end
+                if mode and mode~="mark" and sy>0 and sy<u.h+36*z and sx>0 and sx<u.w+72*z then
+                    local ok=valid(s,mode,t)
+                    local clr=ok and "FFF5C7" or "A35638"
+                    if ok and (mode=="bridge" or mode=="fish" or mode=="sawyer" or mode=="mine" or mode=="quarry") then
+                        u:box("lozenge",sx,sy,141*z,70*z,"5AFFBC",.47)
+                    end
+                    u:box("tileline",sx,sy,144*z,72*z,clr,ok and .64 or .145)
+                end
+                if k==marked or mode and mode=="mark" and m.queue[k] then
+                    u:box("lozenge",sx,sy,146*z,73*z,"FFDA79",.59)
+                    u:box("tileline",sx,sy,150*z,75*z,"FFECB0")
+                    u:box("tileline",sx,sy,155*z,77*z,"FFECB0",.62)
+                elseif a.radius and marked and W.within(marked,k,a.radius) and not t.wet then
+                    u:box("lozenge",sx,sy,144*z,72*z,"85DC9C",.21)
+                end
+                if id then
+                    local sz=scale*z
+                    if not t.wet then
+                        if b then
+                            u:box("dirt",sx+16*z,sy-8*z,151*z,64*z,"14282A",.41,nil,13)
+                            shadow(u,sx,sy,b.type=="well" and 69 or 131,z,.47)
+                        else
+                            local wd=t.kind=="ridge" and 116 or (t.kind=="tree" and 71 or 64)
+                            u:box("dirt",sx+28*sz,sy-9*sz,wd*1.46*sz,wd*.53*sz,"12292A",.32,nil,17)
+                            shadow(u,sx,sy,wd,sz,.4)
+                        end
+                    end
+                    local row=objects[i]
+                    local alpha=1
+                    if not b and (mode and mode~="mark" or a.thin) and t.kind=="tree" then alpha=.39 end
+                    row[#row+1]={id,sx,sy,sz,alpha,b,k,t}
+                end
+            end
+        end
+    end
+    people(a,s,rows,u)
+    for i=low,high do
+        for _,v in ipairs(objects[i]) do
+            local id,x,y,sz,alpha,b,k,t=unpack(v,1,8)
+            local tint=(a.place==k and mode and "C8DAA5" or nil)
+            image(u,id,x,y,sz,false,tint,alpha)
+            local dim=sprites[id]
+            if b or t.kind and t.kind~="ridge" then
+                local top=dim[4]-.5*dim[2]
+                local w=dim[1]*sz
+                drawn[#drawn+1]={k=b and b.k or k,x=x+dim[3]*sz,y=y+dim[4]*sz,
+                    w=w*.83,h=dim[2]*sz*.91,building=b~=nil}
+                if b and b.done then
+                    if not a.settings.still then smoke(a,u,x,y,sz,b,snow) end
+                    if doors[b.type] and snow and s.warm>.7 then
+                        u:box("glow",x-17*z,y-8*z,62*z,38*z,"FFB348",.32)
+                    end
+                    if D.building[b.type].jobs>0 and b.staff==0 and (b.wait=="Paused" or not b.wait or b.wait:find("Needs") or b.wait=="Rock exhausted") then
+                        hilites[#hilites+1]={x,y+top*sz-6,0,b.wait=="Paused" and "pause" or (b.wait and "alert" or "people")}
+                    end
+                elseif b then hilites[#hilites+1]={x,y+top*sz-10,1,1-b.remaining/b.work}
+                elseif m.queue[k] then hilites[#hilites+1]={x,y-24*sz,0,"axe"}
+                elseif t.kind=="ruin" then hilites[#hilites+1]={x,y+top*sz-3,0,"compass"} end
+            end
+        end
+        for _,v in ipairs(rows[i]) do
+            local x,y,id,sz,flip,load=unpack(v)
+            shadow(u,x-1*sz,y,23,sz,.47)
+            image(u,id,x,y,sz,flip)
+            if load and next(load) then u:icon(next(load),x+(flip and 6 or -6)*sz,y-20*sz,14*sz) end
+        end
+    end
+    for _,r in ipairs(hilites) do
+        local x,y=r[1],r[2]
+        if r[3]==1 then
+            u:rect(x,y,65,12,"162F34",.91,4)
+            u:rect(x-(1-r[4])*29,y,58*r[4],6,"FFCF75",1,4)
+        else
+            u:box("coinback",x,y,36,36,"13292A",.88)
+            u:icon(r[4],x,y,25,"FFD380")
+        end
+    end
+end
+function F.pick(a,x,y,only)
+    local key=F.tile(a,x,y)
+    if a.tool and a.tool~="mark" then return key end
+    if a.s.map.build[key] and not only then return a.s.map.build[key].k end
+    if only and a.s.map.tiles[key] and a.s.map.tiles[key].kind then return key end
+    local best,dist
+    for i=#a.hulls,1,-1 do
+        local h=a.hulls[i]
+        if not only or not h.building then
+            local d=((x-h.x)/max(20,h.w*.53))^2+((y-h.y)/max(22,h.h*.56))^2
+            if d<=1 and (not dist or d<dist) then dist=d;best=h.k end
+        end
+    end
+    return best or key
+end
+function F.draw(a)
+    local s,u,c=a.s,a.ui,a.camera
+    land(a,s,u,c)
+    live(a,s,u,c)
+    if a.tool and a.sel and a.tool~="mark" and a.tool~="road" and s.map.tiles[a.sel] then
+        local x,y=F.view(a,W.xy(a.sel))
+        local ok=W.allowed(s,a.tool,a.sel)
+        local clr=ok and "93FFB1" or "FF8270"
+        u:box("lozenge",x,y,144*c.z,72*c.z,clr,.41)
+        image(u,a.tool,x,y,c.z,false,clr,.82)
+        u:box("tileline",x,y,146*c.z,73*c.z,clr,1)
+    end
+    if not a.settings.still then
+        local rain=s.weather==1 or s.weather==7
+        local snow=s.weather==8 or s.weather==9
+        if snow or rain then
+            local n=(s.weather==9 and 155 or 74)
+            local t=a.ambient
+            u:rect(u.w/2,u.h/2,u.w,u.h,rain and "183D50" or "BCD9E4",.115)
+            for i=1,n do
+                local x=(i*113.56+t*(rain and -97 or s.weather==9 and 165 or 25)+sin(t+i)*16)%(u.w+80)-40
+                local y=(i*290.89+t*(rain and 734 or (i%11)*5+51))%(u.h+38)-19
+                local r=2+i%5
+                if rain then u:box("beam",x,y,18,3,"DAF2FD",.41,nil,78)
+                else u:box("coinback",x,y,r,r,"FCFFFA",.45+i%8*.052) end
+            end
+        end
+    end
+    for _,f in ipairs(a.flashes) do
+        local x,y=F.view(a,W.xy(f.k))
+        local t=f.life
+        y=y-49*c.z-(1-t)*47
+        local alpha=min(1,t*2.712)
+        u:box("shadow",x,y,86,42,"182321",.79*alpha)
+        local id=f.id=="ready" and "check" or f.id
+        u:icon(id,x-13,y,29,nil,alpha)
+        u:text(f.n>0 and "+"..f.n or "",x+11,y,20,"FFF4D4","bold",nil,32,alpha)
+    end
+end
+return F

@@ -1,0 +1,73 @@
+local G=require("sim.game")
+local C,D,W,E,S=G.core,G.data,G.world,G.work,G.story
+local F=require("view.valley")
+local Map=require("view.map")
+local M={}
+local screens={work=true,policy=true,stores=true,calendar=true,food=true,council=true,
+    knowledge=true,mood=true,charter=true,ledger=true,map=true,journal=true,trade=true,warnings=true,trails=true}
+local function tech(a,key)
+    local s=a.s
+    local t=D.tech[key]
+    if s.tech[key] then return end
+    local missing=t.need and not s.tech[t.need]
+    local ok,msg=C.learn(s,key)
+    a:result(ok,msg)
+    if missing then a.focus=t.need end
+    if ok then a:changed();a.focus=nil end
+end
+function M.act(a,key,arg,x,y)
+    local s=a.s
+    local action,val=key:match("^([^:]+):?(.*)$")
+    local n=tonumber(val)
+    if action=="tab" or action=="topic" then
+        a.tab=n;a.index=1;a.maxpage=1;a.focus=nil
+    elseif not s then return
+    elseif screens[key] then
+        if key=="knowledge" then a.focus=nil end
+        if key=="journal" then a.lastnotice=s.notice end
+        if a.stack[#a.stack] and a.stack[#a.stack].page==key then a:back() else a:open(key) end
+    elseif key=="jump" then Map.jump(a,x,y)
+    elseif key=="thinner" then a.thin=not a.thin
+    elseif action=="stock" then a:open("stock");a.item=val
+    elseif action=="person" then a:open("person");a.person=n
+    elseif action=="cap" then
+        if val=="auto" then s.limits[a.item]=nil
+        else
+            local step=(a.item=="tools" or a.item=="coat") and 2 or 10
+            s.limits[a.item]=C.clamp(C.target(s,a.item)+(val=="less" and -step or step),0,C.limit(s,a.item))
+        end
+        s.reassign=true;a:changed()
+    elseif action=="browse" then a:open("build");a:pick_plan(val)
+    elseif action=="quantity" then a.qty=({1,5,10})[n]
+    elseif action=="buy" or action=="sell" then
+        if a:result(S.trade(s,val,a.qty or 1,action=="buy")) then a:changed() end
+    elseif action=="fulfill" then
+        if a:result(S.fulfill(s,n)) then s.reassign=true;a:changed() end
+    elseif action=="plus" or action=="minus" or action=="star" then
+        local b=s.map.build[n]
+        if not b then return end
+        if action=="star" then b.priority=not b.priority; s.reassign=true
+        else E.staff(s,b,action=="plus" and 1 or -1) end
+        a:changed()
+    elseif action=="look" then a:inspect(n)
+    elseif action=="goto" then
+        a:clear();F.center(a,n)
+    elseif key=="study_plan" then
+        local id=D.building[a.plan].tech
+        a:open("knowledge");a.focus=id
+        for i,group in ipairs(D.branches) do
+            for _,t in ipairs(group.ids) do if id==t then a.tab=i end end
+        end
+    elseif action=="learn" then tech(a,val)
+    elseif action=="policyset" then
+        s.policy[val]=not s.policy[val];a:changed()
+    elseif action:sub(1,7)=="policy_" then
+        local k=action:sub(8)
+        s.policy[k]=k=="reserve" and (n-1)*30 or n
+        s.reassign=true;a:changed()
+    elseif action=="route" then a.route=n
+    elseif key=="expedition" then
+        if a:result(S.travel(s,a.route or 1)) then a:changed() end
+    end
+end
+return M

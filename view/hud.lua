@@ -1,0 +1,269 @@
+local B=require("view.widgets")
+local G=require("sim.game")
+local W,C,D,E,S=G.world,G.core,G.data,G.work,G.story
+local H={}
+local min,max,floor,ceil=math.min,math.max,math.floor,math.ceil
+
+function H.top(a)
+    local s,u=a.s,a.ui
+    local w=u.w-u.pad*2
+    local y=u.top+38
+    local wide=w>=1240
+    local dw=wide and 236 or 206
+    local dd=wide and 226 or 208
+    local weather=({"leaf","sun","autumn","snow"})[C.season(s)]
+    local glyph=s.weather==1 and "rain" or s.weather==7 and "wind" or s.weather>=8 and "snow" or weather
+    local x=u.pad
+    B.card(u,x+dw*.5,y,dw,76,B.ink,B.brass,.973,14)
+    u:icon(glyph,x+37,y,41,s.temp<2 and "BAE7F7" or B.gold)
+    u:text(D.seasons[C.season(s)].."  "..(s.day%24+1),x+72,y-15,24,B.text,"bold","left",dw-80)
+    u:text("Year "..C.year(s).."  ·  "..s.temp.."°C",x+72,y+14,20,B.sub,"regular","left",dw-81)
+    u:hit("calendar",x+dw/2,y,dw,77)
+    x=x+dw+12
+    local health=C.summary(s)
+    local list={
+        {"people",#s.people.."/"..C.beds(s),"work",#s.people>C.beds(s)},
+        {"food",floor(C.food(s)),"food",C.days(s)<9},
+        {"firewood",floor(s.stock.firewood),"stock:firewood",s.stock.firewood<25},
+        {"log",floor(s.stock.log),"stock:log",s.stock.log<10},
+        {"stone",floor(s.stock.stone),"stock:stone",s.stock.stone<3},
+        {"tools",floor(s.stock.tools),"stock:tools",s.stock.tools<2},
+        {"heart",floor(s.mood).." %","mood",s.mood<36}
+    }
+    local inner=w-dw-dd-24
+    B.card(u,x+inner/2,y,inner,76,B.ink,B.edge,.97,14)
+    u:hit("resource_panel",x+inner/2,y,inner,77,"noop")
+    local frac=(inner-14)/7.42
+    for i,v in ipairs(list) do
+        local width=frac*(i==1 and 1.29 or i==7 and 1.13 or 1)
+        local cx=x+width*.5+7
+        if i>1 then u:rect(x+7,y,1.4,41,B.edge,.72) end
+        local color=v[4] and B.red or B.text
+        if frac>=89 then
+            local icon=min(46,frac*.435)
+            u:icon(v[1],x+17+icon/2,y,icon)
+            u:text(v[2],x+width-4,y+1,26,color,"bold","right",width-icon-26)
+        else
+            u:icon(v[1],cx,y-14,36)
+            u:text(v[2],cx,y+20,21,color,"bold","center",width-7)
+        end
+        u:hit(v[3],cx,y,width-1,76)
+        x=x+width
+    end
+    x=u.w-u.pad-dd
+    B.card(u,x+dd/2,y,dd,76,B.ink,B.edge,.97,14)
+    local pause=a.speed==0
+    B.button(a,"pause",x+38,y,62,62,false,pause and "play" or "pause",pause and "gold" or "plain")
+    B.button(a,"speed",x+dd/2+1,y,dd-145,62,(pause and a.before or a.speed).."×",nil,"plain")
+    u:rect(x+dd-73,y,1.5,43,B.edge,.71)
+    B.button(a,"menu",x+dd-37,y,62,62,false,"menu","plain")
+end
+local function advisor(a)
+    local s,u=a.s,a.ui
+    local y=u.top+116
+    local x=u.pad
+    local c=S.chapter(s)
+    if c and a.settings.advice then
+        local width=math.min(418,u.w*.34)
+        B.card(u,x+width*.5,y,width,59,B.ink,"8C744B",.94)
+        u:icon("scroll",x+33,y,39)
+        u:text(c.tip,x+63,y,21,B.light,"bold","left",width-103)
+        u:icon("next",x+width-22,y,22,B.gold)
+        u:hit("charter",x+width*.5,y,width,63)
+    end
+    local warnings=a.warnings or {}
+    local item=warnings[1]
+    if item then
+        local width=260
+        local r=u.w-u.pad
+        B.card(u,r-width*.5,y,width,57,"58352B","A46245",.96)
+        u:icon(item.icon,r-width+28,y,34)
+        u:text(item.text,r-width+56,y,21,"FFE3C2","bold","left",width-88)
+        if #warnings>1 then u:text("+"..(#warnings-1),r-25,y,18,B.gold,"bold") end
+        u:hit("warnings",r-width*.5,y,width,63)
+    end
+    if a.speed==0 then
+        u:rect(u.w/2,y,129,46,B.dark,.89,10)
+        u:text("PAUSED",u.w/2,y,19,B.gold,"bold")
+        u:hit("pause",u.w/2,y,145,60)
+    end
+end
+local commands={{"build","Build","build"},{"mark","Gather","axe"},{"road","Paths","path"},{"work","People","people"},
+    {"stores","Stores","stores"},{"council","Council","book"},{"trade","Trade","coin"},{"map","Map","compass"}}
+local function toolbar(a)
+    local u=a.ui
+    local y=u.h-u.bottom-48
+    local width=min(1054,u.w-2*u.pad-14)
+    local seg=(width-12)/#commands
+    local x=u.w/2-width/2+6
+    B.card(u,u.w/2,y,width,96,B.ink,B.brass,.979,16)
+    u:hit("toolbar",u.w/2,y,width,99,"noop")
+    for i,row in ipairs(commands) do
+        local cx=x+seg*(i-.5)
+        local gold=i==1
+        if gold or B.down(a,row[1]) then
+            u:rect(cx,y,seg-4,84,gold and B.gold or B.mid,1,10)
+            u:rect(cx,y+1,seg-7,79,gold and "DBA058" or B.mid,1,10)
+        elseif i>2 then u:rect(cx-seg*.5,y,1.4,58,B.edge,.7) end
+        u:icon(row[3],cx,y-13,gold and 50 or 45,(i==3 or i==5) and B.gold or "FFFFFF")
+        u:text(row[2],cx,y+25,21,gold and B.deep or B.text,"bold","center",seg-8)
+        u:hit(row[1],cx,y,seg-2,94)
+    end
+end
+local function tools(a)
+    local u,s=a.ui,a.s
+    local w=min(1030,u.w-2*u.pad)
+    local h=106
+    local y=u.h-u.bottom-h/2
+    local x=(u.w-w)/2
+    local id=a.tool
+    B.card(u,x+w*.5,y,w,h,B.ink,B.brass,.982,14)
+    u:hit("placement",x+w/2,y,w,h,"noop")
+    B.button(a,"cancel",x+45,y,60,69,false,"x","plain")
+    if id=="mark" or id=="road" then
+        local harvest=id=="mark"
+        local n=#s.orders
+        u:icon(harvest and "axe" or "path",x+117,y,61,harvest and "FFFFFF" or B.gold)
+        u:text(harvest and "Gather resources" or "Lay paths",x+172,y-19,28,B.light,"serif","left")
+        local line=harvest and "Tap or brush trees, rocks and ruins. Tap again to unmark." or "Draw across clear ground. Drag from a path to erase."
+        u:text(line,x+172,y+19,21,B.sub,"regular","left",w-415)
+        if harvest then u:text(n.." marked",x+w-259,y-18,22,B.gold,"bold","right") end
+        B.button(a,"finish",x+w-114,y,192,69,"Done","check","gold")
+    else
+        local d=D.building[id]
+        u:icon(id,x+114,y,79)
+        local ok,text=false,"Tap a clear tile"
+        if not a.sel then
+            if d.terrain=="bank" then text="Tap a highlighted bank tile"
+            elseif id=="bridge" then text="Tap a river tile"
+            elseif d.terrain=="wood" then text="Choose a tile near trees"
+            elseif d.terrain=="ore" or d.terrain=="stone" then text="Tap near a matching outcrop" end
+        else
+            ok,text=W.allowed(s,id,a.sel)
+            if ok then local can,why=E.available(s,id);if not can then ok=false;text=why end end
+        end
+        u:text(d.name,x+166,y-20,29,B.light,"serif","left",235)
+        B.cost(u,d.cost,x+166,y+19,236,31,s)
+        u:rect(x+418,y,1.5,70,B.edge,.81)
+        u:wrap(text,x+438,y-12,w-733,22,(ok and B.green or a.sel and B.red or B.sub),"bold","left",2,26)
+        B.button(a,"repeat",x+w-236,y,60,66,false,"loop",a.repeatBuild and "select" or "plain")
+        B.button(a,"place",x+w-111,y,185,69,"Build","check",ok and "gold" or "muted")
+    end
+end
+local function inspector(a)
+    local u,s,k=a.ui,a.s,a.sel
+    local b=s.map.build[k]
+    local t=s.map.tiles[k]
+    local w=min(432,u.w*.37)
+    local h=b and min(u.h-119,555) or 318
+    local x=u.w-u.pad-w
+    local y=u.top+94
+    local cx=x+w/2
+    B.card(u,cx,y+h/2,w,h,B.ink,B.brass,.978,16)
+    u:hit("inspector",cx,y+h/2,w,h,"noop")
+    B.button(a,"cancel",x+w-39,y+38,56,59,false,"x","plain")
+    if not b then
+        local ids={tree="fir1",stone="boulder",ore="ironstone",ridge="ridge",ruin="ruin",sapling="fir2",water="fish"}
+        local msgs={tree={"Woodland","One tree yields seven logs. Clearing woodland reduces forage and game nearby."},
+            stone={"Stone outcrop","Take six stone now or keep it to support a nearby quarry."},
+            ore={"Iron outcrop","Dig five ore now or keep it to support a nearby iron mine."},
+            ridge={"Rocky ridge","Too steep to build on. A nearby quarry can draw on these cliffs."},
+            ruin={"Trail ruin","A gathering party can search the ruins for a cache and knowledge."},
+            water={"River","Choose a bank for fishing and sawmills. A single bridge will span the channel."},
+            sapling={"Sapling","This young tree will mature in "..((t.grows or s.day)-s.day).." days."}}
+        local info=msgs[t.kind] or {t.bank and "Riverbank" or "Meadow","Open land. Tap Build to choose a structure for this spot."}
+        u:icon(ids[t.kind] or "leaf",x+58,y+53,68)
+        u:text(info[1],x+107,y+44,30,B.text,"serif","left",w-164)
+        u:text("Fertility "..math.floor(W.survey(s,k,"field")*100).." %",x+108,y+78,18,B.gold,"bold","left")
+        u:wrap(info[2],x+23,y+127,w-46,22,B.sub,"regular","left",4,28)
+        local can=t.kind=="tree" or t.kind=="stone" or t.kind=="ore" or t.kind=="ruin"
+        B.button(a,can and "mark_one" or "build_here",cx,y+h-52,w-40,67,
+            can and (s.map.queue[k] and "Cancel order" or t.kind=="ruin" and "Search ruin" or "Gather") or "Build here",
+            can and "axe" or "build","gold")
+        return
+    end
+    local d=D.building[b.type]
+    u:icon(b.type,x+67,y+70,99)
+    u:text(d.name,x+130,y+52,31,B.text,"serif","left",w-186)
+    local state=not b.done and "Construction" or b.wait or (d.jobs>0 and (b.staff>0 and "Working" or "Needs workers") or d.beds and (b.residents or 0).." / "..d.beds.." beds filled" or "In service")
+    u:text(state,x+131,y+91,21,(b.wait and B.gold or B.green),"bold","left",w-158)
+    B.line(u,cx,y+128,w-39)
+    u:wrap(d.desc,x+23,y+158,w-46,21,B.sub,"regular","left",3,25)
+    local base=y+245
+    if not b.done then
+        u:text(b.staff.." builders on site",cx,base+12,24,B.text,"bold")
+        B.progress(u,cx,base+52,w-70,18,1-b.remaining/b.work)
+        u:text(ceil(b.remaining).." worker-days left",cx,base+87,21,B.sub)
+        B.button(a,"priority",cx,base+160,w-48,61,b.priority and "Urgent" or "Make urgent","star",b.priority and "select" or nil)
+    elseif d.jobs>0 then
+        B.button(a,"less",x+54,base+19,65,61,false,"minus")
+        B.button(a,"more",x+w-54,base+19,65,61,false,"plus")
+        u:text(b.want.." / "..d.jobs.." assigned",cx,base+6,24,B.text,"bold",nil,w-184)
+        u:text(b.staff.." working",cx,base+34,19,B.sub)
+        local r=E.recipe(s,b)
+        if r then
+            if next(r.need) then
+                B.cost(u,r.need,cx-100,base+91,159,34,s,true)
+                u:icon("arrow",cx-7,base+91,27,B.gold)
+                B.cost(u,r.out,cx+91,base+91,150,34,nil,true)
+            elseif next(r.out) then
+                local _,note=W.survey(s,k,b.type)
+                local source=note~="" and note or "Per load"
+                u:text(source,x+21,base+91,20,B.sub,"regular","left",w-181)
+                B.cost(u,r.out,x+w-92,base+91,145,33,nil,true)
+            else u:text("Grow a fresh stand of trees",cx,base+91,21,B.sub) end
+        elseif b.type=="field" or b.type=="orchard" then
+            local status=b.type=="orchard" and (s.day%96<48 and "Tending" or "Picking") or b.sown<1 and "Sowing" or b.growth<1 and "Growing" or "Harvesting"
+            local f=b.type=="orchard" and (s.day%96<48 and b.care/9 or b.harvest) or b.sown<1 and b.sown or b.growth<1 and b.growth or b.harvest
+            u:text(status.."  "..floor(f*100).."%",x+24,base+85,21,B.text,"bold","left",w-211)
+            B.progress(u,x+w-108,base+85,164,14,f)
+        else u:text("Each shift serves the village",cx,base+90,21,B.sub) end
+        local change=b.type=="field" or d.recipes and #d.recipes>1
+        if change then
+            local label=b.type=="field" and D.item[b.next_crop].name or r.label
+            B.button(a,"recipe",cx-36,base+159,w-118,62,label,"loop","green")
+        else
+            local _,cost=W.depot(s,k)
+            u:text(string.format("Depot walk   %.1f days",cost/12),x+22,base+159,21,B.sub,"regular","left",w-118)
+        end
+        B.button(a,"priority",x+w-53,base+159,63,62,false,"star",b.priority and "gold" or nil)
+    elseif d.beds then
+        local i=0
+        for _,p in ipairs(s.people) do
+            if p.home==b.k then
+                i=i+1;u:text(p.name,x+24,base+i*28,21,B.text,"bold","left",w-106)
+                u:text(C.age(s,p).." yr",x+w-26,base+i*28,20,B.sub,"regular","right")
+            end
+        end
+        if i==0 then u:text("Beds available",cx,base+60,22,B.sub) end
+    else
+        u:icon(b.type,cx,base+89,146)
+    end
+    local footer=y+h-51
+    B.line(u,cx,footer-48,w-40)
+    if b.type=="hall" then B.button(a,"council",cx,footer,w-41,64,"Council","book","gold")
+    elseif (b.type=="bridge" or b.type=="beacon") and b.done then B.button(a,"charter",cx,footer,w-41,64,"Charter","scroll","gold")
+    else
+        local act=b.type=="trade" and "trade" or b.type=="camp" and "trails" or b.type=="school" and "knowledge" or d.jobs>0 and "work" or "stores"
+        local text=({trade="Trade",trails="Trails",knowledge="Learn",work="Jobs",stores="Stores"})[act]
+        B.button(a,"remove",cx-w*.208,footer,w*.488,62,b.done and "Dismantle" or "Cancel build",nil,"red")
+        B.button(a,act,cx+w*.258,footer,w*.391,62,text)
+    end
+end
+function H.draw(a)
+    local u=a.ui
+    H.top(a)
+    if a.tool then tools(a)
+    elseif a.sel then inspector(a)
+    else advisor(a);toolbar(a) end
+    if not a.sel or a.tool then
+        local x=u.pad+33; local y=u.h-u.bottom-157
+        B.card(u,x,y-67,65,204,B.ink,B.edge,.925,12)
+        for i,ic in ipairs({"plus","minus","home"}) do
+            local yy=y+(i-3)*67
+            B.button(a,"nav:"..ic,x,yy,64,65,false,ic,"plain")
+            if i<3 then B.line(u,x,yy+33,39) end
+        end
+    end
+end
+return H

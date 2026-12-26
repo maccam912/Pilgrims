@@ -1,0 +1,168 @@
+local G=require("sim.game")
+local D,C,W,E,S=G.data,G.core,G.world,G.work,G.story
+local B=require("view.widgets")
+local M={}
+local floor,ceil,max,min=math.floor,math.ceil,math.max,math.min
+local bookmarks={
+    {"charter","Charter","scroll","Milestones & rewards"},
+    {"knowledge","Knowledge","book","Skills & new buildings"},
+    {"policy","Policies","hall","Meals, fuel & work"},
+    {"trails","Expeditions","camp","Recover valley relics"},
+    {"journal","Journal","bell","Village events"},
+    {"ledger","Ledger","stores","Seasonal reports"}
+}
+function M.council(a)
+    local s,u=a.s,a.ui
+    local x,y,w,h,cx=B.start(a,"Council",992,625,"hall",s.name)
+    local step=(w-48)/3
+    for i,v in ipairs(bookmarks) do
+        local xx=x+24+((i-1)%3+.5)*step
+        local yy=y+204+floor((i-1)/3)*204
+        B.card(u,xx,yy,step-15,189,B.down(a,v[1]) and B.mid or B.base,B.edge)
+        u:icon(v[3],xx,yy-40,80,v[3]=="stores" and B.gold or nil)
+        u:text(v[2],xx,yy+26,27,B.text,"serif","center",step-25)
+        u:text(v[4],xx,yy+60,19,B.sub,"regular","center",step-25)
+        u:hit(v[1],xx,yy,step-12,191)
+    end
+    u:text(s.ideas.." knowledge    ·    "..s.relics.." relics    ·    "..s.winters.." winters",cx,y+h-64,23,B.gold,"bold")
+    B.done(a)
+end
+function M.charter(a)
+    local s,u=a.s,a.ui
+    local x,y,w,h,cx=B.start(a,"Valley charter",999,644,"scroll",s.chartered and "SEALED" or "CHAPTER "..s.chapter.." OF "..#S.chapters)
+    local current=S.chapter(s)
+    if not current then
+        u:icon("beacon",cx,y+224,205)
+        u:text("The valley stands",cx,y+372,42,B.gold,"serif")
+        u:wrap("The charter is sealed. Keep your settlement thriving, recover the other relics and shelter the next generation.",cx,y+437,w-130,23,B.sub,"regular","center",3,31)
+        B.button(a,"trails",cx,y+h-73,265,69,"Expeditions","compass","gold")
+    else
+        u:icon(current.icon,x+151,y+223,197)
+        u:text(current.name,x+282,y+127,33,B.gold,"serif","left",w-347)
+        u:text(current.tip,x+282,y+177,23,B.text,"bold","left",w-327)
+        u:wrap(current.text,x+282,y+219,w-327,22,B.sub,"regular","left",4,27)
+        u:text("Reward   +"..current.ideas.." knowledge    +"..current.silver.." silver",x+282,y+336,21,B.gold,"bold","left")
+        B.progress(u,cx,y+389,w-95,16,(s.chapter-1)/#S.chapters)
+        local before,after=S.chapters[s.chapter-1],S.chapters[s.chapter+1]
+        u:text(before and "Completed" or "Beginning",x+52,y+441,19,B.dull,"bold","left")
+        u:text(before and before.name or s.name,x+52,y+482,24,B.sub,"serif","left",w*.41)
+        u:text("Next",cx+32,y+441,19,B.dull,"bold","left")
+        u:text(after and after.tip or "Seal the charter",cx+32,y+482,24,B.text,"serif","left",w*.441)
+        local jump=({[1]="cabin",[2]="fish",[3]="cutter",[4]="cutter",[5]="forester",[6]="smith",[7]="well",[8]="field",[9]="market",[10]="bridge",[11]="mill",[12]="camp",[13]="tavern",[14]="trade",[15]="school",[16]="beacon",[17]="house"})[s.chapter]
+        B.button(a,"browse:"..jump,cx-176,y+h-66,319,69,D.building[jump].name,jump,"gold")
+        B.button(a,"council",cx+176,y+h-66,319,69,"Council","hall")
+    end
+    B.done(a)
+end
+function M.knowledge(a)
+    local u,s=a.ui,a.s
+    local x,y,w,h,cx=B.start(a,"Knowledge",1111,677,"book",s.ideas.." AVAILABLE")
+    B.tabs(a,{"Land","Craft","Society"},"tab",a.tab,cx,y+109,w-64,57)
+    local list=D.branches[a.tab].ids
+    local step=(w-43)/2
+    for i,key in ipairs(list) do
+        local tech=D.tech[key]
+        local xx=x+21.5+((i-1)%2+.5)*step
+        local yy=y+226+floor((i-1)/2)*145
+        local left=xx-step/2+24
+        local got=s.tech[key]
+        local blocked=tech.need and not s.tech[tech.need]
+        local afford=not blocked and s.ideas>=tech.cost
+        B.card(u,xx,yy,step-13,134,got and "304E44" or B.base,a.focus==key and B.gold or got and "729778" or B.edge)
+        u:icon(tech.icon,left+41,yy-4,83,blocked and "A8B9AE" or "FFFFFF")
+        u:text(tech.name,left+102,yy-39,23,got and B.green or B.text,"bold","left",step-271)
+        local description=blocked and ("Requires "..D.tech[tech.need].name..". "..tech.desc) or tech.desc
+        u:wrap(description,left+102,yy-2,step-155,19,B.sub,"regular","left",3,21)
+        if got then u:icon("check",xx+step/2-53,yy-36,30,B.green)
+        else
+            B.button(a,"learn:"..key,xx+step/2-78,yy-35,98,51,tostring(tech.cost),"book",afford and "gold" or "muted")
+            u:hit("learn:"..key,xx,yy,step-14,134)
+        end
+    end
+    u:text("Earn knowledge each season, at schools, through requests and by searching ruins.",cx,y+h-47,20,B.sub,"regular",nil,w-69)
+    B.done(a)
+end
+local policies={
+    {"ration","Meals",{"Lean","Regular","Generous"},"Lean saves 20% food. Larger portions lift morale."},
+    {"heat","Hearths",{"Cool","Even","Toasty"},"Cool saves 20% fuel. Warmer homes lift morale."},
+    {"shift","Shifts",{"Short","Normal","Long"},"Long days raise output at a cost to morale."},
+    {"builders","Work crews",{"1","2","3"},"Hands reserved for construction and gathering."},
+    {"reserve","Fuel reserve",{"0","30","60"},"Set aside firewood for homes in cold weather."}
+}
+function M.policy(a)
+    local u,s=a.ui,a.s
+    local x,y,w,h,cx=B.start(a,"Village policies",1077,673,"hall","TAKES EFFECT TODAY")
+    for i,r in ipairs(policies) do
+        local yy=y+133+(i-1)*91
+        u:text(r[2],x+36,yy-16,24,B.text,"bold","left",w*.46)
+        u:text(r[4],x+36,yy+16,19,B.sub,"regular","left",w*.469)
+        local p=s.policy[r[1]]
+        local ix=r[1]=="reserve" and 1+p/30 or p
+        B.tabs(a,r[3],"policy_"..r[1],ix,x+w*.744,yy,w*.457,63)
+        B.line(u,cx,yy+45,w-70)
+    end
+    for i,q in ipairs({{"arrivals","Visitors"},{"family","Births"},{"quiet","Skip events"}}) do
+        local p=s.policy[q[1]]
+        B.button(a,"policyset:"..q[1],x+(i-.5)*w/3,y+h-90,w*.286,62,q[2].."  "..(p and "On" or "Off"),nil,p and "green" or nil)
+    end
+    u:text("Skipping events declines every offer, including new settlers.",cx,y+h-34,19,B.sub)
+    B.done(a)
+end
+function M.trails(a)
+    local u,s=a.ui,a.s
+    local x,y,w,h,cx=B.start(a,"Expeditions",1091,678,"compass",s.relics.." OF "..#S.routes.." RELICS")
+    local left=x+29
+    local width=w*.348
+    for i,r in ipairs(S.routes) do
+        local yy=y+139+(i-1)*89
+        local chosen=i==(a.route or 1)
+        B.card(u,left+width*.5,yy,width,79,chosen and B.mid or B.base,chosen and B.gold or B.edge)
+        u:icon(r.icon,left+48,yy,63)
+        u:text(r.name,left+94,yy-12,23,chosen and B.light or B.text,"bold","left")
+        local state=s.boons[r.boon] and "Recovered" or r.days.." days"
+        if s.trip and s.trip.id==i then state="On the trail" end
+        u:text(state,left+94,yy+17,19,s.boons[r.boon] and B.green or B.sub,"regular","left")
+        u:hit("route:"..i,left+width*.5,yy,width+1,83)
+    end
+    local r=S.routes[a.route or 1]
+    local xx=left+width+48
+    local ww=x+w-xx-48
+    local mid=xx+ww*.5
+    u:text(r.name,xx,y+136,34,B.gold,"serif","left")
+    u:text(r.days.." days  ·  2 adults",x+w-46,y+138,21,B.sub,"bold","right")
+    u:wrap(r.desc,xx,y+192,ww,22,B.text,"regular","left",3,27)
+    B.small(u,xx,y+296,"SUPPLIES")
+    B.cost(u,r.need,xx,y+341,ww,41,s)
+    B.line(u,mid,y+387,ww)
+    B.small(u,xx,y+420,s.boons[r.boon] and "RETURN CARGO" or "RELIC   ·   "..r.relic:upper())
+    B.cost(u,r.gift,xx,y+468,ww,38)
+    local has=W.count(s,"camp")>0
+    if s.trip then
+        local current=S.routes[s.trip.id]
+        u:text(current.name.."   ·   Home in "..s.trip.due-s.day.." days",mid,y+546,22,B.light,"bold",nil,ww)
+        B.progress(u,mid,y+592,ww,20,1-(s.trip.due-s.day)/current.days)
+    else
+        if not has then u:text("Requires a trail camp",mid,y+535,20,B.sub) end
+        B.button(a,has and "expedition" or "browse:camp",mid,y+h-76,ww,69,has and "Send a party" or "Trail camp","compass",(not has or C.can(s,r.need)) and "gold" or "muted")
+    end
+    B.done(a)
+end
+function M.journal(a)
+    local u,s=a.ui,a.s
+    local x,y,w,h,cx=B.start(a,"Journal",1060,669,"scroll","RECENT EVENTS")
+    local first,last=B.pages(a,#s.journal,6,cx,y+h-42,253)
+    for i=first,last do
+        local r=s.journal[i]
+        local yy=y+128+(i-first)*80
+        u:icon(r.kind=="cold" and "snow" or r.kind or "bell",x+66,yy,47,r.kind=="cold" and B.aqua or "FFFFFF")
+        u:text(C.date(r),x+122,yy,18,B.gold,"bold","left",201)
+        u:wrap(r.text,x+335,yy-10,w-431,20,B.text,"regular","left",2,23)
+        if r.k then
+            u:icon("target",x+w-57,yy,32,B.dull)
+            u:hit("goto:"..r.k,cx,yy,w-60,71)
+        end
+        B.line(u,cx,yy+36,w-65)
+    end
+    B.done(a)
+end
+return M

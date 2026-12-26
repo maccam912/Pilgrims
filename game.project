@@ -1,0 +1,40 @@
+[project]
+title = Pilgrims
+version = 1.0.0
+
+[bootstrap]
+main_collection = /main/main.collectionc
+
+[display]
+width = 1280
+height = 720
+high_dpi = 1
+update_frequency = 60
+dynamic_orientation = 0
+
+[graphics]
+max_draw_calls = 2048
+max_characters = 16384
+max_font_batches = 384
+
+[input]
+game_binding = /main/game.input_bindingc
+
+[script]
+shared_state = 1
+
+[android]
+package = dev.maccam912.pilgrims
+version_code = 1
+minimum_sdk_version = 24
+target_sdk_version = 36
+immersive_mode = 1
+display_cutout = 1
+
+[osx]
+bundle_identifier = dev.maccam912.pilgrims
+
+[sound]
+max_sound_sources = 24
+stream_enabled = 1
+stream_cache_size = 4194304

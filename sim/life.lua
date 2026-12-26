@@ -92,7 +92,7 @@ local function person(s,p)
         s.reassign=true
     end
 end
-local function morale(s)
+local function morale(s,preview)
     local protected,localtrade=0,0
     for _,b in ipairs(s.buildings) do
         if b.done and b.residents and b.residents>0 then
@@ -125,6 +125,7 @@ local function morale(s)
     local target=38
     for _,v in ipairs(parts) do target=target+v[2] end
     s.map.morale=parts; s.moodtarget=C.clamp(target,0,100)
+    if preview then return end
     s.mood=s.mood+(s.moodtarget-s.mood)*.18
     s.grief=max(0,s.grief-(W.count(s,"chapel")>0 and .89 or .43))
     if s.cheer>0 then s.cheer=max(0,s.cheer-.37) else s.cheer=min(0,s.cheer+.37) end

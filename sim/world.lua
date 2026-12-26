@@ -1,12 +1,14 @@
 -- Terrain is regenerated from the charter seed. Only changes to it are saved.
 local D=require("sim.data")
-local W={R=23,N=47,center=1105}
+local R=64
+local N=2*R+1
+local W={R=R,N=N,center=R*N+R+1}
 local floor,abs,min,max,sin,cos=math.floor,math.abs,math.min,math.max,math.sin,math.cos
 function W.key(x,y)
-    if x < -23 or x>23 or y < -23 or y>23 then return 0 end
-    return (y+23)*47+x+24
+    if x < -R or x>R or y < -R or y>R then return 0 end
+    return (y+R)*N+x+R+1
 end
-function W.xy(k) return (k-1)%47-23, floor((k-1)/47)-23 end
+function W.xy(k) return (k-1)%N-R, floor((k-1)/N)-R end
 function W.distance(a,b)
     local x,y=W.xy(a); local xx,yy=W.xy(b)
     return abs(x-xx)+abs(y-yy)
@@ -45,7 +47,7 @@ local function tile(s,x,y,region)
     local richness=sin(x*.62+s.phase)+cos(y*.4)+cos(x*.237-y*.324)
     t.fert=floor(max(.68,min(1.24,.95+richness*.1+(.5-n)*.18+(shore<3 and .131 or 0)))*100+.5)
     if t.wet then t.base="water"
-    elseif abs(x)==23 or abs(y)==23 then t.base="ridge"
+    elseif abs(x)==R or abs(y)==R then t.base="ridge"
     elseif not t.bank and dist>13 then
         local high=sin((x+y)*.292+s.phase)+cos(x*.46-y*.34)+r*.75
         if dist>113 and high>2.075 or dist>30 and high>2.456 then t.base="ridge"
@@ -89,7 +91,7 @@ function W.index(s)
         local d=D.building[b.type]
         if b.type=="bridge" then
             local t=m.tiles[b.k]
-            for x=-22,22 do
+            for x=1-R,R-1 do
                 local k=W.key(x,t.y)
                 if m.tiles[k].wet then
                     m.build[k]=b
@@ -113,7 +115,7 @@ function W.restore(s)
     s.phase=region.phase+(s.seed%71)*.081
     s.width=(s.region==4 and 1.515 or 1.056)
     s.map={tiles={},revision=0,frame={},effects={}}
-    for y=-23,23 do for x=-23,23 do
+    for y=-R,R do for x=-R,R do
         local t=tile(s,x,y,region)
         rebuild(s,t)
         s.map.tiles[t.k]=t
@@ -171,7 +173,7 @@ end
 function W.allowed(s,id,k)
     local t=s.map.tiles[k]
     local b=D.building[id]
-    if not t or abs(t.x)>=23 or abs(t.y)>=23 then return false,"Beyond the valley" end
+    if not t or abs(t.x)>=R or abs(t.y)>=R then return false,"Beyond the valley" end
     if s.map.build[k] then return false,"Already occupied" end
     if s.map.queue[k] then return false,"Work already ordered" end
     if id=="bridge" then
@@ -196,7 +198,7 @@ function W.allowed(s,id,k)
 end
 
 -- Cardinal movement uses a weighted A* search. Roads change actual travel time.
-local delta={1,-1,47,-47}
+local delta={1,-1,N,-N}
 local function stepcost(s,k,target)
     local m=s.map
     if s.roads[k] or m.bridges[k] then return s.tech.roads and .409 or .55 end
@@ -246,7 +248,7 @@ local function search(s,from,to)
             for i=1,4 do
                 local q=k+delta[i]
                 local t=m.tiles[q]
-                if t and not seen[q] and abs(t.x)<23 and abs(t.y)<23 and (not t.wet or m.bridges[q] or q==to) then
+                if t and not seen[q] and abs(t.x)<R and abs(t.y)<R and (not t.wet or m.bridges[q] or q==to) then
                     local cost=dist[k]+stepcost(s,q,to)
                     if not dist[q] or cost<dist[q] then
                         dist[q]=cost; prior[q]=k
@@ -259,7 +261,7 @@ local function search(s,from,to)
     return nil,1e6
 end
 function W.path(s,from,to)
-    local key=from*2401+to
+    local key=from*(N*N+1)+to
     local cache=s.map.paths[key]
     if cache then return cache.path,cache.length end
     local path,length=search(s,from,to)

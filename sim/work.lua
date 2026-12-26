@@ -34,7 +34,7 @@ function E.place(s,id,k,starter)
     if id=="field" then b.crop="roots"; b.next_crop="roots"; b.sown=0; b.growth=0; b.harvest=0 end
     if id=="orchard" then b.care=0; b.harvest=0 end
     if t.kind=="tree" or t.kind=="sapling" then
-        b.clearing=t.kind
+        b.clearing=t.kind; b.growth_before=t.grows
         b.work=b.work+1; b.remaining=b.work
     end
     b.had_road=s.roads[k]
@@ -56,7 +56,7 @@ function E.remove(s,k)
     local d=D.building[b.type]
     for i,v in ipairs(s.buildings) do if v==b then table.remove(s.buildings,i); break end end
     for id,n in pairs(d.cost) do C.adjust(s,id,b.done and floor(n*.5) or n) end
-    if not b.done and b.clearing then W.change(s,k,-1) end
+    if not b.done and b.clearing then W.change(s,k,b.growth_before or -1) end
     if b.had_road then s.roads[k]=true end
     for _,p in ipairs(s.people) do
         if p.job==b.k then p.job=nil; p.progress=0 end
@@ -283,7 +283,7 @@ end
 local function finish_build(s,b)
     b.done=true; b.remaining=0; b.since=s.day; b.staff=0
     if b.clearing=="tree" then C.adjust(s,"log",3,"production") end
-    b.clearing=nil
+    b.clearing=nil; b.growth_before=nil
     W.index(s); C.house(s); s.reassign=true
     C.log(s,D.building[b.type].name.." finished.","build",b.k)
     C.fx(s,b.k,"ready",1)
@@ -332,7 +332,7 @@ local function process(s,p,b)
         if b.type=="forester" then load=cut(s,b)
         else
             for id,n in pairs(r.out) do
-                if id~="hide" and id~="wool" or not outputfull(s,id) then load[id]=n end
+                if not outputfull(s,id) then load[id]=n end
             end
         end
     elseif d.service=="study" then
