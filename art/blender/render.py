@@ -6,6 +6,8 @@ from buildings import *
 from wilds import WILDS
 from industry import WORKS,SITES
 from districts import DISTRICTS
+from monuments import LANDMARKS
+BUILDINGS.update(LANDMARKS)
 BUILDINGS.update(DISTRICTS)
 BUILDINGS.update(WORKS)
 BUILDINGS.update(SITES)

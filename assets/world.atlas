@@ -19,6 +19,8 @@ images { image: "/assets/sprites/birch.png" }
 images { image: "/assets/sprites/birch_snow.png" }
 images { image: "/assets/sprites/boatyard.png" }
 images { image: "/assets/sprites/boatyard_snow.png" }
+images { image: "/assets/sprites/boiler.png" }
+images { image: "/assets/sprites/boiler_snow.png" }
 images { image: "/assets/sprites/boulder.png" }
 images { image: "/assets/sprites/boulder_snow.png" }
 images { image: "/assets/sprites/brewery.png" }
@@ -66,6 +68,8 @@ images { image: "/assets/sprites/crystalpit_snow.png" }
 images { image: "/assets/sprites/cutter.png" }
 images { image: "/assets/sprites/cutter_snow.png" }
 images { image: "/assets/sprites/deer.png" }
+images { image: "/assets/sprites/dyehouse.png" }
+images { image: "/assets/sprites/dyehouse_snow.png" }
 images { image: "/assets/sprites/field.png" }
 images { image: "/assets/sprites/field_snow.png" }
 images { image: "/assets/sprites/fir1.png" }
@@ -77,6 +81,8 @@ images { image: "/assets/sprites/fir3_snow.png" }
 images { image: "/assets/sprites/fish.png" }
 images { image: "/assets/sprites/fish_snow.png" }
 images { image: "/assets/sprites/flaxplot.png" }
+images { image: "/assets/sprites/floodmill.png" }
+images { image: "/assets/sprites/floodmill_snow.png" }
 images { image: "/assets/sprites/flowers.png" }
 images { image: "/assets/sprites/fold.png" }
 images { image: "/assets/sprites/fold_snow.png" }
@@ -95,7 +101,11 @@ images { image: "/assets/sprites/glassworks_snow.png" }
 images { image: "/assets/sprites/golden.png" }
 images { image: "/assets/sprites/grange.png" }
 images { image: "/assets/sprites/grange_snow.png" }
+images { image: "/assets/sprites/greatanvil.png" }
+images { image: "/assets/sprites/greatanvil_snow.png" }
 images { image: "/assets/sprites/greenplot.png" }
+images { image: "/assets/sprites/greentower.png" }
+images { image: "/assets/sprites/greentower_snow.png" }
 images { image: "/assets/sprites/hall.png" }
 images { image: "/assets/sprites/hall_snow.png" }
 images { image: "/assets/sprites/healer.png" }
@@ -183,6 +193,8 @@ images { image: "/assets/sprites/lyceum.png" }
 images { image: "/assets/sprites/lyceum_snow.png" }
 images { image: "/assets/sprites/market.png" }
 images { image: "/assets/sprites/market_snow.png" }
+images { image: "/assets/sprites/milehouse.png" }
+images { image: "/assets/sprites/milehouse_snow.png" }
 images { image: "/assets/sprites/mill.png" }
 images { image: "/assets/sprites/mill01.png" }
 images { image: "/assets/sprites/mill01_snow.png" }
@@ -245,6 +257,8 @@ images { image: "/assets/sprites/sawyer.png" }
 images { image: "/assets/sprites/sawyer_snow.png" }
 images { image: "/assets/sprites/school.png" }
 images { image: "/assets/sprites/school_snow.png" }
+images { image: "/assets/sprites/scriptorium.png" }
+images { image: "/assets/sprites/scriptorium_snow.png" }
 images { image: "/assets/sprites/shed.png" }
 images { image: "/assets/sprites/shed_snow.png" }
 images { image: "/assets/sprites/site.png" }
@@ -253,10 +267,14 @@ images { image: "/assets/sprites/smith.png" }
 images { image: "/assets/sprites/smith_snow.png" }
 images { image: "/assets/sprites/smoke.png" }
 images { image: "/assets/sprites/smoke_snow.png" }
+images { image: "/assets/sprites/starscope.png" }
+images { image: "/assets/sprites/starscope_snow.png" }
 images { image: "/assets/sprites/station.png" }
 images { image: "/assets/sprites/station_snow.png" }
 images { image: "/assets/sprites/steelworks.png" }
 images { image: "/assets/sprites/steelworks_snow.png" }
+images { image: "/assets/sprites/sundial.png" }
+images { image: "/assets/sprites/sundial_snow.png" }
 images { image: "/assets/sprites/surveyor.png" }
 images { image: "/assets/sprites/surveyor_snow.png" }
 images { image: "/assets/sprites/tailor.png" }
@@ -265,6 +283,8 @@ images { image: "/assets/sprites/tavern.png" }
 images { image: "/assets/sprites/tavern_snow.png" }
 images { image: "/assets/sprites/trade.png" }
 images { image: "/assets/sprites/trade_snow.png" }
+images { image: "/assets/sprites/vaultedspring.png" }
+images { image: "/assets/sprites/vaultedspring_snow.png" }
 images { image: "/assets/sprites/walker000.png" }
 images { image: "/assets/sprites/walker001.png" }
 images { image: "/assets/sprites/walker002.png" }
@@ -363,10 +383,16 @@ images { image: "/assets/sprites/walker516.png" }
 images { image: "/assets/sprites/walker517.png" }
 images { image: "/assets/sprites/watch.png" }
 images { image: "/assets/sprites/watch_snow.png" }
+images { image: "/assets/sprites/watergate.png" }
+images { image: "/assets/sprites/watergate_snow.png" }
+images { image: "/assets/sprites/waxhall.png" }
+images { image: "/assets/sprites/waxhall_snow.png" }
 images { image: "/assets/sprites/weave.png" }
 images { image: "/assets/sprites/weave_snow.png" }
 images { image: "/assets/sprites/well.png" }
 images { image: "/assets/sprites/well_snow.png" }
+images { image: "/assets/sprites/windwall.png" }
+images { image: "/assets/sprites/windwall_snow.png" }
 images { image: "/assets/sprites/wintergarden.png" }
 images { image: "/assets/sprites/wintergarden_snow.png" }
 images { image: "/assets/sprites/woodward.png" }
