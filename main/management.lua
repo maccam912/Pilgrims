@@ -13,7 +13,7 @@ local M={}
 local function trade(a,name)
     for i,skill in ipairs(D.skills) do if name==skill then a.tab=i;return end end
 end
-local screens={work=true,policy=true,stores=true,calendar=true,food=true,council=true,care=true,
+local screens={work=true,policy=true,stores=true,calendar=true,food=true,council=true,care=true,meal=true,
     knowledge=true,mood=true,charter=true,ledger=true,map=true,journal=true,trade=true,warnings=true,trails=true}
 local function tech(a,key)
     local ok,msg=C.learn(a.s,key)
@@ -97,6 +97,19 @@ function M.act(a,key,arg,x,y)
     elseif key=="read_projection" then
         local plot=a.projection
         a.focus=C.clamp(math.floor((x-plot.x)/plot.step)+1,1,plot.count)
+    elseif key=="buy_meal" or key=="extra_meal" then
+        local r=G.outlook.meal(s)
+        if r.id then
+            local count=r.count+(key=="extra_meal" and r.extra or 0)
+            local cost=count*r.price
+            local note="Pay "..cost.." silver for "..C.amount(r.id,count)..". Your stores would cover "..r.after.."% of tomorrow’s meal."
+            if count>r.count then note=note.." Includes "..r.extra.." extra for later." end
+            a:ask("Buy food?",note,"Buy for "..cost,r.id,function()
+                a:back()
+                if a:result(S.trade(s,r.id,count,true)) then a:changed() end
+            end)
+            a.confirm.positive=true
+        end
     elseif key=="buy_herbs" then
         local count,cost=S.herb_offer(s,G.life.care(s).short)
         if count then

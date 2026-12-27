@@ -18,7 +18,7 @@ local topics={
     {"Winter","cutter","Before the first frost",{
         "The food basket shows days of meals and a heat forecast. Households eat fresh fish, meat and fruit first. Smoke the surplus. Cold reduces spoilage.",
         "Woodcutters split two logs into ten firewood. Stone houses, tile stoves and coats cut demand. Keep a fuel reserve in Council policies.",
-        "Sick settlers use herbs. Wells help nearby homes and reduce fire risk. If hunger or cold lasts, people lose health and can die."}},
+        "Tap Health under Residents to find sick neighbours. They use tonics or herbs at dawn. Hunger and cold can keep harming health during recovery."}},
     {"Farming","field","Planting and harvest",{
         "Sow roots, grain or flax by midsummer. Tap a field or open Food & heat to find the Farm book. Choose Planting plan for one crop, or a three-year cycle with Crop rotation.",
         "Farmers take other work during growth. Keep a hand free as ripening nears. Winter kills standing crops. Hives, fertile ground and crop rotation improve yields.",

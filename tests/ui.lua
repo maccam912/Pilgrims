@@ -325,6 +325,28 @@ for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
     tap("council");tap("knowledge");tap("examine:feasts");tap("learn:feasts")
     assert(not a.page and a.speed==8 and v.research.id=="feasts" and v.ideas==0)
 end
+-- The actual cost and coverage change with the ration. A new job
+-- must stay available immediately after a confirmed food purchase.
+for _,r in ipairs({{27033,3,20,"buy_meal",7,28},{13562,2,44,"extra_meal",10,30}}) do
+    local P=require("tests.play")
+    local v=G.new(r[1],1,r[2])
+    assert(P.place(v,"cabin"))
+    P.run(v,r[3]);if v.event then assert(S.choose(v,0)) end
+    local money=v.stock.coin
+    a:start(v,1,nil,20);draw()
+    tap("warnings");tap("outlook:1");tap("meal")
+    tap(r[4]);tap("back")
+    assert(a.page=="meal" and v.policy.ration==2 and v.stock.coin==money and C.food(v)==0)
+    tap("policy_ration:1");tap(r[4]);tap("confirm")
+    assert(v.stock.coin==money-r[6] and C.food(v)==r[5] and G.outlook.meal(v).now==100)
+    local hut=v.map.bytype.gather[1]
+    tap("plus:"..hut.k);tap("plus:"..hut.k)
+    assert(hut.staff==3 and v.policy.ration==1)
+    tap("browse:fish");assert(a.page=="build" and a.plan=="fish")
+    tap("back");tap("back")
+    assert(a.page=="outlook" and a.provisions.t.stock==r[5])
+    P.run(v,1);assert(v.fed==1)
+end
 -- Follow the health alert, check a patient and review a dose from
 -- the caravan. The disclosure and its price must survive Back.
 do

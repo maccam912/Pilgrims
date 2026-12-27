@@ -96,7 +96,7 @@ function M.food(a)
     local lasts=r.short==1 and "Short at the next meal"
         or r.short and C.units(r.short-1,"full day").." of meals"
         or "At least 24 days of meals"
-    local warmth=forecast>0 and "Next 24 days need about "..ceil(forecast) or "No home heating for 24 days"
+    local warmth=forecast>0 and "Next 24 days need about "..ceil(forecast) or "No heat needed for 24 days"
     local left=x+31;local right=cx+26
     local width=half-46
     u:rect(cx,y+342,1.6,463,B.edge)

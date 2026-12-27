@@ -120,7 +120,8 @@ function G.warnings(s)
     local a={}
     local function add(id,note,action) a[#a+1]={icon=id,text=note,action=action} end
     local m=C.summary(s)
-    if s.fed<.99 then add("food","People are hungry","outlook:1") end
+    if s.fed<.99 then add("food","People are hungry","outlook:1")
+    elseif m.hungry>0 then add("food",m.hungry.." still hungry","outlook:1") end
     if s.warm<.99 then add("heat","Hearths are cold","outlook:2") end
     if C.beds(s)<#s.people then
         local b=S.charter.housing(s)
@@ -130,8 +131,12 @@ function G.warnings(s)
     end
     local tools,falling=G.outlook.low(s)
     if s.stock.tools<1 then add("tools","Out of tools","outlook:3") end
-    if s.fed>=.99 and C.days(s)<10 then add("food",C.units(math.floor(C.days(s)),"day").." of food","outlook:1")
-    elseif falling and s.fed>=.99 then add("food","Pantry shrinking","outlook:1") end
+    if s.fed>=.99 and m.hungry==0 then
+        local days=C.days(s)
+        if days<1 then add("food","Under a day of food","outlook:1")
+        elseif days<10 then add("food",C.units(math.floor(days),"day").." of food","outlook:1")
+        elseif falling then add("food","Pantry shrinking","outlook:1") end
+    end
     if s.warm>=.99 and s.stock.firewood<C.forecast(s,12) then add("heat","Short on firewood","outlook:2") end
     if tools and tools>0 then add("tools","Tools running low","outlook:3") end
     local risk=G.crops.losses(s)

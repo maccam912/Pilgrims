@@ -202,8 +202,47 @@ function O.quote(s)
     local n=min(6,left,floor(C.spare(s,"coin")/price))
     if n+s.stock.ore-C.reserve(s,"ore")>=2 and n>0 then return n,price*n end
 end
-function O.advice(s,id)
+-- One dawn at a time. Compare actual caravan offers, including the
+-- merchant's remaining stock and silver protected by standing orders.
+function O.meal(s)
+    local m={needs={},stock=C.food(s),money=C.spare(s,"coin")}
+    for ration=1,3 do m.needs[ration]=C.consumption(s,s.day+1,ration) end
+    m.need=m.needs[s.policy.ration]
+    local gap=max(0,ceil(m.need-m.stock-1e-6))
+    if gap>0 then
+        for _,id in ipairs(S.wares(s)) do
+            local rot=D.item[id].rot
+            if rot then
+                local price,_,left=S.market(s,id)
+                local available=min(left,floor(m.money/price))
+                local n=min(gap,available)
+                if n>0 and (not m.id or n>m.count or n==m.count and
+                        (price<m.price or price==m.price and rot<D.item[m.id].rot)) then
+                    m.id=id;m.price=price;m.count=n;m.cost=price*n
+                    m.extra=min(3,available-n)
+                end
+            end
+        end
+    end
+    local function coverage(n,need)
+        if n>=need-1e-6 then return 100 end
+        return min(99,floor(100*n/need+.5))
+    end
+    m.now=coverage(m.stock,m.need)
+    m.after=coverage(m.stock+(m.count or 0),m.need)
+    m.lean=coverage(m.stock+(m.count or 0),m.needs[1])
+    return m
+end
+function O.advice(s,id,production)
     if id=="food" then
+        if not production then
+            local hungry=C.summary(s).hungry
+            if hungry>0 or s.fed<.99 or C.food(s)<C.consumption(s,s.day+1)-1e-6 then
+                local reason=hungry>0 and s.fed>=.99 and "A full meal helps, but hunger can harm health for several more days."
+                    or "Compare tomorrow’s rations, see what you can buy and put more hands to work."
+                return reason,"meal","Plan next meal","food"
+            end
+        end
         if C.food(s)>=C.foodcap(s) then return propose(s,"barn","Your food stores are full. A granary adds room and slows spoilage.") end
         if capped(s,"fish") then return target(s,"fish") end
         if capped(s,"meat") then return target(s,"meat") end
@@ -216,6 +255,14 @@ function O.advice(s,id)
                 if (not open or site.staff<open.staff) and vacancy(s,site) then open=site end
             end
             if open then return staffing(open) end
+        end
+        if production then
+            for _,kind in ipairs({"fish","hunt","gather","hives"}) do
+                local b=source(s,kind)
+                if b and b.want>0 and b.want<D.building[kind].jobs and not E.block(s,b) then
+                    return hire(s,b,D.building[kind].name.." has "..C.units(b.staff,"worker")..". Open a post to bring in more food.")
+                end
+            end
         end
         if s.stock.tools<1 then return "Without tools every worker is 39% slower. Restore your smiths first.","outlook:3","Check tools","tools" end
         local f=source(s,"fish")

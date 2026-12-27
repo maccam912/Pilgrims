@@ -64,7 +64,9 @@ function Care.draw(a)
     local lw=split-left-24
     local mid=left+lw/2
     u:text("Residents",left,y+124,28,B.light,"serif","left",lw*.47)
-    u:text(t.sick.." sick   ·   "..t.treated.." treated",left+lw,y+124,21,B.sub,"bold","right",lw*.54)
+    local summary=t.sick.." sick   ·   "..t.treated.." treated"
+    if t.sick==0 then summary=t.hungry.." hungry   ·   "..t.cold.." cold" end
+    u:text(summary,left+lw,y+124,21,B.sub,"bold","right",lw*.54)
     local first,last=B.pages(a,#t.patients,4,mid,y+h-55,293)
     for i=first,last do
         local p=t.patients[i]

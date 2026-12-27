@@ -55,15 +55,16 @@ end
 function C.at_home(s,p,day)
     return not p.away or day and s.trip and day>s.trip.due
 end
-function C.needs(s,p,day)
+function C.needs(s,p,day,ration)
     local a=(day or s.day)>=C.comes_of_age(p) and .693 or (s.tech.midwives and .326 or .407)
-    return a*modifier(s,"meals",day)*(p.trait==4 and .85 or 1)*(s.policy.ration==1 and .8 or s.policy.ration==3 and 1.19 or 1)*D.modes[s.mode].needs
+    ration=ration or s.policy.ration
+    return a*modifier(s,"meals",day)*(p.trait==4 and .85 or 1)*(ration==1 and .8 or ration==3 and 1.19 or 1)*D.modes[s.mode].needs
         *(1-.12*(s.benefits and s.benefits.meal or 0))
         *(W.neighbour(s,p,"Soil") and .87 or 1)
 end
-function C.consumption(s,day)
+function C.consumption(s,day,ration)
     local n=0
-    for _,p in ipairs(s.people) do if C.at_home(s,p,day) then n=n+C.needs(s,p,day) end end
+    for _,p in ipairs(s.people) do if C.at_home(s,p,day) then n=n+C.needs(s,p,day,ration) end end
     return n
 end
 function C.days(s) return C.food(s)/max(.1,C.consumption(s)) end
