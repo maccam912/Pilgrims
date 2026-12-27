@@ -281,7 +281,9 @@ function M.act(a,key,arg,x,y)
         if not a.anchor and bridge then F.center(a,W.span(s,bridge.k).far) end
     elseif action=="browse" then
         local firstBridge=val=="bridge" and not s.map.far and (a.page=="charter" or a.page=="objective")
+        local crop=val=="field" and a.page=="supply" and G.crops.days[a.item] and a.item
         a:open("build");a.anchor=nil;a:pick_plan(val)
+        if crop then a.planCrop=crop end
         if firstBridge then a.anchor=S.charter.first_span(s) end
     elseif action=="at_site" then
         a.anchor=a.sel

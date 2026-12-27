@@ -12,7 +12,16 @@ local function status(s,b)
 end
 local function meter(s,b)
     if b.type=="orchard" then return s.day%96<48 and b.care/9 or b.harvest end
+    if F.sowing_days(s,b)==0 then return 0 end
     return b.sown<1 and b.sown or b.growth<1 and b.growth or b.harvest
+end
+local function sowing_note(s,b,left,risk)
+    local time=C.units(left,"day").." to finish sowing"
+    if not risk then return time.."   ·   By Summer 12" end
+    if b.want==0 then return time..". Resume work." end
+    if b.staff<b.want then return time..(b.priority and ". Free a worker." or ". Star this field.") end
+    if b.want<D.building.field.jobs then return time..". Add a farmer." end
+    return time..(s.stock.tools<1 and ". Supply tools." or "   ·   Full crew")
 end
 local function land(a,x,y,w,k)
     local s,u=a.s,a.ui
@@ -29,7 +38,19 @@ local function land(a,x,y,w,k)
     B.progress(u,x+155+(w-233)/2,y+217,w-233,13,meter(s,b),B.green)
     B.button(a,"look:"..k,x+w-39,y+171,72,76,"View","target","plain")
     B.line(u,mid,y+260,w)
-    B.choices(u,x+6,y+298,"Picked / estimate",F.picked(b).." / "..F.estimate(s,b),w-12)
+    local sow=F.sowing_days(s,b)
+    if not field and s.day%96<48 then
+        local apples=F.estimate(s,b)
+        if b.care<9 then
+            B.choices(u,x+6,y+298,"Current care / full care",apples.." / "..F.estimate(s,b,true).." apples",w-12)
+        else
+            B.choices(u,x+6,y+298,"Autumn estimate",apples.." apples",w-12)
+        end
+    elseif sow==0 then
+        B.choices(u,x+6,y+298,"This year","No crop",w-12)
+    else
+        B.choices(u,x+6,y+298,"Picked / estimate",F.picked(b).." / "..F.estimate(s,b),w-12)
+    end
     local bonus=F.bonus(s,b)
     local q=floor((b.quality or 1)*100+.5).."%"
     if bonus>0 then q=q.."   ·   +"..bonus.."%" end
@@ -40,9 +61,11 @@ local function land(a,x,y,w,k)
     local _,walk=W.depot(s,b.k)
     local note=string.format("%.1f days to storage",walk/12)
     local rem=72-s.day%96
-    if r then note=C.units(rem,"day").." to frost. Check workers and storage."
+    if sow and sow>0 then note=sowing_note(s,b,sow,r)
+    elseif sow==0 then note="Next spring   ·   "..D.item[b.next_crop].name
+    elseif r then note=C.units(rem,"day").." to frost. Check workers and storage."
     elseif b.type=="field" and b.growth>=1 and b.harvest<1 and rem>0 then note=C.units(rem,"day").." to frost   ·   "..note
-    elseif b.type=="orchard" and b.care<9 and s.day%96<48 then note="Summer care improves the apple crop."
+    elseif b.type=="orchard" and b.care<9 and s.day%96<48 then note="Tend in summer for more apples in autumn."
     elseif field then note="Next sowing   ·   "..D.item[F.prepare(s,b)[1]].name end
     u:text(note,mid,y+452,21,r and B.red or B.sub,"bold",nil,w-10)
     u:text("Workers",x+10,y+523,23,B.text,"bold","left",w-341)
@@ -68,7 +91,7 @@ function M.farms(a)
     if #rows==0 then
         u:figure("field",cx-100,y+249,201)
         u:figure("orchard",cx+106,y+249,201)
-        u:wrap("Sow roots, grain or flax by midsummer. Tend fruit trees in summer and bring the apples home before frost.",cx,y+401,w-339,25,B.sub,"regular","center",3,32)
+        u:wrap("Plant in spring. Finish sowing roots, grain or flax by Summer 12. Tend fruit trees in summer and bring the apples home before frost.",cx,y+401,w-339,25,B.sub,"regular","center",3,32)
         B.button(a,"browse:field",cx-169,y+580,313,71,"Plant a field","field","gold")
         B.button(a,"browse:orchard",cx+169,y+580,313,71,"Orchard","orchard","green")
         B.done(a);return
@@ -127,13 +150,17 @@ function M.schedule(a)
     local step=(w-83)/3
     local now=F.open(s,b)
     local start=C.year(s)+(now and 0 or 1)
-    u:text(now and "Choose the crop for this spring." or "The current crop stays in place until spring.",cx,y+125,24,B.text,"bold")
+    local tip=now and "Choose this year’s crop. Finish sowing by Summer 12."
+        or F.sowing_days(s,b)==0 and "Sowing is closed. Plan next spring’s crop."
+        or "Your changes take effect next spring."
+    u:text(tip,cx,y+125,24,B.text,"bold")
     for i,id in ipairs(plan) do
         local xx=cx+(i-2)*step
         local key="cycle_crop:"..i
         local enabled=unlocked or i==1
         B.card(u,xx,y+302,step-24,267,B.down(a,key) and B.mid or B.base,enabled and B.gold or B.edge)
-        u:text("Spring  ·  "..(start+i-1),xx,y+204,22,B.sub,"bold",nil,step-56)
+        local season=now and i==1 and D.seasons[C.season(s)] or "Spring"
+        u:text(season.."  ·  "..(start+i-1),xx,y+204,22,B.sub,"bold",nil,step-56)
         u:figure(B.source("field",id),xx,y+289,155)
         u:icon(id,xx+58,y+323,59)
         u:text(D.item[id].name,xx-(enabled and 15 or 0),y+390,26,B.light,"serif",nil,step-141)

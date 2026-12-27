@@ -260,7 +260,7 @@ local function tools(a)
         u:hit("finish",x+w-111,y,174,88)
     else
         local d=D.building[id]
-        u:figure(id,x+114,y,79)
+        u:figure(B.source(id,a.planCrop or "roots"),x+114,y,79)
         local missing,shortfall
         local ok,text=false,"Tap a clear tile"
         if d.site and not a.sel then text="Find "..W.land.sites[d.site].name:lower()
@@ -294,7 +294,8 @@ local function tools(a)
         if lead and not text:find("\n") and Draw.width(lead,22,"bold")<=width and Draw.width(text,22,"bold")>width then
             text=text:gsub(" · ","\n",1)
         end
-        u:text(d.name,x+166,y-20,29,B.light,"serif","left",costWidth)
+        local title=id=="field" and D.item[a.planCrop or "roots"].name.." field" or d.name
+        u:text(title,x+166,y-20,29,B.light,"serif","left",costWidth)
         B.cost(u,d.cost,x+166,y+19,costWidth,31,s)
         u:rect(left-20,y,1.5,70,B.edge,.81)
         local color=ok and B.green or shortfall and B.text or a.sel and B.red or B.sub
@@ -438,14 +439,29 @@ local function inspector(a)
     end
     local d=D.building[b.type]
     local outpost=b.type=="hamlet"
-    u:figure(outpost and G.hamlets.figure(b) or b.type,x+67,y+70,99)
-    u:text(outpost and G.hamlets.name(s,b) or d.name,x+130,y+52,31,B.text,"serif","left",w-186)
+    u:figure(outpost and G.hamlets.figure(b) or B.source(b.type,b.crop),x+67,y+70,99)
+    local title=outpost and G.hamlets.name(s,b) or b.type=="field" and D.item[b.crop].name.." field" or d.name
+    u:text(title,x+130,y+52,31,B.text,"serif","left",w-186)
     local wait,missing,reserved,need=E.block(s,b)
     local state=not b.done and "Construction" or wait or (d.jobs>0 and (b.staff>0 and "Working" or "Needs workers") or d.beds and (b.residents or 0).." / "..d.beds.." beds filled" or "In service")
     if outpost then state=G.hamlets.status(s,b) end
     if d.ward then state=V.status(s,b,C) end
     local span=b.type=="bridge" and W.span(s,b.k)
     local desc=C.building_description(s,b.type)
+    local forestry,advice=G.supply.forester(s,b,wait)
+    if forestry then state,desc=forestry,advice end
+    if b.type=="field" then
+        local sow=G.crops.sowing_days(s,b)
+        if sow==0 or b.harvest>=1 or s.day%96>=72 then
+            desc="Farmers will return in spring. Choose the next crop here or set a rotation in the Farm book."
+        elseif sow then
+            desc="Finish sowing by Summer 12. "..(b.sown>0 and "Changing the crop now affects next spring." or "Once sowing starts, this year’s crop is set.")
+        elseif b.growth<1 then
+            desc="Farmers can work elsewhere while the crop grows. They’ll return for the harvest."
+        else
+            desc="Pick the crop before the first frost in "..C.units(72-s.day%96,"day")..". Leave room in storage."
+        end
+    end
     local delivery=outpost and b.journey
     local stopped=delivery and not s.map.roadsHome[b.k]
     local campus=b.done and (b.type=="school" or b.type=="college")
@@ -555,7 +571,9 @@ local function inspector(a)
             local cost=C.amount(service.good,1).." every "..C.units(service.days,"day")
             u:text(cost,cx,base+87,21,B.text,"bold",nil,w-39)
         elseif r then
-            if next(r.need) then
+            if forestry then
+                u:text("No logs this shift",cx,base+91,21,B.sub)
+            elseif next(r.need) then
                 B.cost(u,r.need,cx-100,base+91,159,34,s,true)
                 u:icon("arrow",cx-7,base+91,27,B.gold)
                 B.cost(u,r.out,cx+91,base+91,150,34,nil,true)
@@ -575,7 +593,9 @@ local function inspector(a)
             local status=b.type=="orchard" and (s.day%96<48 and "Tending" or "Picking") or b.sown<1 and "Sowing" or b.growth<1 and "Growing" or "Harvesting"
             local f=b.type=="orchard" and (s.day%96<48 and b.care/9 or b.harvest) or b.sown<1 and b.sown or b.growth<1 and b.growth or b.harvest
             local label=status.."  "..floor(f*100).."%"
-            if b.harvest>=1 or s.day%96>=72 then
+            if G.crops.sowing_days(s,b)==0 then
+                label="Sowing missed";f=0
+            elseif b.harvest>=1 or s.day%96>=72 then
                 label="Picked "..G.crops.picked(b)
                 f=b.harvest
             end
@@ -595,6 +615,7 @@ local function inspector(a)
                 "Training   "..n.." / "..seats,"school","green")
         elseif change then
             local label=b.type=="field" and D.item[G.crops.prepare(s,b)[1]].name or d.recipes[b.recipe].label
+            if b.type=="field" and not G.crops.open(s,b) then label="Next spring  ·  "..label end
             B.button(a,"recipe",cx-36,base+159,w-118,62,label,"loop","green")
         else
             local _,cost=W.depot(s,k)

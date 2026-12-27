@@ -5,8 +5,14 @@ local C=require("sim.core")
 local W=require("sim.world")
 local F={ids={"roots","grain","flax"},days={roots=28,grain=35,flax=31},base={roots=111,grain=65,flax=39,apple=145}}
 local floor,ceil,min,max=math.floor,math.ceil,math.min,math.max
+local sowing_end,sowing_warning=36,7
 function F.id(b) return b.type=="orchard" and "apple" or b.crop end
-function F.open(s,b) return b.sown==0 and s.day%96<36 end
+-- Sowing must finish by the end of Summer 12. A change of crop is only
+-- possible before the first farmer starts work.
+function F.sowing_days(s,b)
+    if b.type=="field" and b.sown<1 then return max(0,sowing_end-s.day%D.year_length) end
+end
+function F.open(s,b) return b.sown==0 and s.day%D.year_length<sowing_end end
 function F.prepare(s,b)
     if b.rotation then
         local a=b.rotation
@@ -70,12 +76,17 @@ function F.bonus(s,b)
     if b.penultimate and b.penultimate~=b.previous and b.penultimate~=b.crop then return 40 end
     return 35
 end
-function F.estimate(s,b)
+function F.estimate(s,b,full_care)
     if b.yield then return b.yield end
+    if F.sowing_days(s,b)==0 then return 0 end
     local id=F.id(b)
     local base=F.base[id]
     if id=="apple" then
-        base=base*(.28+.72*b.care/9)*min(1,.35+(s.day-b.since)/215)
+        -- Trees keep maturing until picking begins. Before autumn the book
+        -- compares today's care with a fully tended orchard at that date.
+        local until_autumn=max(0,48-s.day%D.year_length)
+        local care=full_care and until_autumn>0 and 9 or b.care
+        base=base*(.28+.72*care/9)*min(1,.35+(s.day+until_autumn-b.since)/215)
     else
         base=base*(1+F.bonus(s,b)*.01)
         base=base*(1-min(.39,(b.dry or 0)*(s.tech.rotation and .009 or .026)))
@@ -83,7 +94,8 @@ function F.estimate(s,b)
     return max(4,floor(base*(b.quality or 1)))
 end
 function F.started(b)
-    return (b.sown or 0)>0 or (b.care or 0)>0 or b.harvest>0
+    -- Partial sowing never starts a crop. There is nothing for frost to take.
+    return (b.sown or 0)>=1 or (b.care or 0)>0 or b.harvest>0
 end
 function F.note(s,b,event)
     local id=F.id(b)
@@ -107,6 +119,15 @@ function F.note(s,b,event)
     else r.text="Frost took the unpicked "..name:lower().." in "..places.."." end
 end
 function F.risk(s,b)
+    local sow=F.sowing_days(s,b)
+    if sow then
+        if sow==0 or sow>sowing_warning or (b.want==0 and b.sown==0) then return false end
+        -- Estimate the crew's remaining worker-days, allowing a little
+        -- time for walking. More hands can still save a late sowing.
+        local days=sow-s.tick/D.ticks
+        local rate=s.stock.tools<1 and .61 or 1
+        return (1-b.sown)*6.5>=days*b.staff*rate*.9
+    end
     local left=72-s.day%96
     if left<=0 or left>16 or b.harvest>=1 or not F.started(b) then return false end
     if b.want==0 then return true end
@@ -118,7 +139,8 @@ function F.risk(s,b)
 end
 function F.losses(s)
     local n=0
-    if s.day%96>=56 and s.day%96<72 then
+    local day=s.day%D.year_length
+    if (day>=sowing_end-sowing_warning and day<sowing_end) or (day>=56 and day<72) then
         for _,kind in ipairs({"field","orchard"}) do
             for _,b in ipairs(s.map.bytype[kind] or {}) do if F.risk(s,b) then n=n+1 end end
         end

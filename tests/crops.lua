@@ -57,6 +57,74 @@ assert(F.set(s,f1,{"roots","roots","roots"}) and not f1.rotation)
 f1.sown=1;F.spring(f1)
 assert(F.bonus(s,f1)==25)
 print("Three-year rotations · bonus 25/35/40 · saved schedules · grouped journal · frost · full pantry and target release passed")
+-- Three days left on Summer 10. One farmer cannot finish this field, but
+-- opening the other post in time saves the crop.
+do
+    local P=require("tests.play")
+    local function late_field()
+        local town=G.new(13562)
+        town.day=96+33
+        local ok,_,b=E.place(town,"field",P.site(town,"field"),true)
+        assert(ok)
+        b.sown=.35
+        E.assign(town)
+        return town,b
+    end
+    local town,b=late_field()
+    town.day=96+28
+    assert(not F.risk(town,b) and F.losses(town)==0)
+    town.day=96+33
+    assert(F.sowing_days(town,b)==3 and b.staff==1 and F.risk(town,b))
+    assert(F.losses(town)==1 and not F.open(town,b))
+    local warned=false
+    for _,w in ipairs(G.warnings(town)) do if w.action=="farms" then warned=true end end
+    assert(warned)
+    P.run(town,2)
+    assert(F.sowing_days(town,b)==1 and F.estimate(town,b)>0)
+    P.run(town,1)
+    assert(b.sown>0 and b.sown<1 and E.field_status(town,b)=="Missed sowing season")
+    town=G.restore(G.pack(town))
+    assert(F.sowing_days(town,b)==0 and F.estimate(town,b)==0 and not F.started(b))
+    assert(F.choose(town,b,"grain") and b.crop=="roots" and b.next_crop=="grain")
+    town.day=96+71
+    assert(not F.risk(town,b) and F.losses(town)==0)
+    town.day=96+72
+    local notice=town.notice
+    E.fields(town)
+    assert(town.notice==notice)
+    town.day=192;E.fields(town)
+    assert(b.crop=="grain" and F.open(town,b) and F.estimate(town,b)>0)
+    assert(E.staff(town,b,-1));E.assign(town)
+    town.day=192+35
+    assert(not F.risk(town,b)) -- An intentionally empty field can sit out a year.
+
+    town,b=late_field()
+    assert(E.staff(town,b,1));E.assign(town)
+    assert(b.staff==2 and not F.risk(town,b))
+    P.run(town,3)
+    assert(b.sown==1 and F.started(b) and not F.sowing_days(town,b))
+    town.day=96+71
+    assert(F.risk(town,b) and F.losses(town)==1)
+    town.day=96+72;E.fields(town)
+    assert(town.journal[1].event=="frost" and town.journal[1].fields[1].k==b.k)
+end
+-- Estimate an orchard at the start of picking, with and without more care.
+-- Once autumn arrives only actual care counts. The first load locks the yield.
+do
+    local town=G.new()
+    town.day=96
+    local _,_,b=E.place(town,"orchard",W.key(1,0),true)
+    b.quality=1
+    assert(F.estimate(town,b)==23 and F.estimate(town,b,true)==83)
+    town.day=96+35;b.care=4.5
+    assert(F.estimate(town,b)==53 and F.estimate(town,b,true)==83)
+    town.day=96+48
+    assert(F.estimate(town,b)==53 and F.estimate(town,b,true)==53)
+    b.yield=F.estimate(town,b)
+    town.day=96+58
+    assert(F.estimate(town,b)==53)
+end
+print("Sowing deadline, missed crops, last-minute staffing and orchard estimates passed")
 if arg[1] then
     s=require("tests.import")(arg[1])
     assert(s.day%96==0);assert(s.tech.rotation)

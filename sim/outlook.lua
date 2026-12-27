@@ -348,6 +348,9 @@ function O.advice(s,id,production)
             if s.policy.ration>1 then return "Sowing is over until spring. Choose Lean meals to stretch supplies or trade for roots and fish.","policy","Meal policy","food" end
             return "Sowing is over until spring. Keep hunters near woodland and check the caravan for food.","trade","Check caravan","tool_trade"
         end
+        if C.season(s)==2 then
+            return "Finish sowing by Summer 12. Add a second farmer to a late field. Grain takes the longest to ripen.","farms","Farm book","field"
+        end
         return "Fields supply a larger harvest. Smoke fish and meat for long storage.","farms","Farm book","field"
     end
     if capped(s,id) then return target(s,id) end

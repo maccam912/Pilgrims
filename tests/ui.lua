@@ -801,6 +801,31 @@ do
     tap("buy_ore");tap("back");assert(coast.stock.ore==1)
     tap("buy_ore");tap("confirm");assert(coast.stock.ore==1+n and coast.stock.coin==120-cost)
 end
+-- Choose a first crop before builders leave, even when the site is
+-- pinned through a shortage and revisited after a save.
+for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
+    ww,hh=unpack(size)
+    local v=G.new(607844,3,2)
+    local k=W.key(1,0)
+    v.stock.log=0
+    a:start(v,1,nil,20)
+    a.item="grain";page("supply");tap("browse:field")
+    assert(a.planCrop=="grain")
+    tap("field_crop:3");tap("materials");tap("back")
+    assert(a.planCrop=="flax")
+    tap("prepare");a.sel=k;draw();tap("materials");tap("pin_site")
+    assert(v.blueprint.crop=="flax")
+    v=G.restore(G.pack(v));v.stock.log=20
+    a:start(v,1,nil,20);draw()
+    tap("build");tap("blueprint");tap("visit_site");tap("place")
+    local b=v.map.build[k]
+    assert(b.crop=="flax" and b.next_crop=="flax" and not v.blueprint)
+    tap("build");tap("group:3");assert(not a.planCrop)
+    tap("field_crop:2");tap("prepare")
+    a.sel=W.key(2,0);draw();tap("place")
+    local other=v.map.build[W.key(2,0)]
+    assert(other.crop=="grain" and other.next_crop=="grain")
+end
 -- Comparing a woodland site or bridge after a long pan must not buy a
 -- building off screen. Return to the original preview with one tap.
 for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do

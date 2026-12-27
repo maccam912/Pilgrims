@@ -42,8 +42,9 @@ function App:open(name,replace)
     if name=="food" then self.pantry=nil end
     if self.page and not replace then
         self.stack[#self.stack+1]={page=self.page,index=self.index,tab=self.tab,group=self.group,
-            plan=self.plan,item=self.item,person=self.person,topic=self.topic,focus=self.focus,anchor=self.anchor}
+            plan=self.plan,planCrop=self.planCrop,item=self.item,person=self.person,topic=self.topic,focus=self.focus,anchor=self.anchor}
     end
+    if name=="build" then self.planCrop=nil end
     if name=="event" then self.preparation=1 end
     -- The previous page may use focus for its selected account period.
     if name=="work" or name=="knowledge" then self.focus=nil end
@@ -68,7 +69,7 @@ function App:back()
         local old=table.remove(self.stack)
         self.page=old and old.page or nil
         if old then
-            self.tab=old.tab;self.index=old.index;self.group=old.group;self.plan=old.plan
+            self.tab=old.tab;self.index=old.index;self.group=old.group;self.plan=old.plan;self.planCrop=old.planCrop
             self.item=old.item;self.person=old.person;self.topic=old.topic;self.focus=old.focus;self.anchor=old.anchor
             if old.page=="commons" then require("main.accounts").sync(self) end
         end
@@ -119,7 +120,7 @@ function App:start(s,slot,camera,stamp)
     self.peek=nil
     self.s=s; self.slot=slot; self.flashes={}; self.savedAt=stamp or 0
     self.camera=camera or Valley.origin()
-    self.part=s.tick_part or 0;self.group=1;self.plan="cabin";self.warnings=G.warnings(s)
+    self.part=s.tick_part or 0;self.group=1;self.plan="cabin";self.planCrop=nil;self.warnings=G.warnings(s)
     self.route=1;self.qty=1;self.miniVersion=nil
     self.placeId=s.province;self.cutaway=false;self.pack=1
     self.flash=0;self.bulletin=nil;self.speed=stamp and 0 or 1;self.before=1

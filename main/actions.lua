@@ -111,6 +111,7 @@ function M.press(a,key,arg)
         a.group=action=="shelf" and (n==1 and 1 or 7) or n
         a.plan=D.build_groups[a.group].ids[1]
     elseif action=="plan" then a.plan=val
+    elseif action=="field_crop" then a.planCrop=G.crops.ids[n]
     elseif key=="prepare" or action=="find_rock" then
         if action=="find_rock" then a:pick_plan(val);a.anchor=nil end
         local ok,msg,missing=E.available(s,a.plan)
@@ -143,7 +144,7 @@ function M.press(a,key,arg)
         else Valley.center(a,a.sel) end
     elseif key=="place" then
         if not a.sel then a:toast("Tap a site on the map first",true);return end
-        local ok,msg,b=E.place(s,a.tool,a.sel)
+        local ok,msg,b=E.place(s,a.tool,a.sel,false,a.planCrop)
         if not ok then a:toast(msg,true);return end
         local id=a.tool
         if a.repeatBuild and not D.building[a.tool].unique then a.sel=nil else a:clear() end

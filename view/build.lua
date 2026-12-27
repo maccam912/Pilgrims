@@ -37,7 +37,7 @@ function M.build(a)
             u:box("glow",px,py-23,step*.876,tall*.8,"B6B475",.25)
             u:icon("check",px+step/2-34,py-tall*.5+33,24,B.light)
         end
-        u:figure(id,px,py-29,icon,locked and "A99076" or "FFFFFF")
+        u:figure(B.source(id,a.planCrop or "roots"),px,py-29,icon,locked and "A99076" or "FFFFFF")
         u:text(d.name,px,py+tall*.181,24,chosen and B.light or B.text,"bold",nil,step-31)
         if locked then
             u:text(D.tech[d.tech].name,px,py+tall*.35,19,B.dull,"regular",nil,step-45)
@@ -55,7 +55,16 @@ function M.build(a)
     u:text(d.name,x+31,yy-43,28,B.gold,"serif","left",310)
     local meta=C.units(d.labor,"worker-day")..(d.jobs==1 and "   ·   1 worker" or d.jobs>1 and "   ·   Up to "..d.jobs.." workers" or "")
     u:text(meta,x+w-303,yy-39,19,B.dull,"bold","right",w-610)
-    u:wrap(C.building_description(s,selected),x+31,yy-4,w-337,22,B.sub,"regular","left",missing and 2 or 3,25)
+    if selected=="field" then
+        local crop=a.planCrop or "roots"
+        local days=G.crops.sowing_days(s,{type="field",sown=0})
+        local note=days==0 and "Plant next spring" or "Sow by Summer 12"
+        u:text(note,x+31,yy+9,21,B.sub,"bold","left",205)
+        B.tabs(a,{"Roots","Grain","Flax"},"field_crop",crop=="flax" and 3 or crop=="grain" and 2 or 1,
+            x+247+(w-551)/2,yy+9,w-551,58)
+    else
+        u:wrap(C.building_description(s,selected),x+31,yy-4,w-337,22,B.sub,"regular","left",missing and 2 or 3,25)
+    end
     local find=not a.anchor and (selected=="mine" or selected=="quarry" or d.terrain=="wood")
     if missing then
         B.button(a,"prepare",x+w-149,yy-37,235,57,find and "Find site" or "Preview site","target","gold")
@@ -78,8 +87,9 @@ function M.materials(a)
     local ok,why,missing=E.available(s,q.id)
     if not ok and not missing then valid=false;note=why end
     local status=not valid and note or ok and "Materials ready" or why
-    u:figure(q.id,x+86,y+151,110)
-    u:text(d.name,x+174,y+125,30,B.text,"serif","left",w-431)
+    u:figure(B.source(q.id,q.crop or "roots"),x+86,y+151,110)
+    local title=q.id=="field" and D.item[q.crop or "roots"].name.." field" or d.name
+    u:text(title,x+174,y+125,30,B.text,"serif","left",w-431)
     u:text(status,x+174,y+169,22,valid and ok and B.green or B.red,"bold","left",w-431)
     if q.k then
         local tx,ty=W.xy(q.k)

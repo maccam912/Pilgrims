@@ -1,5 +1,6 @@
 -- Terrain, ornaments and settlement all use a 2:1 orthographic ground grid.
 local Draw=require("view.draw")
+local Widgets=require("view.widgets")
 local sprites=Draw.sprites
 local masks=require("view.shapes")
 local V=require("sim.wards")
@@ -137,7 +138,7 @@ local function visual(s,b,anim)
     if b.type=="field" then
         if (b.sown or 0)<1 or b.harvest>=1 then return "furrows" end
         if b.growth<.71 then return "greenplot" end
-        return b.crop=="grain" and "field" or b.crop.."plot"
+        return Widgets.source(b.type,b.crop)
     end
     if b.type=="mill" or b.type=="sawyer" then
         return River.frame(s,b,anim)
@@ -580,7 +581,7 @@ function F.draw(a)
         if ok and a.tool=="fish" then
             jetty(u,s,s.map.tiles[a.sel],x,y,c.z,false,clr,.82)
         end
-        image(u,a.tool,x,y,c.z,false,clr,.82)
+        image(u,Widgets.source(a.tool,a.planCrop or "roots"),x,y,c.z,false,clr,.82)
         u:box("tileline",x,y,146*c.z,73*c.z,clr,1)
     end
     u:overlay()
