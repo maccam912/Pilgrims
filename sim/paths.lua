@@ -116,7 +116,7 @@ function P.lay(s,a)
             W.set_road(s,k,true)
             last[k]=1
         elseif id=="steps" then
-            local order={k=k,kind="ridge",remaining=3.75,pave=true}
+            local order={k=k,kind="ridge",remaining=E.gather_days("ridge"),pave=true}
             s.orders[#s.orders+1]=order;s.map.queue[k]=order
             last[k]=3
         elseif clearing[id] then

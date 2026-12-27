@@ -310,12 +310,40 @@ local function tools(a)
         end
     end
 end
+local tasks={tree="cut logs",stone="gather stone",ore="dig iron ore",ridge="carve steps",ruin="search the ruin"}
+local function order_panel(a,o,x,y,w,h)
+    local s,u=a.s,a.ui
+    local cx=x+w*.5
+    local p
+    for _,worker in ipairs(s.people) do
+        if worker.job==-o.k and not worker.away then p=worker;break end
+    end
+    local action,caption,icon,arg
+    if p then
+        u:icon(G.homes.portrait(s,p),x+68,y+165,87)
+        u:text(p.name,x+121,y+148,25,B.text,"serif","left",w-148)
+        u:text(p.drop and "Finishing a delivery" or Jobs.current(s,p),x+121,y+184,21,B.sub,"regular","left",w-148)
+        action,caption,icon="watch:"..p.id,"Follow","target"
+    else
+        local note
+        note,action,caption,icon,arg=G.outlook.crew_advice(s,tasks[o.kind],o)
+        if action=="look:"..o.k then action,caption,icon="work","Jobs","people" end
+        u:wrap(note,x+23,y+126,w-46,22,B.sub,"regular","left",4,27)
+    end
+    local done=1-o.remaining/E.gather_days(o.kind)
+    local phase=o.kind=="ridge" and "Carving steps" or o.pave and "Clearing the path" or o.kind=="ruin" and "Searching" or "Gathering"
+    u:text(phase.."  ·  "..floor(done*100).."%",cx,y+264,23,B.text,"bold","center",w-46)
+    B.progress(u,cx,y+302,w-55,17,done,B.green)
+    B.button(a,"mark_one",cx-w*.228,y+h-55,w*.432,67,"Cancel order",false,"red")
+    B.button(a,action,cx+w*.223,y+h-55,w*.436,67,caption,icon,"green",arg)
+end
 local function inspector(a)
     local u,s,k=a.ui,a.s,a.sel
     local b=s.map.build[k]
     local t=s.map.tiles[k]
     local w=inspector_width(u)
-    local h=b and min(u.h-119,555) or 318
+    local order=s.map.queue[k]
+    local h=b and min(u.h-119,555) or order and 431 or 318
     local x=u.w-u.pad-w
     local y=u.top+94
     local cx=x+w/2
@@ -357,10 +385,8 @@ local function inspector(a)
                 info={"Worn grass","If people keep walking here, a faster path will form. Unused tracks fade away."}
             end
         end
-        local order=s.map.queue[k]
         if order and order.pave then
-            info={"Path on order",t.kind=="ridge" and "A crew will carve steps here. Cancelling returns the tool."
-                or "A crew will gather this resource and finish the path. Cancelling leaves the ground as it is."}
+            info={"Path on order"}
         end
         local protected=not order and W.protected(s,k)
         local pinned=not protected and (t.kind=="ore" or t.kind=="stone") and W.pinned_outcrop(s)==k
@@ -370,16 +396,17 @@ local function inspector(a)
         u:text(info[1],x+107,y+44,30,B.text,"serif","left",w-164)
         local detail=t.wet and C.units(#W.span(s,k).tiles,"tile").." across" or select(2,W.survey(s,k,"field"))
         if E.gather_yield(t.kind) and t.kind~="ruin" then detail="Yields "..C.items(E.gather_yield(t.kind))
-        elseif order and order.pave then detail="Carve steps"
+        elseif order and order.pave then detail="Cancel to recover 1 tool"
         elseif track and marks>0 then detail="Path forming   ·   "..min(100,math.floor(marks*100/W.path_marks)).."%"
         elseif s.roads[k] then detail=math.floor((1-W.road_cost(s))*100+.5).."% less travel time" end
         u:text(detail,x+108,y+78,18,B.gold,"bold","left")
+        if order then return order_panel(a,order,x,y,w,h) end
         u:wrap(info[2],x+23,y+127,w-46,22,B.sub,"regular","left",4,28)
         if t.wet then
             B.button(a,"build_here",cx,y+h-52,w-40,67,"Plan bridge","bridge","gold")
             return
         end
-        local can=t.kind=="tree" or t.kind=="stone" or t.kind=="ore" or t.kind=="ruin" or s.map.queue[k]
+        local can=E.gather_yield(t.kind)
         if t.kind=="ridge" and not can then
             B.button(a,s.roads[k] and "road" or "survey_to",cx,y+h-52,w-40,67,
                 s.roads[k] and "Edit paths" or "Survey steps","path","gold")
@@ -401,7 +428,7 @@ local function inspector(a)
             return
         end
         B.button(a,can and "mark_one" or "build_here",cx,y+h-52,w-40,67,
-            can and (s.map.queue[k] and "Cancel order" or t.kind=="ruin" and "Search ruin" or "Gather") or "Build here",
+            can and (t.kind=="ruin" and "Search ruin" or "Gather") or "Build here",
             can and "axe" or "build","gold")
         return
     end
@@ -563,7 +590,8 @@ function H.draw(a)
             local skill=G.keepsakes.place(s,p.id)
             local dest=a.destination
             local b=s.map.build[p.job]
-            local k=dest and dest.k or p.drop or p.visit or b and b.k
+            local order=p.job and p.job<0 and s.map.queue[-p.job]
+            local k=dest and dest.k or p.drop or p.visit or b and b.k or order and order.k
             if b and b.type=="bridge" and k==W.span(s,b.k).near then k=b.k end
             B.card(u,x,y,706,87,B.ink)
             u:icon(G.homes.portrait(s,p),x-302,y,79)
@@ -571,7 +599,8 @@ function H.draw(a)
             u:text(Jobs.current(s,p),x-248,y+17,20,B.sub,"regular","left",303)
             u:hit("person:"..p.id,x-146,y,410,88)
             if k then
-                B.button(a,"look:"..k,x+141,y,150,61,dest and C.units(dest.count,"tile") or "Site","target","green")
+                local label=dest and C.units(dest.count,"tile") or order and order.k==k and "Order" or "Site"
+                B.button(a,"look:"..k,x+141,y,150,61,label,"target","green")
             end
             if skill then
                 u:icon(G.keepsakes.books[skill].icon,x+250,y,61)

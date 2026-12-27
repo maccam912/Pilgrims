@@ -40,6 +40,8 @@ function M.act(a,cmd,n,val)
         if p and p.away and s.trip then return a:action("trails") end
         if not p or p.away then return a:toast("Away on the trail",true) end
         a:clear()
+        -- A prior successful order shouldn't hide the Follow controls.
+        if not a.bulletin and not a.bad then a.flash=0 end
         a.follow=n;a.cutaway=false;a.camera.dx=0;a.camera.dy=0
         return
     elseif cmd=="unwatch" then a.follow=nil;a.camera.goal=nil;return

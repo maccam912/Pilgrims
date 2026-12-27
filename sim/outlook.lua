@@ -135,7 +135,7 @@ local function find(s,id)
 end
 -- Assignment gives starred jobs first pick, then reserves hands for building
 -- and gathering. Raising the crew setting cannot pull someone off a star.
-local function waiting(s,name,order)
+function O.crew_advice(s,task,order)
     local m=C.summary(s)
     local star,regular
     for _,b in ipairs(s.buildings) do
@@ -145,7 +145,7 @@ local function waiting(s,name,order)
             elseif not regular or b.staff>regular.staff then regular=b end
         end
     end
-    local note="No worker to gather "..name..". "
+    local note="No worker to "..task..". "
     if star and m.builders<s.policy.builders then
         return note.."Tap a gold star to give crews priority over that job.",
             "work","Review jobs","people",star.k
@@ -170,7 +170,7 @@ local function gather(s,id,missing,note)
     for _,o in ipairs(s.orders) do
         if o.kind==kind then
             local name=D.item[id].name:lower()
-            if not o.worker then return waiting(s,name,o) end
+            if not o.worker then return O.crew_advice(s,"gather "..name,o) end
             return "A worker is assigned to gather "..name..". Allow time for the trip back.",
                 "look:"..o.k,"View order","axe"
         end

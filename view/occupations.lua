@@ -1,5 +1,7 @@
 local G=require("sim.game")
 local D,C,E,W=G.data,G.core,G.work,G.world
+local jobs={tree="Felling a tree",stone="Gathering stone",ore="Digging iron ore",ridge="Carving steps",ruin="Searching a ruin"}
+local trips={tree="Walking to the tree",stone="Heading for stone",ore="Heading for iron ore",ridge="Walking to the ridge",ruin="Walking to the ruin"}
 local function role(s,p)
     if p.away then return "On the trail" end
     if not C.adult(s,p) then return W.count(s,"school")>0 and "Pupil" or "Child" end
@@ -24,7 +26,11 @@ local function current(s,p)
         return b and "Serving the "..D.building[b.type].name:lower() or "On local rounds"
     end
     if p.job then
-        if p.job<0 then return "Collecting from the wilds" end
+        if p.job<0 then
+            local o=s.map.queue[-p.job]
+            if not o then return "Between shifts" end
+            return (p.k==o.k and jobs or trips)[o.kind] or "Gathering"
+        end
         local b=s.map.build[p.job]
         if not b then return "Between shifts" end
         local d=D.building[b.type]

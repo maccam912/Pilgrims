@@ -107,6 +107,8 @@ function E.road(s,k,lay)
 end
 local yields={tree={log=7},stone={stone=6},ore={ore=5},ruin={coin=18,tools=3}}
 function E.gather_yield(kind) return yields[kind] end
+local duration={tree=1.25,stone=1.86,ore=1.86,ruin=3.5,ridge=3.75}
+function E.gather_days(kind) return duration[kind] end
 local function unmark(s,k)
     for i,o in ipairs(s.orders) do if o.k==k then table.remove(s.orders,i); break end end
     s.map.queue[k]=nil
@@ -134,7 +136,7 @@ function E.mark(s,k,on)
         if t.kind=="ridge" then C.adjust(s,"tools",1,"paths") end
         unmark(s,k); return true,"Order cancelled"
     end
-    local o={k=k,kind=t.kind,remaining=t.kind=="tree" and 1.25 or t.kind=="ruin" and 3.5 or 1.86}
+    local o={k=k,kind=t.kind,remaining=duration[t.kind]}
     s.orders[#s.orders+1]=o
     s.map.queue[k]=o; s.reassign=true
     return true,t.kind=="ruin" and "Search ordered" or "Harvest marked"

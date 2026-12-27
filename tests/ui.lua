@@ -1121,6 +1121,34 @@ do
         assert(E.mark(v,under,false))
     end
 end
+-- Loam, far bank. One swipe through the visible crowns spans four
+-- trees. Most of the ground beneath this gesture is river or grass.
+do
+    local v=G.new(607844,3,2)
+    assert(E.place(v,"bridge",W.span(v,W.key(0,1),true).center,true))
+    local function swipe(t)
+        local x,y=(267+213*t)/.8,(374-12*t)/.8
+        local p={x=x*a.ui.sx,y=720-y*a.ui.sy,id=1,pressed=t==0,released=t==1}
+        on_input(self,"touches",{touch={p}})
+    end
+    ww,hh=2400,1080
+    a:start(v,1,{x=613,y=180,z=1.11,dx=0,dy=0},20);draw();tap("mark")
+    swipe(0);swipe(.85);pinch(1);pinch(1,true);draw()
+    assert(#v.orders==0)
+    for i=0,24 do swipe(i/24) end
+    draw();tap("finish")
+    assert(#v.orders==4)
+    for _,k in ipairs({W.key(6,3),W.key(7,3),W.key(7,2),W.key(7,1)}) do
+        assert(v.map.queue[k])
+    end
+    local k=W.key(6,3)
+    local worker
+    for _,p in ipairs(v.people) do if p.job==-k then worker=p end end
+    a:inspect(k);draw();tap("watch:"..worker.id)
+    assert(a.follow==worker.id)
+    tap("look:"..k);assert(a.sel==k)
+    tap("mark_one");assert(#v.orders==3 and not v.map.queue[k])
+end
 -- Inspect a prior year's missed targets and keep the selected season
 -- through the food, heating, morale, arrivals and housing pages.
 for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do

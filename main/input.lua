@@ -1,4 +1,5 @@
 local Valley=require("view.valley")
+local Work=require("sim.work")
 local M={}
 local abs,max,min,sqrt,ceil=math.abs,math.max,math.min,math.sqrt,math.ceil
 local function xy(a,act)
@@ -22,7 +23,8 @@ local function startGather(a,t)
         a:brush(sign)
     else
         -- Preserve deliberate strokes from a marked diamond's edge.
-        a:brush(a.s.map.queue[k] and k or sign or k)
+        a:brush(a.s.map.queue[k] and k or Valley.pick(a,t.x,t.y,true))
+        if t.harvest and t.harvest.count>0 then t.raised={t.x,t.y} end
     end
 end
 local function drag(a,x,y)
@@ -55,7 +57,14 @@ local function drag(a,x,y)
                     startGather(a,t)
                 elseif not t.raised or (sx-t.raised[1])^2+(sy-t.raised[2])^2>18^2 then
                     t.raised=nil
-                    a:brush(Valley.tile(a,sx,sy))
+                    local k=Valley.tile(a,sx,sy)
+                    -- Keep a row of trunks continuous under overlapping
+                    -- crowns. Above empty ground, brush the visible tree.
+                    local cell=t.harvest and a.s.map.tiles[k]
+                    if cell and not a.s.map.queue[k] and not Work.gather_yield(cell.kind) then
+                        k=Valley.pick(a,sx,sy,true)
+                    end
+                    a:brush(k)
                 end
             end
         else
