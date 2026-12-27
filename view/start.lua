@@ -23,7 +23,8 @@ local function cover(a,id,region,cx,cy,w,h,selected)
 end
 function M.new(a)
     local u=a.ui
-    local x,y,w,h,cx=B.start(a,"Choose a valley",1140,678,"compass")
+    local slot=a.topic and a.topic.slot
+    local x,y,w,h,cx=B.start(a,"Choose a valley",1140,678,"compass",slot and "Journal "..slot)
     local split=w*.668
     local step=(split-37)/4
     local left=x+23

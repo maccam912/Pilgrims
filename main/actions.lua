@@ -13,7 +13,7 @@ local function begin(a,slot)
         local old=a.slots[slot]
         a:ask("Replace "..old.name.."?", "This starts a new settlement in slot "..slot.." and replaces the previous settlement. This cannot be undone.","Replace","alert",function() a:found(slot) end)
     elseif a.slots[slot] then a:load(slot)
-    else a.replace=false; a:open("new") end
+    else a.replace=false;a:open("new");a.topic={slot=slot} end
 end
 function M.press(a,key,arg)
     if not key or key=="noop" then return end
@@ -22,11 +22,11 @@ function M.press(a,key,arg)
     local n=tonumber(val)
     if key=="back" or key=="cancel" or key=="outside" then a:back()
     elseif key=="new" then
-        a.replace=false;a:open("new")
+        a.replace=false;a:open("new");a.topic={}
     elseif key=="roll" then a.seed=(a.seed*48271+floor(a.time*10)+2981)%999983
     elseif action=="climate" then a.region=n
     elseif action=="difficulty" then a.mode=n
-    elseif key=="found" then a:found()
+    elseif key=="found" then a:found(a.topic and a.topic.slot)
     elseif key=="continue" then a:load(a.latest.slot)
     elseif key=="slots" then a.replace=false;a:open("slots")
     elseif key=="confirm" then a.confirm.fn()
