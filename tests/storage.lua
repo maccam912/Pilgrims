@@ -65,14 +65,32 @@ s.stock.coin=201;save()
 local row=data[#data]
 local arc=row.links[1]
 corrupt("road1_1_"..arc.bank..".town")
-s=assert(M.load(1))
-assert(s.stock.coin==200 and s.archives[1].stock.coin==107)
+local notice
+local function recover()
+    local loaded,_,_,message=M.load(1)
+    assert(loaded and message and message:find("matching backup"))
+    assert(loaded.stock.coin==201 and loaded.archives[1].stock.coin==107)
+    return loaded
+end
+s=recover()
+-- Power loss while repairing the broken bank must leave both the
+-- original manifest and the independent backup available.
+os.rename=function(tmp,target)
+    if target:sub(-3)=="sav" then return nil,"Interrupted repair" end
+    return old(tmp,target)
+end
+assert(not M.save(1,s,cam))
+os.rename=old
+s=recover()
 s.stock.coin=202;save()
+local repaired,_,_,message=M.load(1)
+assert(repaired.stock.coin==202 and not message)
+s=repaired
 s.stock.coin=203;save()
 -- The active file should have alternated back to the first bank.
 corrupt("valley1_1.sav")
-s=assert(M.load(1))
-assert(s.stock.coin==202 and s.realm.founded==13)
+s,_,_,notice=M.load(1)
+assert(s.stock.coin==202 and s.realm.founded==13 and notice)
 for id=1,13 do
     if id~=s.province then assert(R.visit(s,id)) end
     assert(s.province==id)
@@ -95,8 +113,75 @@ local c=assert(cold.save(2,first,cam,a.stamp))
 local slots,current=cold.list()
 assert(current.slot==2 and c.stamp>b.stamp and slots[3].name==second.name)
 assert(cold.load(3).seed==second.seed)
+-- Two different visits can have the same seed, name, day and tick. A
+-- damaged newer save must never combine them, even under a frozen clock.
+local function pair(coins)
+    local town=G.new(7346)
+    town.stock.coin=coins
+    town.archives[2]=G.localstate(G.new(6001,2,2,2))
+    town.archives[2].stock.coin=coins+50
+    town.realm.founded=2
+    return town
+end
+local prior=assert(cold.save(2,pair(800),cam))
+local priorLink=data[#data].links[2]
+local newer=assert(cold.save(2,pair(900),cam))
+local newLink=data[#data].links[2]
+assert(newer.stamp>prior.stamp and newLink.snapshot~=priorLink.snapshot)
+corrupt("road2_2_"..newLink.bank..".town")
+local older,_,_,warning=cold.load(2)
+assert(warning:find("earlier save") and older.stock.coin==800 and older.archives[2].stock.coin==850)
+
+-- Old saves had no identity shared by the two mirrors. Load them intact,
+-- fall back conservatively if damaged, then upgrade both on normal saves.
+local legacyStart=#data+1
+local legacy=pair(710)
+assert(cold.save(2,legacy,cam))
+legacy.stock.coin=711
+assert(cold.save(2,legacy,cam))
+for i=legacyStart,#data do
+    local record=data[i]
+    if record.links then record.links[2].snapshot=nil else record.snapshot=nil end
+end
+local loaded,_,_,legacyNotice=cold.load(2)
+assert(loaded.stock.coin==711 and not legacyNotice)
+corrupt("road2_2_"..data[#data].links[2].bank..".town")
+loaded,_,_,legacyNotice=cold.load(2)
+assert(loaded.stock.coin==710 and legacyNotice:find("earlier save"))
+assert(cold.save(2,loaded,cam))
+local link=data[#data].links[2]
+assert(cold.save(2,loaded,cam))
+local other=data[#data].links[2]
+assert(link.snapshot and link.snapshot==other.snapshot and link.bank~=other.bank)
 os.time=clock
+
+-- Use real Visit, Save and Load handlers. Menus can open part-way through
+-- a simulation tick, so each town needs its own study-bar fraction.
+package.loaded["view.valley"]={origin=function() return {x=0,y=0,z=1} end}
+package.loaded["view.draw"]={}
+local Routes=require("main.routes")
+local app=setmetatable({slots=M.list()},require("main.app"))
+local world=pair(150)
+world.ideas=24;assert(G.core.learn(world,"milling"))
+for i=1,6 do assert(G.step(world)) end
+app:start(world,3,cam)
+app.part=.375
+local progress=G.core.research_progress(world,app.part)
+app.placeId=2;Routes.press(app,"visit")
+assert(app.part==0 and world.archives[1].tick_part==.375)
+app.part=.8125
+app.placeId=1;Routes.press(app,"visit")
+assert(app.part==.375 and world.archives[2].tick_part==.8125)
+app:load(3)
+assert(G.core.research_progress(app.s,app.part)==progress and app.flash==0)
+for i=1,3 do app.s.stock.coin=150+i;assert(app:save(false)) end
+local missing=data[#data].links[2]
+assert(os.remove(file(nil,"road3_2_"..missing.bank..".town")))
+app:load(3)
+assert(app.s.stock.coin==153 and app.s.archives[2].tick_part==.8125)
+assert(app.flash>0 and app.message:find("matching backup"))
+assert(G.core.research_progress(app.s,app.part)==progress)
 for f in pairs(created) do os.remove(f);os.remove(f..".tmp") end
 os.remove(prefix)
-print("13 towns · two independent copies · unchanged archives skipped · 4 interrupted or damaged writes recovered")
+print("13 towns · mirror repair, interrupted writes, legacy recovery and separate study clocks passed")
 print("Resume follows the last write across three journals and a clock change")

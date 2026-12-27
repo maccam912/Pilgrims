@@ -98,9 +98,10 @@ function App:start(s,slot,camera,stamp)
     if s.over then self:open("over") elseif s.event then self:open("event") end
 end
 function App:load(slot)
-    local s,cam,stamp=Storage.load(slot)
+    local s,cam,stamp,notice=Storage.load(slot)
     if not s then return self:toast("Could not read this settlement",true) end
     self:start(s,slot,cam,stamp)
+    if notice then self:toast(notice,true) end
 end
 function App:found(slot)
     if not slot then
