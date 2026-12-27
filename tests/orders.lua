@@ -87,3 +87,38 @@ assert(not v.rules and O.receipt(v)==receipt)
 v.day=24;assert(not O.receipt(v))
 O.season(v,S);assert(not v.trades)
 print("Partial and unavailable orders, previews, reloading and expiring receipts passed")
+
+-- With only enough silver for one trade, tools and coats take turns.
+-- Reserves, request settings and the opposite trade must not affect this.
+local function rotation(mode,extra)
+    local town=G.new(7346)
+    town.chapterwork.stage=1
+    town.offers={}
+    for _,id in ipairs({"tools","coat"}) do
+        town.stock[id]=mode==3 and 100 or 0
+        assert(O.set(town,id,{keep=0,mode=mode,line=50,volume=4}))
+    end
+    if extra then
+        assert(O.set(town,"log",{keep=1,mode=1,line=0,volume=2}))
+        assert(O.set(town,"fish",{keep=0,mode=1,line=0,volume=2,requests=true}))
+        local opposite=mode==2 and 3 or 2
+        assert(O.set(town,"stone",{keep=0,mode=opposite,line=town.stock.stone,volume=2}))
+        assert(#O.active(town)==5)
+    end
+    for season=1,6 do
+        town.day=season*D.season_length
+        town.bought={}
+        local tools,toolsPay=S.market(town,"tools")
+        local coat,coatPay=S.market(town,"coat")
+        town.stock.coin=math.max(tools,coat)
+        town.purse=math.max(toolsPay,coatPay)
+        O.season(town,S)
+        local t=O.receipt(town)
+        assert(#t.list==1 and t.list[1].id==(season%2==1 and "coat" or "tools"))
+        assert(#t.missed==2 and t.missed[2].n==0)
+        assert(t.missed[2].why==(mode==2 and "Town short on silver" or "Merchant short on silver"))
+        if season==3 then town=G.restore(G.pack(town)) end
+    end
+end
+for mode=2,3 do rotation(mode,false);rotation(mode,true) end
+print("Buy and sell priority rotates separately across seasons and reloads")

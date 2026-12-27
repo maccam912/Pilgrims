@@ -48,10 +48,11 @@ function O.set(s,k,r)
     s.reassign=true
     return true,"Saved instructions for "..D.item[k].name:lower()
 end
-function O.active(s)
+function O.active(s,mode)
     local out={}
     for _,id in ipairs(D.stock_order) do
-        if rule(s,id) then out[#out+1]=id end
+        local r=rule(s,id)
+        if r and (not mode or r.mode==mode) then out[#out+1]=id end
     end
     return out
 end
@@ -122,22 +123,24 @@ function O.season(s,S)
         end
     end
     local goods={}
-    local active=O.active(s)
     for _,id in ipairs(S.wares(s)) do goods[id]=true end
-    -- Rotate within a season to share the finite merchant purse across items.
-    for pass=1,2 do
-        for ii=1,#active do
-            local id=active[(ii-1+floor(s.day/24))%#active+1]
-            local r=rule(s,id)
-            if (pass==1 and r.mode==3) or (pass==2 and r.mode==2) then
-                local n,price,need,why=O.quote(s,S,id,r,goods[id])
-                if n>0 then
-                    local ok,note=S.trade(s,id,n,pass==2,true)
-                    if ok then record(id,pass==1 and -n or n,pass==1 and n*price or -n*price,false)
-                    else n=0;why=note end
-                end
-                if n<need then short(id,r.mode,n,need,why) end
+    -- Sales fund purchases. Rotate each purse separately so unrelated
+    -- instructions, such as a food reserve, cannot change trade priority.
+    local season=floor(s.day/D.season_length)
+    for mode=3,2,-1 do
+        local buy=mode==2
+        local active=O.active(s,mode)
+        for i=1,#active do
+            local id=active[(i-1+season)%#active+1]
+            local n,price,need,why=O.quote(s,S,id,rule(s,id),goods[id])
+            if n>0 then
+                local ok,note=S.trade(s,id,n,buy,true)
+                if ok then
+                    local delta=buy and n or -n
+                    record(id,delta,-delta*price,false)
+                else n=0;why=note end
             end
+            if n<need then short(id,mode,n,need,why) end
         end
     end
     s.trades={day=s.day,total=income-spent,list=list,missed=missed}
