@@ -14,6 +14,25 @@ end
 s.realm.founded=13
 fill()
 
+-- Complete the final leg through the same handler as the travel button.
+-- A replay has its own result even when it does not beat the best time.
+local Relay=require("main.relay")
+local function finish(s,q,id,pace)
+    local first=s.realm.returned
+    local a={s=s,stopId=id,pace=pace,settings={sounds=false}}
+    function a:open(page) self.page=page end
+    function a:dirty() end
+    function a:save() end
+    Relay.press(a,"advance_relay")
+    local m=R.summary(s)
+    assert(a.page=="homecoming" and a.topic.days==q.days)
+    assert(a.topic.people==m.pop and a.topic.age==m.winters and a.topic.name==R.name(s,id))
+    assert(s.realm.lastcrossing==q and H.record(s,q.trip).days<=q.days)
+    if first then assert(a.topic~=first and s.realm.returned==first) end
+    Relay.press(a,"homecoming")
+    assert(a.topic==s.realm.returned)
+end
+
 local function travel(tier,policy,report)
     local coin=s.stock.coin
     assert(H.start(s,tier))
@@ -48,7 +67,8 @@ local function travel(tier,policy,report)
         if not ok and policy=="adapt" and H.rest(s) then ok,reason,leg=H.leg(s,id,pick()) end
         if not ok then H.retire(s);return false,reason end
         local here=q.at
-        assert(H.travel(s,id,leg.method))
+        if tier==#H.trips and id==q.origin then finish(s,q,id,leg.method)
+        else assert(H.travel(s,id,leg.method)) end
         if report then print(here,id,leg.method,leg.sky,leg.days,q.days,q.meals,q.fuel) end
         if q.pending then
             local a,b=H.hosts[id][2],H.hosts[id][3]
@@ -77,6 +97,21 @@ if arg[2] then
     print("Returned",days,"days",s.realm.day,"calendar",R.summary(s).pop,"residents")
     if arg[3] then require("tests.export")(s,arg[3]) end
     return
+end
+do
+    -- The first resupply and a long ride leave fewer than 16 days. A
+    -- second stop is still unused, but there is no time to take it.
+    assert(H.start(s,1) and H.can_rest(s) and H.rest(s))
+    assert(H.travel(s,13,1) and not H.can_rest(s) and H.accept(s,1))
+    local q=s.realm.journey
+    local days,meals,fuel=q.days,q.meals,q.fuel
+    local can,why=H.can_rest(s)
+    assert(not can and why=="No time to resupply" and not H.rest(s))
+    assert(q.waits==1 and q.days==days and q.meals==meals and q.fuel==fuel)
+    assert(H.retire(s) and H.start(s,1) and H.rest(s) and H.rest(s))
+    can,why=H.can_rest(s)
+    assert(not can and why=="No resupplies left" and not H.rest(s))
+    assert(H.retire(s))
 end
 local N=tonumber(arg[1]) or 200
 for tier=1,4 do

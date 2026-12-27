@@ -21,7 +21,7 @@ function M.press(a,key,action,val,n)
     elseif action=="journey" then
         a.circuit=n;a:open("journey")
     elseif key=="relay_help" then a:open("relay_help")
-    elseif key=="homecoming" then a:open("homecoming")
+    elseif key=="homecoming" then a:open("homecoming");a.topic=s.realm.returned
     elseif key=="leave_relay" then a:clear();a.speed=0
     elseif key=="launch" then
         local number=a.circuit
@@ -42,12 +42,12 @@ function M.press(a,key,action,val,n)
     elseif action=="gift" then
         if result(a,H.accept(s,n)) then point(a);a.openTime=0 end
     elseif key=="advance_relay" then
-        local ok,what=H.travel(s,a.stopId,a.pace)
+        local ok,what,homecoming=H.travel(s,a.stopId,a.pace)
         if result(a,ok,what) then
             if what=="home" then
                 Audio.effect(a,"chime")
-                local final=s.realm.lastcrossing.trip==#H.trips
-                a:open(final and "homecoming" or "relay_result",true)
+                a:open(homecoming and "homecoming" or "relay_result",true)
+                a.topic=homecoming
                 a:save(false)
             else point(a);a.openTime=0 end
         end

@@ -141,13 +141,16 @@ function H.travel(s,id,method)
         if not prev or q.days<prev.days then r.crossings[q.trip]=q end
         r.lastcrossing=q
         r.journey=nil
+        local homecoming
         if q.trip==#H.trips then
             local m=R.summary(s)
-            -- Preserve the day and population of the first full return.
-            r.returned=r.returned or {day=r.day,people=m.pop,age=m.winters,days=q.days,name=R.name(s,id)}
+            -- Show this party's homecoming now. The council keeps the first
+            -- return for the history book, independently of the best time.
+            homecoming={day=r.day,people=m.pop,age=m.winters,days=q.days,name=R.name(s,id)}
+            r.returned=r.returned or homecoming
         end
         R.record(s,H.trips[q.trip].name.." returned in "..q.days.." days.","lantern",id)
-        return true,"home"
+        return true,"home",homecoming
     end
     q.pending=true
     return true,"arrival"
@@ -162,11 +165,18 @@ function H.accept(s,i)
     q.pending=nil
     return true
 end
-function H.rest(s)
+function H.can_rest(s)
     local q=s.realm.journey
     if not q or q.pending then return false,"Choose a road first" end
     local t=H.trips[q.trip]
-    if q.waits>=2 or q.days+16>=t.limit then return false,"No time to resupply" end
+    if q.waits>=2 then return false,"No resupplies left" end
+    if q.days+16>=t.limit then return false,"No time to resupply" end
+    return true
+end
+function H.rest(s)
+    local ok,why=H.can_rest(s)
+    if not ok then return false,why end
+    local q=s.realm.journey
     q.meals=q.meals+13;q.fuel=q.fuel+13;q.days=q.days+16;q.waits=q.waits+1
     return true,"Restocked in 16 days"
 end

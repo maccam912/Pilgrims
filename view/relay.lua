@@ -59,7 +59,7 @@ function M.court(a,x,y,w,h,cx)
         u:hit(k,rx+rw/2,yy,rw,99)
     end
     if s.realm.returned then
-        B.button(a,"homecoming",rx+rw/2,y+h-60,rw,59,"The homecoming","lantern","gold")
+        B.button(a,"homecoming",rx+rw/2,y+h-60,rw,59,"First homecoming","lantern","gold")
     else
         u:wrap("Each town earns its seat in chapter six. A shorter relay can start with three towns at chapter two.",rx,y+606,rw,19,B.sub,"regular","left",2,22)
     end
@@ -138,6 +138,24 @@ local function reception(a,q,x,y,w)
         u:hit(key,x+w*.5,yy,w,93)
     end
 end
+-- With no resupply left, a blocked return can still be saved by changing
+-- pace. Quote the same weather and costs the party will actually face.
+local function advice(s,q,ok)
+    if not H.home(q) then return "Compare paces and leave supplies for the way home.",B.sub end
+    if ok then return "This pace will get the party home in time.",B.green end
+    local fastest
+    for i,pace in ipairs(H.paces) do
+        local possible,_,leg=H.leg(s,q.origin,i)
+        if possible then return pace.name.." gets you home in "..C.units(leg.days,"day")..".",B.green end
+        if leg then fastest=min(fastest or leg.days,leg.days) end
+    end
+    if not fastest then return "The pass home is closed.",B.red end
+    local left=H.trips[q.trip].limit-q.days
+    if fastest>left then
+        return "Fastest way home   "..C.units(fastest,"day").."   ·   "..C.units(left,"day").." left",B.red
+    end
+    return "No pace gets you home with these supplies.",B.red
+end
 local function choice(a,q,x,y,w,ok,why,leg)
     local u,s=a.ui,a.s
     local id=a.stopId
@@ -163,9 +181,17 @@ local function choice(a,q,x,y,w,ok,why,leg)
         u:text(H.home(q) and "Head for the little house" or "Tap a gold destination",cx,y+176,22,B.sub)
     end
     B.button(a,"advance_relay",cx,y+253,w,68,ok and (H.home(q) and "Bring the light home" or "Travel to "..R.name(s,id)) or (leg and why or "Choose a destination"),"cart",ok and "gold" or "muted")
-    B.button(a,"rest_relay",cx-w*.224,y+340,w*.536,60,"Resupply · 16 days","food",q.waits>=2 and "muted" or nil)
+    local can,reason=H.can_rest(s)
+    if can then
+        B.button(a,"rest_relay",cx-w*.224,y+340,w*.536,60,"Resupply · 16 days","food")
+        u:text("Resupply adds 13 rations and 13 fuel.  "..(2-q.waits).." left.",cx,y+395,19,B.sub,"regular",nil,w)
+    else
+        u:icon("clock",x+26,y+340,37)
+        u:text(reason,x+56,y+340,21,B.dull,"bold","left",w*.54-62)
+        local note,ink=advice(s,q,ok)
+        u:text(note,cx,y+395,19,ink,"regular",nil,w)
+    end
     B.button(a,"retire_relay",cx+w*.276,y+340,w*.418,60,"Turn back","back")
-    u:text("Resupply adds 13 rations and 13 fuel.  "..(2-q.waits).." left.",cx,y+395,19,B.sub,"regular",nil,w)
 end
 function M.relay(a)
     local u,s=a.ui,a.s
@@ -198,8 +224,7 @@ function M.relay_result(a)
     B.done(a)
 end
 function M.homecoming(a)
-    local u,s=a.ui,a.s
-    local record=s.realm.returned
+    local u,record=a.ui,a.topic
     local w,h=u.w,u.h
     local z=max(w*.5,h)
     u:box("homecoming",w*.5,h*.5,z*2,z)
