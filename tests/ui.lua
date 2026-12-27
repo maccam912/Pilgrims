@@ -1107,6 +1107,19 @@ do
     assert(a.touch.harvest.cells[k]==-1 and #v.orders==1)
     swipe(90,false,true);draw()
     assert(#v.orders==0);tap("finish")
+    local under=W.key(-4,-1)
+    for _,z in ipairs({1.11,.8,.7,1.3}) do
+        assert(E.mark(v,k,true) and E.mark(v,under,true));E.assign(v)
+        a:start(v,1,{x=-288,y=-144,z=z,dx=0,dy=0},20);draw();tap("mark")
+        for _,r in ipairs(a.signs) do if r[5]==k then x,y=r[1],r[2] end end
+        assert(F.tile(a,x,y)==under and F.pick(a,x,y,true)==k)
+        swipe(0,true);swipe(15);draw()
+        local h=a.touch.harvest
+        assert(h.count==1 and h.cells[k]==-1 and not h.cells[under])
+        swipe(15,false,true);draw()
+        assert(not v.map.queue[k] and v.map.queue[under])
+        assert(E.mark(v,under,false))
+    end
 end
 -- Inspect a prior year's missed targets and keep the selected season
 -- through the food, heating, morale, arrivals and housing pages.

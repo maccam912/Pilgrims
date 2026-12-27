@@ -505,17 +505,17 @@ end
 function F.sign(a,x,y,only)
     -- Signs sit in front of the roofs. Pick the closest one in their
     -- small overlap, leaving drag gestures and terrain brushes alone.
-    local sign,nearest=nil,22*22
+    local sign,nearest,marker=nil,22*22
     for i=#a.signs,1,-1 do
         local r=a.signs[i]
         local dx,dy=abs(x-r[1]),abs(y-r[2])
         if r[3]==1 then dx=max(0,dx-r.half);dy=dy*1.6 end
         local d=dx*dx+dy*dy
         if d<nearest and (not only or r[4]=="axe" or r[4]=="path" or r[4]=="compass") then
-            sign,nearest=r[5],d
+            sign,nearest,marker=r[5],d,r
         end
     end
-    return sign
+    return sign,marker,nearest
 end
 function F.pick(a,x,y,only)
     local key=F.tile(a,x,y)

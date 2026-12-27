@@ -12,6 +12,19 @@ local function begin(a,x,y)
     if not hit then a.camera.goal=nil end
     a.camera.dx=0;a.camera.dy=0
 end
+local function startGather(a,t)
+    local k=Valley.tile(a,t.x,t.y)
+    local sign,marker,d=Valley.sign(a,t.x,t.y,true)
+    if sign and d<=12*12 and a.s.map.queue[sign] then
+        -- An axe may cover another marked tile. A small slip on the
+        -- icon should cancel exactly the same order as a tap.
+        t.raised=marker
+        a:brush(sign)
+    else
+        -- Preserve deliberate strokes from a marked diamond's edge.
+        a:brush(a.s.map.queue[k] and k or sign or k)
+    end
+end
 local function drag(a,x,y)
     local t=a.touch
     if not t then return end
@@ -37,13 +50,12 @@ local function drag(a,x,y)
         if a.tool=="road" or a.tool=="mark" then
             local n=max(1,ceil((abs(x-t.px)+abs(y-t.py))/(16*a.camera.z)))
             for i=0,n do
-                -- A swipe erases from a marked tile or its raised axe.
-                -- Keep a marked diamond's edge even under a nearby sign.
+                local sx,sy=t.px+(x-t.px)*i/n,t.py+(y-t.py)*i/n
                 if a.tool=="mark" and not t.harvest then
-                    local k=Valley.tile(a,t.x,t.y)
-                    a:brush(a.s.map.queue[k] and k or Valley.sign(a,t.x,t.y,true) or k)
-                else
-                    a:brush(Valley.tile(a,t.px+(x-t.px)*i/n,t.py+(y-t.py)*i/n))
+                    startGather(a,t)
+                elseif not t.raised or (sx-t.raised[1])^2+(sy-t.raised[2])^2>18^2 then
+                    t.raised=nil
+                    a:brush(Valley.tile(a,sx,sy))
                 end
             end
         else
