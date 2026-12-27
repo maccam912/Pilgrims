@@ -22,9 +22,12 @@ function M.act(a,action,n,x,val)
                 return
             end
         end
+        -- A grant is paid from today's balance. The past year stops at
+        -- the previous season and may include money already spent.
+        local grant=a.page=="projects" and val=="coin"
         a:open("accounts")
         a.item=val
-        a.focus=#s.history>=4 and -1 or 0
+        a.focus=not grant and #s.history>=4 and -1 or 0
         a.book=nil
     elseif action=="period" then select_period(a,n==1 and 0 or #s.history>0 and -1 or 0)
     elseif action=="earlier" then select_period(a,a.focus<0 and 1 or a.focus+1)

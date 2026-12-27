@@ -1290,6 +1290,29 @@ for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
     tap("tab:1");assert(not a.focus)
     tap("back");assert(a.page=="projects" and a.tab==4)
 end
+-- Look up a missing grant payment and resume at the same chapter.
+for _,size in ipairs({{2400,1080},{1024,768},{1365,768}}) do
+    ww,hh=unpack(size)
+    local v=G.new(7346)
+    assert(E.place(v,"trade",W.key(3,2),true))
+    for i=1,4 do
+        v.day=i*D.season_length;v.tick_count=v.day*D.ticks
+        G.life.close_season(v)
+    end
+    v.chartered=true;v.relics=3;v.chapterwork.years=2
+    for id,n in pairs(G.projects.stories[1][1].goods) do v.stock[id]=n end
+    v.stock.coin=84
+    a:start(v,1,nil,20)
+    page("projects");tap("accounts:coin")
+    assert(a.page=="accounts" and a.focus==0 and a.book.offset==0)
+    tap("trade");tap("back");tap("back");assert(a.page=="projects" and a.tab==1)
+    tap("knowledge");tap("back")
+    v.stock.bread=51;draw()
+    tap("supply:bread");assert(a.page=="supply" and a.item=="bread")
+    tap("back");v.stock.bread=52;v.stock.coin=85;draw()
+    tap("ratify");assert(a.confirm.positive);tap("confirm")
+    assert(v.chapterwork.stage==1 and a.tab==2 and v.stock.coin==0)
+end
 -- Survey from the path objective as well as from the freehand brush.
 for _,size in ipairs({{2400,1080},{1024,768},{1365,768}}) do
     ww,hh=unpack(size)

@@ -31,10 +31,16 @@ local function grant(a,t,n,x,y,w,done)
         u:text(cost,pos+step/2-15,y-1,23,done and B.sub or stock>=cost and B.text or B.red,"bold","right",step-74)
         u:hit("stock:"..k,pos,y,step-3,58)
     end
+    if not done then
+        u:rect(x+w*.234,y+65,w*.468,57,B.base,1,10)
+        u:rect(x+w*.737,y+65,w*.51,57,B.base,1,10)
+        u:hit("accounts:coin",x+w*.234,y+65,w*.468,58)
+        u:hit("knowledge",x+w*.737,y+65,w*.51,58)
+    end
     u:icon("coin",x+26,y+65,36)
     u:text(P.grants[n].." silver",x+56,y+66,21,done and B.sub or s.stock.coin>=P.grants[n] and B.text or B.red,"bold","left",w*.47-53)
-    u:icon("book",x+w*.497,y+65,36)
-    u:text(P.ideas[n].." knowledge",x+w*.497+28,y+66,21,done and B.sub or s.ideas>=P.ideas[n] and B.text or B.red,"bold","left",w*.49-35)
+    u:icon("book",x+w*.482+26,y+65,36)
+    u:text(P.ideas[n].." knowledge",x+w*.482+53,y+66,21,done and B.sub or s.ideas>=P.ideas[n] and B.text or B.red,"bold","left",w*.51-60)
 end
 function M.projects(a)
     local u,s=a.ui,a.s
@@ -44,7 +50,7 @@ function M.projects(a)
     local prev=s.chapterwork.stage
     local done=prev>=n
     local rows=P.conditions(s,n)
-    local ok,why,goal=P.ready(s,n,rows)
+    local ok,why,goal,short=P.ready(s,n,rows)
     local tabs={}
     for i=1,6 do tabs[i]=i<=prev and "Met  "..i or (i==prev+1 and "Now  "..i or "Ch.  "..i) end
     B.tabs(a,tabs,"tab",n,cx,y+111,w-56,62)
@@ -74,6 +80,10 @@ function M.projects(a)
         B.button(a,"pathbook",right+rw*.5,by,rw,70,"Path book  ·  "..status,"tool_road","gold")
     elseif goal then
         B.button(a,"objective:"..goal,right+rw*.5,by,rw,70,why,"next","green")
+    elseif short then
+        local id=short=="coin" and "accounts:coin" or short=="knowledge" and "requests" or "supply:"..short
+        local action=short=="coin" and "Treasury" or short=="knowledge" and "Requests" or "Supply"
+        B.button(a,id,right+rw*.5,by,rw,70,why.."   ·   "..action,"next","green")
     elseif done and n==6 then
         B.button(a,"high",right+rw*.5,by,rw,70,"High council","lantern","gold")
     elseif done and n<6 then

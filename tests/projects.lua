@@ -29,7 +29,7 @@ for id,book in ipairs(P.stories) do
             if row.kind=="build" then assert(not D.building[row.key].unique or row.need==1) end
         end
         local qty=0
-        for k,n in pairs(t.goods) do assert(D.item[k] and n>0);qty=qty+1 end
+        for k,n in pairs(t.goods) do assert(D.item[k] and G.supply.sources[k] and n>0);qty=qty+1 end
         assert(qty==(id>1 and i==1 and 2 or 3))
         assert(not P.ready(s,i))
         assert(not P.complete(s,i))
@@ -82,9 +82,12 @@ s.chartered=true;s.relics=3;s.chapterwork.years=2
 local t=P.stories[1][1]
 for k,n in pairs(t.goods) do s.stock[k]=n end
 s.stock.coin=P.grants[1]-1
+local _,why,goal,short=P.ready(s,1)
+assert(not goal and short=="coin" and why=="Need 1 more silver")
 assert(not P.complete(s,1) and s.stock.ale==16)
 s.stock.coin=P.grants[1]
 s.stock.bread=51.99
+assert(select(4,P.ready(s,1))=="bread")
 assert(not P.complete(s,1) and s.stock.plank==22)
 s.stock.bread=52
 assert(P.complete(s,1))

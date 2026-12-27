@@ -149,9 +149,11 @@ function P.ready(s,n,rows)
         if not r.ok then return false,r.label.."   "..r.n.." / "..r.need,i end
     end
     local ok,id,num=C.can(s,t.goods)
-    if not ok then return false,"Short "..C.amount(id,num) end
-    if s.ideas<P.ideas[stage] then return false,"Need "..P.ideas[stage].." knowledge" end
-    if s.stock.coin<P.grants[stage] then return false,"Need "..P.grants[stage].." silver" end
+    if not ok then return false,"Short "..C.amount(id,num),nil,id end
+    if s.ideas<P.ideas[stage] then return false,"Need "..(P.ideas[stage]-s.ideas).." more knowledge",nil,"knowledge" end
+    if s.stock.coin<P.grants[stage] then
+        return false,"Need "..math.ceil(P.grants[stage]-s.stock.coin).." more silver",nil,"coin"
+    end
     return true,"Ready for council"
 end
 function P.complete(s,stage)
