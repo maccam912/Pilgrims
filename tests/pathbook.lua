@@ -3,6 +3,22 @@
 local G,B=require("sim.game"),require("sim.pathbook")
 local W,E,P=G.world,G.work,G.paths
 local total,across=0,0
+-- A kept-clear square can force a detour. Approval must check the same
+-- route, including after a change to another protected square.
+do
+    local s=G.new()
+    local k,goal=W.key(1,0),W.key(3,0)
+    assert(P.plan(s,W.center,goal).marks[k]=="new")
+    s.tracks[k]=-1
+    local p=assert(P.plan(s,W.center,goal,true))
+    assert(not p.marks[k] and p.add>0)
+    local side=W.key(3,-1)
+    assert(p.marks[side]=="new")
+    s.tracks[side]=-1
+    local ok,why,changed=P.lay(s,p)
+    assert(not ok and changed and not changed.marks[side] and not changed.marks[k],why)
+    assert(P.lay(s,changed) and not s.roads[k] and not s.roads[side])
+end
 for i=1,tonumber(arg[1]) or 8 do
     local s=G.new(7346*i,1+(i-1)%4,2,7)
     s.chapterwork.stage=3
@@ -36,6 +52,12 @@ for i=1,tonumber(arg[1]) or 8 do
         total=total+1
     end
     p=routes[1].plan
+    -- Large shortfalls should take a few previews, without approving
+    -- a swathe of unnecessary clearances to reach an undeveloped site.
+    for _,r in ipairs(routes) do
+        local q=r.plan
+        assert(p.add/(4+p.clear+2*p.stairs)>=q.add/(4+q.clear+2*q.stairs))
+    end
     assert(P.lay(s,p))
     local laid=B.report(s)
     assert(laid.queued==p.stairs+p.clear and laid.laid==10+p.new and laid.need==156-p.add)

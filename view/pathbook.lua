@@ -45,8 +45,10 @@ function M.draw(a)
     u:text(r.queued.." on order   ·   "..faster,x+w-35,y+118,21,B.green,"bold","right",w*.45)
     local hint=paths and "From the hall to a crossing, storehouse or distant site. Preview before laying."
         or "Busy ground becomes a path on its own. Light tracks fade when people stop using them."
-    if paths and r.need and a.index==1 and list[1] and list[1].plan.add>=r.need then
-        hint=C.units(r.need,"more tile").." needed. The first route would meet the goal once work is complete."
+    if paths and r.need and a.index==1 and list[1] then
+        local left=r.need-list[1].plan.add
+        hint=C.units(r.need,"more tile").." needed. "..(left<=0 and "The first route would meet the goal once work is complete."
+            or "After the first route, "..C.units(left,"tile").." would still be needed.")
     elseif paths and r.goal and r.laid<r.goal and r.laid+r.queued>=r.goal then
         hint="Your crews have enough orders to meet the goal. Let them finish the route."
     end

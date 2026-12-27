@@ -9,10 +9,8 @@ local M={}
 local function routes(s,need)
     local list={}
     local function offer(k,name,icon,priority)
-        local p=P.plan(s,W.center,k)
+        local p=P.plan(s,W.center,k,true)
         if not p or not P.ready(s,p) then return end
-        -- Respect tiles the player lifted or explicitly kept clear.
-        for _,tile in ipairs(p.steps) do if s.tracks[tile]==-1 then return end end
         list[#list+1]={plan=p,name=name,icon=icon,priority=priority}
     end
     for _,b in ipairs(s.buildings) do
@@ -32,7 +30,17 @@ local function routes(s,need)
         local p,q=a.plan,b.plan
         -- During a road chapter put a route that can finish it within
         -- easy reach, even if the site has no workshop there yet.
-        if need and (p.add>=need)~=(q.add>=need) then return p.add>=need end
+        if need then
+            if (p.add>=need)~=(q.add>=need) then return p.add>=need end
+            if p.add<need then
+                -- If no single route finishes the chapter, favour useful
+                -- distance over tiny repairs. Four clearances halve a
+                -- route's score. Steps also cost a tool.
+                local pp=p.add/(4+p.clear+2*p.stairs)
+                local qq=q.add/(4+q.clear+2*q.stairs)
+                if pp~=qq then return pp>qq end
+            end
+        end
         if a.priority~=b.priority then return a.priority<b.priority end
         local pc,qc=p.clear+p.stairs,q.clear+q.stairs
         if pc~=qc then return pc<qc end

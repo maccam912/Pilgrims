@@ -52,7 +52,7 @@ local function tile(s,from,to,k,t,keep)
     if t.kind=="ridge" then return "steps",s.tech.roads and 9.5 or 1000 end
     if clearing[t.kind] then return t.kind,m.queue[k] and 1.05 or clearing[t.kind] end
 end
-function P.plan(s,from,to)
+function P.plan(s,from,to,avoidClear)
     if from==to then return nil,"Choose a different destination" end
     local ok,note=P.endpoint(s,from)
     if not ok then return nil,note end
@@ -60,13 +60,15 @@ function P.plan(s,from,to)
     if not ok then return nil,note end
     local keep=reserves(s,from,to)
     if keep[from] or keep[to] then return nil,"Leave a deposit for the nearby works" end
+    if avoidClear and (s.tracks[from]==-1 or s.tracks[to]==-1) then return nil,"Ground kept clear" end
     local route=W.survey_path(s,from,to,function(k,t,bend)
+        if avoidClear and s.tracks[k]==-1 then return end
         local _,cost=tile(s,from,to,k,t,keep)
         return cost and cost+(bend and .17 or 0)
     end)
     if not route then return nil,"No crossing here. Try a nearby tile." end
     table.insert(route,1,from)
-    local a={from=from,to=to,steps=route,marks={},new=0,tree=0,stone=0,ore=0,clear=0,yards=0,stairs=0}
+    local a={from=from,to=to,avoidClear=avoidClear,steps=route,marks={},new=0,tree=0,stone=0,ore=0,clear=0,yards=0,stairs=0}
     for _,k in ipairs(route) do
         local id=tile(s,from,to,k,s.map.tiles[k],keep)
         a.marks[k]=id
@@ -93,7 +95,7 @@ function P.lay(s,a)
     if not ok then return false,reason end
     -- The clock can advance while the player inspects the preview. A change
     -- that would fell a different tree must be shown before spending labour.
-    local check,note=P.plan(s,a.from,a.to)
+    local check,note=P.plan(s,a.from,a.to,a.avoidClear)
     if not check then return false,note end
     for i,k in ipairs(a.steps) do
         if check.steps[i]~=k or check.marks[k]~=a.marks[k] then
