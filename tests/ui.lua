@@ -1364,6 +1364,53 @@ do
     assert(a.tool=="survey" and a.survey.to==span.far and a.survey.from==W.center)
     for _,key in ipairs(span.tiles) do assert(a.survey.marks[key]=="reuse") end
 end
+-- Follow a builder to the near landing, then trace a fast crossing
+-- and inspect the delivery point. Decks must never hide the walker.
+for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
+    ww,hh=unpack(size)
+    local v=G.new(7346,4)
+    local span=assert(W.span(v,W.key(5,-2)))
+    v.stock.plank=5
+    local ok,_,b=E.place(v,"bridge",span.center)
+    assert(ok)
+    local p=v.people[1]
+    a:start(v,1,nil,20)
+    p.job=b.k;p.stepFrom=p.k;p.px,p.py=W.xy(p.k)
+    assert(not W.walk(v,p,span.near))
+    a:action("watch:1");draw()
+    assert(a.destination.count==#p.path and a.destination.k==span.near)
+    local current=require("view.occupations").current
+    assert(current(v,p):find("Heading"))
+    tap("look:"..b.k);assert(a.sel==b.k and not a.follow)
+    for _=1,20 do if W.walk(v,p,span.near) then break end end
+    assert(p.k==span.near)
+    assert(current(v,p):find("Building"))
+    b.done=true;b.remaining=0;W.index(v)
+    p.job=nil;p.stepFrom=p.k;p.px,p.py=W.xy(p.k)
+    p.drop=span.far;p.freight=true;p.load={log=3}
+    W.walk(v,p,p.drop)
+    a:action("watch:1")
+    local u=a.ui
+    local box=u.box
+    local boards,walker
+    function u:box(id,...)
+        if self.underlay then
+            if id=="bridge" or id=="bridge_snow" then boards=self.n end
+            if id:find("^walker") then walker=walker or self.n end
+        end
+        return box(self,id,...)
+    end
+    for i=0,12 do
+        boards=nil;walker=nil
+        a.part=i/13
+        v.snowpack=i%2
+        draw()
+        assert(boards and walker and boards<walker)
+        assert(a.destination and a.destination.count<=#span.tiles+1)
+    end
+    u.box=nil
+    tap("look:"..span.far);assert(a.sel==span.far and not a.follow)
+end
 s=before;a:start(s,1,nil,20)
 -- Extreme city scenes at a wide phone aspect. Keep an eye on retained nodes
 -- as the camera crosses dense scenery, open terrain and modal interfaces.

@@ -28,7 +28,11 @@ local function current(s,p)
         local b=s.map.build[p.job]
         if not b then return "Between shifts" end
         local d=D.building[b.type]
-        if not b.done then return "Building "..d.name:lower() end
+        if not b.done then
+            local site=b.type=="bridge" and W.span(s,b.k).near or b.k
+            if p.k~=site then return "Heading to "..d.name:lower().." site" end
+            return "Building "..d.name:lower()
+        end
         if p.k~=b.k then return "Walking to "..d.name:lower() end
         return "Working at "..d.name:lower()
     end

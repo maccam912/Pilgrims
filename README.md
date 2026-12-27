@@ -71,7 +71,7 @@ Tap a home or open People to meet a resident. [Households](docs/household.png) s
 
 Under Training, a job preference is free. It gives that person first choice of suitable work when there is a vacancy. A teacher can also train two apprentices at a school or four at a college. A master can help them learn faster. If a student is the only teacher, tap the school in their record to adjust staffing. Workers keep previous trades when changing careers.
 
-Tap the target on a resident’s page to [follow their day](docs/follow.png). Drag the map to stop following. Tap their portrait to return to their record.
+Choose Follow on a resident’s page to [follow their day](docs/follow.png). Gold dots trace [their next few steps](docs/follow-path.png). Tap the distance to see where they’re headed, or their portrait to return to their record. Drag the map to stop following. Workers can change course when a new path or bridge opens.
 
 Open People → [Keepsakes](docs/keepsakes.png). Pick a maker and one of two stories. Working days count time spent at a suitable workplace. Keep a job open and supply it. The second task counts qualifying mornings at home or new goods made locally. You pay materials when you finish. Tap the tiny object on the People button to return to the work in progress.
 
@@ -133,6 +133,7 @@ luajit tests/balance.lua 24
 luajit tests/relay.lua 300
 luajit tests/turns.lua
 luajit tests/bridges.lua 260
+luajit tests/walking.lua 128
 luajit tests/paths.lua 130
 luajit tests/footpaths.lua 128
 luajit tests/pathbook.lua 52

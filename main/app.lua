@@ -229,7 +229,6 @@ function App:update(dt)
     if not self.s then return end
     local s=self.s
     local wasPaused=self.page or self.speed==0
-    Valley.update(self,dt)
     if not wasPaused then
         self.part=self.part+dt*self.speed*D.ticks/D.day_seconds
         if not self.settings.still then self.scenery=(self.scenery or 0)+dt*(self.speed>1 and 1.38 or 1) end
@@ -259,6 +258,8 @@ function App:update(dt)
             end
         end
     end
+    -- Follow the walker or cart at this frame's position, even at 8x.
+    Valley.update(self,dt)
     news(self,s)
     for i=#self.flashes,1,-1 do
         local f=self.flashes[i];f.life=f.life-dt*.759

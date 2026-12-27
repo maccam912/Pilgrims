@@ -139,7 +139,7 @@ function M.person(a)
         actions[#actions+1]={"trails","Expedition","compass","green"}
     else
         if C.adult(s,p) then actions[#actions+1]={"pupil:"..p.id,"Training","school","gold"} end
-        actions[#actions+1]={"watch:"..p.id,false,"target","green"}
+        actions[#actions+1]={"watch:"..p.id,"Follow","target","green"}
         if p.home>0 then actions[#actions+1]={"members:"..p.home,false,"home"} end
     end
     local each=(w-54)/#actions

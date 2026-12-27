@@ -47,7 +47,8 @@ function F.center(a,k,offset)
     c.dx=0;c.dy=0
     c.goal={(x-y)*72+(offset or 0)/c.z,(x+y)*36-27}
 end
-local steps=require("view.stride").view
+local Stride=require("view.stride")
+local steps=Stride.view
 function F.update(a,dt)
     Light.advance(a,dt)
     Air.advance(a,dt)
@@ -74,7 +75,16 @@ function F.update(a,dt)
     end
     if c.goal then
         local k=1-math.exp(-12.5*dt)
-        c.x=blend(c.x,c.goal[1],k);c.y=blend(c.y,c.goal[2],k)
+        local kx,ky=k,k
+        if a.follow and not a.page then
+            -- Tighten only once the traveller is in view. At high speed
+            -- there is less room to trail vertically between the two bars.
+            local distance=max(abs(c.x-c.goal[1]),abs(c.y-c.goal[2]))*c.z
+            local rate=a.speed*c.z*min(1,max(0,(800-distance)/400))
+            kx=1-math.exp(-12.5*max(1,.11*rate)*dt)
+            ky=1-math.exp(-12.5*max(1,.26*rate)*dt)
+        end
+        c.x=blend(c.x,c.goal[1],kx);c.y=blend(c.y,c.goal[2],ky)
         local dz=0
         if c.goal[3] then
             c.z=blend(c.z,c.goal[3],k)
@@ -285,7 +295,10 @@ local function live(a,s,u,c)
     local high=min(2*W.R,ceil((c.y+u.h*.5/z+255)/36))
     local left=floor((c.x-u.w*.5/z-145)/72)
     local right=ceil((c.x+u.w*.5/z+145)/72)
-    local objects,rows={},{}
+    -- A deck and both its aprons are ground for foot and wagon traffic.
+    -- Sorting them as buildings hides people as they step onto each tile.
+    local decks={}
+    local objects,rows={[low-1]=decks},{[low-1]={}}
     local hilites={}
     a.signs=hilites
     local m=s.map
@@ -375,7 +388,7 @@ local function live(a,s,u,c)
                         end
                     end
                     if lite and not street and not t.wet and not b then shadow(u,sx,sy,87,sz,.49) end
-                    local row=objects[i]
+                    local row=m.bridges[k] and decks or objects[i]
                     local alpha=1
                     if not b and (mode and mode~="mark" or a.thin) and t.kind=="tree" then alpha=.39 end
                     if street then
@@ -401,7 +414,7 @@ local function live(a,s,u,c)
             watched={sx,sy-12*z,x+y,fade=a.peek.f}
         end
     end
-    for i=low,high do
+    for i=low-1,high do
         for _,v in ipairs(objects[i]) do
             local id,x,y,sz,alpha,b,k,t=unpack(v,1,8)
             local tint=(a.place==k and mode and "C8DAA5" or nil)
@@ -565,9 +578,11 @@ function F.draw(a)
             u:icon(works=="mine" and "ore" or "stone",x,y,size*.79)
         end)
     end
+    a.destination=nil
     if a.follow and not a.page then
         local p=C.getperson(s,a.follow)
         if p and not p.away then
+            a.destination=Stride.trail(a,p,F.view)
             local x,y=F.view(a,steps(a,s,p))
             local py=y-46*c.z-28
             u:box("lozenge",x,py+10,26,23,"4C230E")

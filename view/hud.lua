@@ -553,16 +553,23 @@ function H.draw(a)
         if p and not p.away and a.flash==0 then
             local x,y=u.w*.5,u.h-u.bottom-155
             local skill=G.keepsakes.place(s,p.id)
-            B.card(u,x,y,562,87,B.ink)
-            u:icon(G.homes.portrait(s,p),x-230,y,79)
-            u:text(p.name,x-176,y-16,25,B.text,"serif","left",304)
-            u:text(Jobs.current(s,p),x-176,y+17,20,B.sub,"regular","left",304)
-            u:hit("person:"..p.id,x-74,y,410,88)
-            if skill then
-                u:icon(G.keepsakes.books[skill].icon,x+165,y,64)
-                u:hit("keepsake:"..skill,x+165,y,74,76,nil,nil,G.keepsakes.books[skill].name)
+            local dest=a.destination
+            local b=s.map.build[p.job]
+            local k=dest and dest.k or p.drop or p.visit or b and b.k
+            if b and b.type=="bridge" and k==W.span(s,b.k).near then k=b.k end
+            B.card(u,x,y,706,87,B.ink)
+            u:icon(G.homes.portrait(s,p),x-302,y,79)
+            u:text(p.name,x-248,y-16,25,B.text,"serif","left",303)
+            u:text(Jobs.current(s,p),x-248,y+17,20,B.sub,"regular","left",303)
+            u:hit("person:"..p.id,x-146,y,410,88)
+            if k then
+                B.button(a,"look:"..k,x+141,y,150,61,dest and C.units(dest.count,"tile") or "Site","target","green")
             end
-            B.button(a,"unwatch",x+238,y,59,62,false,"x","plain")
+            if skill then
+                u:icon(G.keepsakes.books[skill].icon,x+250,y,61)
+                u:hit("keepsake:"..skill,x+250,y,65,76,nil,nil,G.keepsakes.books[skill].name)
+            end
+            B.button(a,"unwatch",x+315,y,59,62,false,"x","plain")
         end
         if #s.map.hamlets>0 then
             local center=Valley.tile(a,u.w/2,u.h/2)

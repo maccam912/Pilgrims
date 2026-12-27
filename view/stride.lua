@@ -11,7 +11,7 @@ function M.sample(s,p,f)
     local from,path=p.stepFrom,p.path
     -- Also covers the first frame after loading an earlier save.
     if not from or not path or not p.at or from==p.k and (dx==0 or dy==0) then
-        return px+dx*f,py+dy*f,dx,dy
+        return px+dx*f,py+dy*f,dx,dy,p.at
     end
 
     -- The origin is omitted from a fresh path. Otherwise it is at most
@@ -30,15 +30,15 @@ function M.sample(s,p,f)
     end
     local pos=start+(finish-start)*f
     if pos<0 then
-        return ox+(ox-px)*pos/(-start),oy+(oy-py)*pos/(-start),ox-px,oy-py
+        return ox+(ox-px)*pos/(-start),oy+(oy-py)*pos/(-start),ox-px,oy-py,first
     end
     local i=first+floor(pos)
     if i>=p.at and not path[i] then i=i-1 end
-    if i<first or not path[i] then return x,y,dx,dy end
+    if i<first or not path[i] then return x,y,dx,dy,p.at end
     if i>first then ox,oy=W.xy(path[i-1]) end
     local nx,ny=W.xy(path[i])
     local t=pos-(i-first)
-    return ox+(nx-ox)*t,oy+(ny-oy)*t,nx-ox,ny-oy
+    return ox+(nx-ox)*t,oy+(ny-oy)*t,nx-ox,ny-oy,i
 end
 
 -- Interpolate the same stance at either end of a step. Stop outside
@@ -75,5 +75,38 @@ function M.view(a,s,p)
         v=v+(ny-v)*f
     end
     return u,v,dx,dy,abs(dx)+abs(dy)>.004
+end
+-- Show the next turns while following a resident. Keep the dots fixed
+-- to the ground as the walker passes them, including on a fast corner.
+function M.trail(a,p,project)
+    local path=p.path
+    if not path or not p.at or p.replan or not p.to then return end
+    local s,u=a.s,a.ui
+    local x,y,_,_,i=M.sample(s,p,min(1,a.part or 1))
+    if not i or not path[i] then return end
+    local first=i
+    local rest=abs(x-s.map.tiles[path[i]].x)+abs(y-s.map.tiles[path[i]].y)
+    if rest<.001 then first=first+1 end
+    if first>#path then return end
+    local lane=((p.id*147)%19-9)*.015
+    local z=min(1.38,max(.81,a.camera.z))
+    for j=first,min(first+7,#path) do
+        local dest=s.map.tiles[path[j]]
+        local cx,cy=project(a,stance(s,dest.x,dest.y,lane))
+        local start=s.map.tiles[path[j-1] or p.stepFrom]
+        local alpha=min(1,(first+8-j)*.22)
+        if start then
+            local sx,sy=project(a,stance(s,start.x,start.y,lane))
+            for part=1,3 do
+                if j~=i or part/3>1-rest+.13 then
+                    local px,py=sx+(cx-sx)*part/3,sy+(cy-sy)*part/3
+                    local d=part==3 and 13*z or 8*z
+                    u:box("lozenge",px,py,d+4,d*.56+4,"46230E",.82*alpha)
+                    u:box("lozenge",px,py,d,d*.56,"FFE9A0",alpha)
+                end
+            end
+        end
+    end
+    return {k=p.to,count=#path-first+1}
 end
 return M
