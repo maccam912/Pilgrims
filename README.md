@@ -43,9 +43,9 @@ The [farm book](docs/farm-book.png) is under Food & heat and on individual plots
 
 Open Stores, select a good, then choose [Supply](docs/supply.png). Each material shows what is free and what a batch needs. Follow the links to an ingredient or to a workshop that uses it. Compare production methods with the arrows, then switch a workshop to that method. See what happened when the [ink house was missing honey](docs/ink.png) and the surveyors [finished their charts](docs/soundings.png).
 
-Tap a [workshop sign](docs/ore-sign.png) and follow the missing ingredient to its source. A [full granary](docs/pier-stores.png) can stop every pier even if you have very little fish. Out of tools and short of ore? Check [Store forecast → Tools](docs/tools-rescue.png). A blast furnace can turn two steel and a plank into seven tools.
+Tap a [workshop sign](docs/ore-sign.png) and follow the missing ingredient to its source. A [full granary](docs/pier-stores.png) can stop every pier even if you have very little fish. Out of tools and short of ore? Check [Store forecast → Tools](docs/tools-rescue.png). Tap a marked resource to check the [worker and progress](docs/gather-order.png). If no one can take the order, review job priorities or reserve more hands for work crews. A blast furnace can turn two steel and a plank into seven tools.
 
-For mines and quarries, [Find site](docs/mine-site.png) suggests ground near an outcrop with a short walk to storage. Gold markers show which deposits support that spot. Tap another tile to compare. The site is only a preview until you choose Build.
+For mines and quarries, [Find site](docs/mine-site.png) suggests ground near an outcrop with a short walk to storage. Gold markers show which deposits support that spot. Tap another tile to compare. The site is only a preview until you choose Build. If you pin it, path surveys spare its last outcrop. You can still [gather the rock yourself](docs/pinned-ore.png) and choose another site.
 
 After learning Trade guilds, issue a [guild order](docs/guild-order.png) to prioritise a chain for up to one year. Pay once, and keep the goods. Each town can have one active order. Only locally delivered goods count. The guild helps fill posts after starred jobs and reserved builders. Unstarred competitors leave one batch of materials for each link. A guild cannot change your recipes, use your protected stock or bypass manual production limits. Check the crate in Stores while work is underway.
 
@@ -101,7 +101,7 @@ Regional chapters reward steady supplies, expertise and trade. Build [district h
 
 After learning Heavy haulage, open [Map → Hamlets](docs/hamlets.png). Choose a distant resource and plan a hall. Connect it to the town, build the works on the site and settle at least four residents within seven tiles of the hall. The households page can find a family that fits.
 
-Each site has two [patrons](docs/patron.png). A potter’s bank can ship clay and bricks to the stove builders or clay and jars to the ferry cooks. Only goods delivered from the site and its nearby workshops count. A full [horse cart](docs/cart.png) needs a continuous road home. Follow it, watch it on the map or leave it to its journey. Silver and supplies arrive when it reaches town.
+Each site has two [patrons](docs/patron.png). A potter’s bank can ship clay and bricks to the stove builders or clay and jars to the ferry cooks. Only goods delivered from the site and its nearby workshops count. A full [horse cart](docs/cart.png) needs a continuous road home. Tap the hamlet hall to [follow the cart](docs/cart-follow.png). If it stops, [Check route](docs/cart-wait.png) shows where work is pending or lets you plan repairs. Silver and supplies arrive when it reaches town.
 
 Keep a patron for three deliveries to learn a new skill. A twelfth brings mastery. The bonus works across this valley while the hamlet remains connected, settled and in business.
 
