@@ -4,7 +4,7 @@ local C,O=G.core,G.outlook
 local M={}
 local floor,min,max=math.floor,math.min,math.max
 local assumptions={
-    "At current rations, without cooking.",
+    "Current rations, no cooking.",
     "Home heating accounts for weather, coat wear and spare coats.",
     "Breakage at the recent pace of work. At zero, all jobs slow by 39%.",
     "Unclothed people and coats wearing out in the coming season."
@@ -42,7 +42,10 @@ local function plot(a,t,x,y,w)
     local note=assumptions[a.tab]
     if t.spoiled then
         note=O.loss_note(t).." "..note
-        if t.short then note=note.." Meals run short on "..C.date({day=a.s.day+t.short}).."." end
+        if t.short then
+            local day=a.s.day+t.short
+            note=note.." Meals run short on "..G.data.seasons[C.season({day=day})].." "..(day%24+1).."."
+        end
     end
     u:wrap(note,x+5,y+536,w-10,21,B.sub,"regular","left",3,26)
     if t.days>0 then

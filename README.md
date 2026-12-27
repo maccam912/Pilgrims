@@ -32,6 +32,8 @@ Install the signed APK on an ARM Android device running Android 7 or newer. Play
 
 Tap the food basket and open [Store forecast](docs/forecast.png). Tap a bar to see that day. The chart shows recent stocks and an estimate for the next 24 days if nobody brings anything in. Watch the last tool. Without it everyone works 39% slower. The forecast can take you to a smithy plan, an available outcrop, or an offer of ore when an iron deposit is out of reach.
 
+The [meal forecast](docs/kingswood-food.png) accounts for spoilage and marks the first day of short rations without cooking or deliveries. If food crews are short of workers, Review jobs highlights the [vacant worksite](docs/worksite-vacancy.png). Tap its star or reduce posts elsewhere. Home heating includes coat wear and replacements from stores. In cold weather, baths and district halls leave your home fuel reserve alone.
+
 The [farm book](docs/farm-book.png) is under Food & heat and on individual plots. Follow a [harvest notice](docs/harvest.png) to check all the fields it covers. Learn Crop rotation to set a [three-year plan](docs/planting-plan.png). Stagger the pattern across your fields to keep flour, roots and cloth coming each season. Planted crops stay put.
 
 ## Keep a workshop moving
