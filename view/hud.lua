@@ -77,11 +77,21 @@ local function advisor(a)
         local current=G.projects.chapter(s)
         local width=math.min(372,u.w*.314)
         B.card(u,x+width*.5,y,width,59,B.ink,"8C744B",.94)
-        u:icon(current and current.icon or "chart",x+31,y,40)
-        u:text(current and current.name or "Lantern Roads",x+62,y,21,B.light,"bold","left",width-139)
-        u:text(current and (s.chapterwork.stage+1).." / 6" or s.realm.founded.." / 13",x+width-18,y,19,B.gold,"bold","right")
-        u:hit(current and "projects" or "roads",x+width*.5,y,width,62)
-        if current then B.button(a,"roads",x+width+44,y,67,59,false,"chart") end
+        local key,icon,name,count="roads","chart","Lantern Roads",s.realm.founded.." / 13"
+        local q=s.realm.journey
+        if current then
+            key,icon,name,count="projects",current.icon,current.name,(s.chapterwork.stage+1).." / 6"
+        elseif q then
+            local trip=G.crossing.trips[q.trip]
+            key,icon,name,count="resume_relay","lantern",trip.name,#q.route.." / "..trip.stops
+        elseif s.realm.founded==#G.realm.lands then
+            key,icon,name,count="high","lantern","High council",G.crossing.invited(s,4).." / 13"
+        end
+        u:icon(icon,x+31,y,40)
+        u:text(name,x+62,y,21,B.light,"bold","left",width-139)
+        u:text(count,x+width-18,y,19,B.gold,"bold","right")
+        u:hit(key,x+width*.5,y,width,62)
+        if key~="roads" then B.button(a,"roads",x+width+44,y,67,59,false,"chart") end
     end
     if s.research then
         local t=D.tech[s.research.id]

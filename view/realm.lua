@@ -16,7 +16,7 @@ local function town_card(a,x,y,w,h)
     u:text(title,x,y+12,18,town and town.over and B.red or B.gold,"bold","left")
     u:text(R.name(s,id),x,y+56,40,B.light,"serif","left",w-100)
     u:icon(land.icon,x+w-44,y+43,84)
-    u:text(land.motto,x,y+99,23,land.color,"bold","left",w-7)
+    u:text(land.motto,x,y+99,23,B.aqua,"bold","left",w-7)
     B.line(u,cx,y+125,w)
     if town then
         u:text(C.date(town).."   ·   "..D.climates[town.region].name,x,y+157,22,B.text,"bold","left",w)
@@ -25,7 +25,11 @@ local function town_card(a,x,y,w,h)
             u:icon(box[1],xx+18,y+211,35)
             u:text(box[2],xx+41,y+211,23,B.text,"bold","left",w*.25-43)
         end
-        u:wrap(land.purpose,x,y+270,w,22,B.sub,"regular","left",3,27)
+        local purpose=land.purpose
+        if id==1 and s.realm.founded==#R.lands then
+            purpose="All thirteen valleys are settled. Each town earns a seat on the High council in civic chapter six."
+        end
+        u:wrap(purpose,x,y+270,w,22,B.sub,"regular","left",3,27)
         if town.over then
             u:wrap("Bring in fresh settlers to reopen these buildings. Existing supplies and discoveries stay here.",x,y+365,w,21,B.red,"regular","left",3,25)
         elseif not here then
@@ -52,7 +56,11 @@ local function town_card(a,x,y,w,h)
     end
     if here then
         B.button(a,"roadguide",x+w*.246,y+h-37,w*.474,72,"Road guide","scroll","green")
-        B.button(a,"projects",x+w*.756,y+h-37,w*.468,72,"Chapters",D.monuments[s.province],"gold")
+        if s.realm.journey then
+            B.button(a,"resume_relay",x+w*.756,y+h-37,w*.468,72,"Resume relay","lantern","gold")
+        else
+            B.button(a,"projects",x+w*.756,y+h-37,w*.468,72,"Chapters",D.monuments[s.province],"gold")
+        end
     elseif town and not town.over then
         if s.over then B.button(a,"visit",cx,y+h-37,w,72,"Visit town","home","gold")
         else

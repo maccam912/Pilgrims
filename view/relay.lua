@@ -81,7 +81,7 @@ function M.journey(a)
     B.small(u,right,y+123,"FROM "..s.name:upper())
     u:text(t.stops.." towns in "..t.limit.." days",right,y+171,30,B.light,"serif","left",rw)
     u:wrap("Visit "..t.stops.." different towns at civic chapter "..t.rank.." or later, including this one. Return to your starting point before time runs out.",right,y+223,rw,21,B.paper,"regular","left",4,24)
-    u:wrap("Choose your route, pace and supplies. The party has its own clock. Village life stays paused on the map.",right,y+342,rw,21,B.sub,"regular","left",4,24)
+    u:wrap("Change pace at each stop. Dash saves days, Forage saves food and Shelter saves fuel. Towns stay paused on the road.",right,y+342,rw,21,B.sub,"regular","left",4,24)
     B.small(u,right,y+448,"SUPPLIES TO TAKE")
     B.cost(u,t.cost,right,y+495,rw,31,s)
     local ok,why=H.ready(s,i)
@@ -95,7 +95,7 @@ function M.relay_help(a)
     local rows={
         {"lantern","Light a circuit","Start from any eligible town. Tap gold destinations. The cart follows open passes and only stamps a stop where it rests."},
         {"compass","Track the light","Your lantern marks the party. Green means visited. The little house marks home. Return there for the final leg."},
-        {"food","Read the weather","Leave time and supplies to get home. Dash saves time. Forage saves rations. Shelter saves fuel. Tap each to compare."},
+        {"food","Read the weather","Dash saves time. Forage saves food. Shelter saves fuel. Each cost turns green at its lowest and red if you fall short."},
         {"ale","Seek your hosts","Each stop offers supplies or a shortcut. A shortcut can trim days from the journey. You can resupply twice for 16 days each."},
         {"home","Come home safe","Leave the map and resume anytime. If you turn back, the party gets home safely. The supplies you spent are gone."}
     }
@@ -156,6 +156,45 @@ local function advice(s,q,ok)
     end
     return "No pace gets you home with these supplies.",B.red
 end
+-- Switching pace shouldn't require remembering three prices from the
+-- last tab. Use the exact same route quote as departure for every card.
+local function options(a,q,id,x,y,w,selected)
+    local s,u=a.s,a.ui
+    local offers={}
+    local fields={"meals","fuel","days"}
+    local icons={"food","firewood","clock"}
+    local have={q.meals,q.fuel,H.trips[q.trip].limit-q.days}
+    local low={}
+    for i=1,#H.paces do
+        local leg=selected
+        if i~=a.pace then leg=select(3,H.leg(s,id,i)) end
+        offers[i]=leg
+        for j,f in ipairs(fields) do
+            low[j]=min(low[j] or leg[f],leg[f])
+        end
+    end
+    local width=w/2-5
+    for i,p in ipairs(H.paces) do
+        local key="pace:"..i
+        local offer=offers[i]
+        local chosen=a.pace==i
+        local xx=x+((i-1)%2)*(width+10)
+        local yy=y+floor((i-1)/2)*88
+        local edge=chosen and B.gold or B.edge
+        local base=(B.down(a,key) or chosen) and B.mid or B.base
+        B.card(u,xx+width/2,yy,width,81,base,edge)
+        u:text(p.name,xx+15,yy-17,21,B.text,"bold","left",width-65)
+        if chosen then u:icon("check",xx+width-24,yy-17,27,B.gold) end
+        for j,f in ipairs(fields) do
+            local n=offer[f]
+            local tint=n>have[j] and B.red or n==low[j] and B.green or B.sub
+            local px=xx+width/3*(j-.5)
+            u:icon(icons[j],px-17,yy+16,28)
+            u:text("−"..n,px+13,yy+16,19,tint,"bold",nil,width/3-31)
+        end
+        u:hit(key,xx+width/2,yy,width,84)
+    end
+end
 local function choice(a,q,x,y,w,ok,why,leg)
     local u,s=a.ui,a.s
     local id=a.stopId
@@ -170,28 +209,23 @@ local function choice(a,q,x,y,w,ok,why,leg)
     else
         u:text(why,x,y+52,21,B.red,"bold","left",w)
     end
-    B.tabs(a,{"Trail","Dash","Forage","Shelter"},"pace",a.pace,cx,y+111,w+4,57)
     if leg then
-        for i,p in ipairs({{"food",leg.meals},{"firewood",leg.fuel},{"clock",leg.days}}) do
-            local xx=x+(i-.5)*w/3
-            u:icon(p[1],xx-29,y+178,42)
-            u:text("−"..p[2],xx+28,y+179,23,B.paper,"bold")
-        end
+        options(a,q,id,x,y+114,w,leg)
     else
         u:text(H.home(q) and "Head for the little house" or "Tap a gold destination",cx,y+176,22,B.sub)
     end
-    B.button(a,"advance_relay",cx,y+253,w,68,ok and (H.home(q) and "Bring the light home" or "Travel to "..R.name(s,id)) or (leg and why or "Choose a destination"),"cart",ok and "gold" or "muted")
+    B.button(a,"advance_relay",cx,y+289,w,65,ok and (H.home(q) and "Bring the light home" or "Travel to "..R.name(s,id)) or (leg and why or "Choose a destination"),"cart",ok and "gold" or "muted")
     local can,reason=H.can_rest(s)
     if can then
-        B.button(a,"rest_relay",cx-w*.224,y+340,w*.536,60,"Resupply · 16 days","food")
-        u:text("Resupply adds 13 rations and 13 fuel.  "..(2-q.waits).." left.",cx,y+395,19,B.sub,"regular",nil,w)
+        B.button(a,"rest_relay",cx-w*.224,y+365,w*.536,60,"Resupply · 16 days","food")
+        u:text("Resupply adds 13 rations and 13 fuel.  "..(2-q.waits).." left.",cx,y+422,19,B.sub,"regular",nil,w)
     else
-        u:icon("clock",x+26,y+340,37)
-        u:text(reason,x+56,y+340,21,B.dull,"bold","left",w*.54-62)
+        u:icon("clock",x+26,y+365,37)
+        u:text(reason,x+56,y+365,21,B.dull,"bold","left",w*.54-62)
         local note,ink=advice(s,q,ok)
-        u:text(note,cx,y+395,19,ink,"regular",nil,w)
+        u:text(note,cx,y+422,19,ink,"regular",nil,w)
     end
-    B.button(a,"retire_relay",cx+w*.276,y+340,w*.418,60,"Turn back","back")
+    B.button(a,"retire_relay",cx+w*.276,y+365,w*.418,60,"Turn back","back")
 end
 function M.relay(a)
     local u,s=a.ui,a.s

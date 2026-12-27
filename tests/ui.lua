@@ -451,6 +451,7 @@ end
 local before=s
 s=G.new(7346)
 s.chapterwork.stage=6;s.chapterwork.dates={}
+s.chapter=#S.chapters+1;s.chartered=true
 s.realm.founded=13
 for id=2,13 do
     s.archives[id]={name=G.realm.lands[id].name,chapterwork={stage=6,years=124,loads=0},people={},winters=124}
@@ -460,11 +461,15 @@ a:start(s,1,nil,20)
 a.placeId=1
 for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     ww,hh=unpack(size)
-    page("roads",4)
+    a:clear();draw();tap("high");assert(a.tab==4)
     tap("seat:13")
     for i=1,4 do tap("journey:"..i);tap("relay_help");tap("back");tap("back") end
     tap("journey:1");tap("launch");tap("confirm")
-    tap("stop:2");tap("pace:1");tap("advance_relay")
+    tap("stop:2")
+    for _,i in ipairs({2,3,4,1}) do tap("pace:"..i);assert(a.pace==i) end
+    tap("advance_relay")
+    tap("back");tap("back");assert(not a.page)
+    tap("resume_relay");assert(a.page=="relay")
     tap("back");tap("resume_relay")
     tap("gift:2");tap("advance_relay");tap("gift:1");tap("advance_relay")
     assert(a.page=="relay_result");tap("back")

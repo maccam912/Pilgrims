@@ -36,6 +36,7 @@ function M.press(a,key,action,val,n)
         end)
         a.confirm.positive=true
     elseif key=="resume_relay" then
+        if not a.page then a:open("roads");a.tab=4 end
         point(a);a:open("relay",a.page=="journey")
     elseif action=="stop" then a.stopId=n
     elseif action=="pace" then a.pace=n
