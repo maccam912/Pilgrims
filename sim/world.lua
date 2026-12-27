@@ -336,8 +336,9 @@ function W.allowed(s,id,k)
     return true,note~="" and note or "Open ground"
 end
 
--- At one commute per day it takes about a season and a half. A stroll
--- leaves a lighter impression so children playing don't pave whole fields.
+-- One daily work trip forms a path in 32 days, or 13 with Cobbled paths.
+-- After discovery, wear lasts between less frequent deliveries too.
+-- Two daily strolls still fade completely by the next dawn.
 W.path_marks=192
 W.faint_marks=32
 local cobbled=.409
@@ -357,10 +358,14 @@ local function tread(s,k,stroll)
     local t=s.map.tiles[k]
     if t.kind or t.wet or t.site or s.map.queue[k] then return end
     local n=s.tracks[k] or 0
-    if n>=0 then s.tracks[k]=n+(stroll and 1 or 8) end
+    if n<0 then return end
+    local wear=stroll and 1 or 8
+    if s.tech.roads then wear=stroll and .25 or 16 end
+    s.tracks[k]=n+wear
 end
 function W.paths_at_dawn(s)
     local first
+    local fade=s.tech.roads and .5 or 2
     for k,n in pairs(s.tracks) do
         if n>=W.path_marks then
             if W.allowed(s,"road",k) then
@@ -368,7 +373,7 @@ function W.paths_at_dawn(s)
                 if not first or k<first then first=k end
             else s.tracks[k]=nil end
         elseif n>0 then
-            s.tracks[k]=n>2 and n-2 or nil
+            s.tracks[k]=n>fade and n-fade or nil
         end
     end
     -- Reprice all routes once, even when a whole lane opens together.

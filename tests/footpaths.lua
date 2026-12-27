@@ -64,6 +64,50 @@ do
     assert(P.undo(s) and s.tracks[mid]==-1 and not s.roads[mid])
     assert(E.road(s,mid,true) and not s.tracks[mid])
 end
+-- A delivery every eight days leaves a lasting trail only after Cobbled
+-- paths. Two daily strolls along the next tile still fade overnight.
+for _,learned in ipairs({false,true}) do
+    local s=G.new()
+    if learned then s.tech.roads=true end
+    for day=1,128 do
+        s.day=day
+        if day%8==0 then trip(s,W.center,k,false,true) end
+        trip(s,far,mid,true);trip(s,far,mid,true)
+        assert(not s.roads[k])
+        W.paths_at_dawn(s)
+        assert(not s.roads[mid] and not s.tracks[mid])
+        if day==64 then
+            local marks=s.tracks[k]
+            s=reload(s)
+            assert(s.tracks[k]==marks and (not learned or marks%1==.5))
+        end
+    end
+    if learned then
+        assert(W.formed(s,k)==128 and not s.tracks[k])
+        assert(E.road(s,k,false))
+        for i=1,30 do trip(s,W.center,k) end
+        W.paths_at_dawn(s)
+        assert(s.tracks[k]==-1 and not s.roads[k])
+    else assert(not s.roads[k]) end
+end
+do
+    local s=G.new()
+    local t=G.data.tech.roads
+    s.tech.trails=true;s.ideas=t.cost
+    assert(G.core.learn(s,"roads"))
+    Play.run(s,t.days)
+    assert(s.tech.roads)
+    local start=s.day
+    trip(s,far,mid)
+    for day=1,32 do
+        s.day=start+day
+        trip(s,W.center,k)
+        W.paths_at_dawn(s)
+        if day==12 then assert(not s.roads[k]) end
+        if day==13 then assert(W.formed(s,k)==start+13) end
+    end
+    assert(not s.tracks[mid] and not s.roads[mid],"Abandoned track did not fade")
+end
 do
     local s=G.new()
     for day=1,100 do

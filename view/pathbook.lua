@@ -49,7 +49,8 @@ function M.draw(a)
     local faster=math.floor((1-W.road_cost(a.s))*100+.5).."% less travel time"
     u:text(r.queued.." on order   ·   "..faster,x+w-35,y+118,21,B.green,"bold","right",w*.45)
     local hint=paths and "From the hall to a crossing, storehouse or distant site. Preview before laying."
-        or "Busy ground becomes a path on its own. Light tracks fade when people stop using them."
+        or a.s.tech.roads and "Work trips now wear paths faster. A daily crossing takes about 13 days."
+        or "A daily work trip forms a path in 32 days. Learn Cobbled paths to speed it up."
     if a.tab==3 then
         hint=C.units(#list,"tile").." formed by foot traffic since records began. Newest first."
     elseif paths and r.need and a.index==1 and list[1] then

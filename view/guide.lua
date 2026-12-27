@@ -13,7 +13,7 @@ local topics={
         "The clock pauses inside menus. Use the top right controls to pause or cycle 1×, 3× and 8×. Swipe across long lists for the next page."}},
     {"Workers","people","Hands and hauling",{
         "Available adults build and gather. Priority jobs fill first, then reserved work crews, then regular jobs. A spare worker can help at a site.",
-        "Workers carry loads to a store. Busy routes wear into faster paths. Add a storehouse, market or granary near distant producers.",
+        "Workers carry loads to a store. Busy routes wear into paths, especially after learning Cobbled paths. Add a storehouse, market or granary near distant producers.",
         "Jobs release workers while inputs are missing, the season is wrong or stocks are full. Tap a good in Stores to change its target."}},
     {"Winter","cutter","Before the first frost",{
         "The food basket shows days of meals and a heat forecast. Households eat fresh fish, meat and fruit first. Smoke the surplus. Cold reduces spoilage.",
