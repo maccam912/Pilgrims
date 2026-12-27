@@ -313,3 +313,9 @@ In Android 15, started with no planks and pinned the bridge at (7, −2). Follow
 - On Sunreach seed 51422, a track at (−2, −2) reached 204 marks before the next dawn, enough to display 106%. Followed it from [Forms at dawn](before-dawn.png) to a [new dirt path](after-dawn.png) on Spring 21. It saved 45% travel time. The map went from six worn patches to five.
 - Checked 288 road reports across 48 seeds, including cancellations, brush and survey undo, and old saves. A lifted stairway remains visible as protected ground after reload. On seed 32935, the map leaves a gap beside the bridge railing where a walker must take three steps.
 - All 32 local suites passed with 8,782 GUI frames. Checked picking at both zoom levels and the colours at both sides of the railing on three screen sizes. Verified the signed update over 1.36 and reopened Kingswood.
+
+## A path from the hall · Android 1.38.0
+
+- In Community 1029, Loam’s timber bridge offered to plan a path to the hall even though the entire route was already blue. Replayed four saved campaigns covering 52 towns. Of 80 completed bridges, 74 already had a finished route. All 80 returned a survey through the selected deck.
+- The inspector now offers [View hall path](hall-path.png) for a connected crossing. In the Android test, [the map](path-breakdown.png) counted four walked tiles, two bridge sections and the hall yard across six steps. Closing the survey left the route untouched. In the GUI test, lifted the home landing and allowed paths again. The planner found the one missing tile.
+- All 32 suites passed, including 8,793 GUI frames. Installed the verified signed update over 1.37 and resumed Kingswood in slot three.
