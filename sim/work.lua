@@ -91,7 +91,6 @@ function E.remove(s,k)
     if not b.done and b.track_before then s.tracks[k]=b.track_before end
     for _,p in ipairs(s.people) do
         if p.job==b.k then p.job=nil; p.progress=0 end
-        if p.drop==k then p.drop=W.center; p.path=nil end
     end
     W.index(s); C.house(s); s.reassign=true
     C.log(s,(b.done and "Dismantled " or "Cancelled ")..d.name..".","build",k)

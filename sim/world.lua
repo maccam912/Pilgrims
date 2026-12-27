@@ -133,6 +133,7 @@ function W.change(s,k,new)
 end
 function W.index(s)
     local m=s.map
+    local live=m.paths~=nil
     m.build={}; m.stores={}; m.bytype={}; m.bridges={}; m.queue={}
     m.count={}; m.far=false
     for _,b in ipairs(s.buildings) do
@@ -156,6 +157,18 @@ function W.index(s)
     Outlands.index(s,W)
     m.revision=m.revision+1
     W.reset_paths(s)
+    -- Only live changes invalidate a journey. Restoring an unchanged
+    -- map mid-shift must leave the saved route and progress alone.
+    if live then
+        for _,p in ipairs(s.people) do
+            local nextKey=p.path and p.path[p.at]
+            if nextKey then p.replan=true end
+            if p.drop then
+                local from=nextKey and (p.pace or 0)>0 and nextKey or p.k
+                p.drop=W.depot(s,from)
+            end
+        end
+    end
 end
 function W.restore(s)
     s.tracks=s.tracks or {}
@@ -640,6 +653,22 @@ function W.neighbour(s,p,skill)
     return nearby and nearby[skill]
 end
 function W.walk(s,p,goal,stroll)
+    if p.replan then
+        -- Do this on the next step. The renderer still needs the old
+        -- corners until then. Never splice into a shared cached path.
+        p.replan=nil
+        local edge=p.path and p.path[p.at]
+        if edge and (p.pace or 0)>0 and (goal==p.to or goal==p.drop) then
+            local tail=W.path(s,edge,goal)
+            if tail then
+                local route={edge}
+                for i,k in ipairs(tail) do route[i+1]=k end
+                p.path=route;p.to=goal;p.at=1
+            end
+        else
+            p.path=nil
+        end
+    end
     if p.k==goal then p.path=nil; p.to=nil; p.pace=0; return true end
     if p.to~=goal or not p.path then
         p.path=W.path(s,p.k,goal)

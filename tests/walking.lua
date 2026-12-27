@@ -120,3 +120,59 @@ for i=1,tonumber(arg[1]) or 26 do
 end
 assert(decks>0)
 print(steps.." samples, "..decks.." over water, job changes, bridge turns and legacy carts checked")
+
+-- A shorter bridge opens while the builder is already on the road.
+-- Preserve the current half-step until movement resumes, including on load.
+do
+    local s=G.new(239,2)
+    local old=W.span(s,W.key(0,22),true)
+    local new=W.span(s,W.center,true)
+    assert(E.place(s,"bridge",old.center,true))
+    local p=s.people[1]
+    p.k=W.center;p.to=new.far;p.pace=.25;p.at=1;p.sick=0
+    p.path=assert(W.path(s,p.k,p.to))
+    local first=p.path[1]
+    local length=#p.path
+    assert(length>40)
+    assert(E.place(s,"bridge",new.center,true))
+    assert(p.replan and p.pace==.25 and p.path[1]==first)
+    local file=os.tmpname()
+    require("tests.export")(s,file)
+    local loaded=require("tests.import")(file)
+    os.remove(file)
+    local other=loaded.people[1]
+    local function walk(v,q)
+        local x,y=W.position(v,q)
+        q.stepFrom=q.k;q.px=x;q.py=y
+        W.walk(v,q,new.far)
+        sample(v,q,0,x,y)
+        assert(q.path[1]==first and #q.path<length/2 and not q.replan)
+        local crossed=false
+        for _,k in ipairs(q.path) do
+            if k==new.center then crossed=true end
+            assert(k~=old.center)
+        end
+        assert(crossed)
+        return table.concat(q.path,",")
+    end
+    assert(walk(s,p)==walk(loaded,other))
+    assert(p.k==other.k and p.pace==other.pace)
+end
+do
+    local s=G.new(239,2)
+    local a,b=W.key(-22,0),W.key(-22,2)
+    assert(E.place(s,"shed",a,true) and E.place(s,"shed",b,true))
+    local p=s.people[1]
+    p.k=W.key(-24,0);p.drop=a;p.to=a;p.pace=.32;p.at=1
+    p.path=assert(W.path(s,p.k,a))
+    p.load={log=7};p.loadsite=p.k;s.map.cargo.log=7
+    assert(E.remove(s,a))
+    assert(p.drop==b and p.load.log==7)
+    local stock=s.stock.log
+    for i=1,12 do
+        assert(G.step(s))
+        if not p.drop then break end
+    end
+    assert(not p.drop and p.k==b and s.stock.log==stock+7 and s.map.cargo.log==0)
+end
+print("Mid-trip bridge opening, reroute after reload and replacement depot checked")
