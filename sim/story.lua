@@ -56,6 +56,11 @@ function S.market(s,id)
     local amount=max(3,floor((post and 122 or 58)/D.item[id].price))
     return price,sell,max(0,amount-(s.bought[id] or 0))
 end
+function S.herb_offer(s,short)
+    local price,_,available=S.market(s,"herbs")
+    local n=min(short,available,floor(C.spare(s,"coin")/price))
+    if n>0 then return n,n*price end
+end
 function S.trade(s,id,n,buy,automatic)
     if type(n)~="number" or n<=0 or n~=floor(n) then return false,"Choose a quantity" end
     local allowed=false

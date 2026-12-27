@@ -136,7 +136,7 @@ function G.warnings(s)
     if tools and tools>0 then add("tools","Tools running low","outlook:3") end
     local risk=G.crops.losses(s)
     if risk>0 then add("grain",C.units(risk,"crop").." at risk","farms") end
-    if m.sick>0 then add("heart",m.sick.." sick","work") end
+    if m.sick>0 then add("heart",m.sick.." sick","care") end
     if s.mood<35 then add("heart","Morale is low","mood") end
     if s.commons then
         for i=1,#G.commons.offices do

@@ -54,17 +54,50 @@ function L.illness(s,p)
     if s.province==10 then chance=chance*1.82 end
     return chance*(1-V.power(s,p.home,"hearthcourt",2))
 end
+-- An untreated patient recovers on the last morning without herbs. A
+-- tonic still helps if there is lost health to restore.
+local function remedy(p,tonics)
+    if p.treated or p.sick<=0 or p.away then return end
+    if tonics>=1 and (p.sick>1 or p.health<100) then return "tonic" end
+    if p.sick>1 then return "herbs" end
+end
+function L.care(s)
+    local t={patients={},sick=0,treated=0,hungry=0,cold=0,herbs=0,tonics=0}
+    -- Keep the order of treatment at dawn separate from display order.
+    for i=#s.people,1,-1 do
+        local p=s.people[i]
+        if p.sick>0 then
+            t.sick=t.sick+1
+            if p.treated then t.treated=t.treated+1 end
+            local id=remedy(p,s.stock.tonic-t.tonics)
+            if id=="tonic" then t.tonics=t.tonics+1
+            elseif id=="herbs" then t.herbs=t.herbs+1 end
+        end
+        if p.hunger>0 then t.hungry=t.hungry+1 end
+        if p.cold>0 then t.cold=t.cold+1 end
+        if p.sick>0 or p.hunger>0 or p.cold>0 or p.health<100 then
+            t.patients[#t.patients+1]=p
+        end
+    end
+    table.sort(t.patients,function(a,b)
+        if (a.sick>0)~=(b.sick>0) then return a.sick>0 end
+        if a.health~=b.health then return a.health<b.health end
+        return a.id<b.id
+    end)
+    t.short=max(0,t.herbs-floor(s.stock.herbs))
+    return t
+end
 local function ailment(s,p)
     if p.sick<=0 and W.rand(s)<L.illness(s,p) then p.sick=7+W.rand(s,5) end
     if p.sick>0 then
-        local treated=p.treated
-        if s.stock.tonic>=1 and not p.treated then
-            C.adjust(s,"tonic",-1,"treatment"); p.sick=min(2,p.sick);p.health=min(100,p.health+12);p.treated=true
-        elseif s.stock.herbs>=1 and not p.treated then
-            C.adjust(s,"herbs",-1,"treatment")
-            p.sick=min(4,p.sick); p.treated=true
+        local id=remedy(p,s.stock.tonic)
+        if id and s.stock[id]>=1 then
+            C.adjust(s,id,-1,"treatment")
+            p.sick=min(id=="tonic" and 2 or 4,p.sick)
+            if id=="tonic" then p.health=min(100,p.health+12) end
+            p.treated=true
+            s.chapterwork.healed=(s.chapterwork.healed or 0)+1
         end
-        if not treated and p.treated then s.chapterwork.healed=(s.chapterwork.healed or 0)+1 end
         p.sick=max(0,p.sick-1)
         if p.sick==0 then p.treated=nil end
     end

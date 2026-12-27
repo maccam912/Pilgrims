@@ -2,7 +2,8 @@ local G=require("sim.game")
 local D,C,E,W=G.data,G.core,G.work,G.world
 local B=require("view.widgets")
 local Training=require("view.training")
-local M={pupil=Training.pupil}
+local Care=require("view.care")
+local M={pupil=Training.pupil,care=Care.draw}
 local floor,min,max=math.floor,math.min,math.max
 local Jobs=require("view.occupations")
 local role,current=Jobs.role,Jobs.current
@@ -73,7 +74,7 @@ function M.work(a)
             u:text(role(s,p),x+391,yy-14,21,B.light,"bold","left",w-704)
             u:text(current(s,p),x+391,yy+16,19,B.sub,"regular","left",w-718)
             u:icon("heart",x+w-259,yy,32)
-            u:text(floor(p.health).."%",x+w-227,yy,21,p.sick>0 and B.red or B.text,"bold","left")
+            u:text(Care.percent(p),x+w-227,yy,21,(p.sick>0 or p.health<30) and B.red or B.text,"bold","left")
             if p.coat>0 then u:icon("coat",x+w-114,yy,38) end
             u:icon("next",x+w-56,yy,22,B.gold)
             u:hit("person:"..p.id,cx,yy,w-46,77)
@@ -100,6 +101,7 @@ function M.work(a)
     if a.tab==1 and a.focus then
         local site=G.keepsakes.books[a.focus].site
         B.button(a,"browse:"..site,x+136,y+h-50,210,61,"Build",site)
+    elseif a.tab==2 then B.button(a,"care",x+136,y+h-50,210,61,"Health","heart",m.sick>0 and "gold" or nil)
     else B.button(a,"policy",x+136,y+h-50,210,61,"Policies","scroll") end
     B.button(a,"mood",x+w-136,y+h-50,210,61,"Morale","heart")
     B.done(a)
@@ -117,15 +119,17 @@ function M.person(a)
     u:text(p.skill.." skill   "..floor(p.practice).." / 100",x+287,y+320,21,B.green,"bold","left")
     B.progress(u,x+w-147,y+319,214,15,p.practice/100,B.green)
     B.line(u,cx,y+365,w-70)
-    local infos={{"Health",floor(p.health).."%",p.sick>0 and "Sick for "..p.sick.." more days" or "Well"},
+    local infos={{"Health",Care.percent(p),Care.condition(p)},
         {"Clothes",p.coat>0 and "Coat" or "No coat",p.coat>0 and C.units(p.coat,"day").." left" or "Needs a tailor"},
         {"Home",p.home==0 and "No bed" or D.building[s.map.build[p.home].type].name,p.cold>.12 and "Cold" or "Warm"}}
     for i,v in ipairs(infos) do
         local xx=x+(i-.5)*w/3
         u:text(v[1],xx,y+397,19,B.dull,"bold")
-        u:text(v[2],xx,y+436,26,B.text,"bold")
-        u:text(v[3],xx,y+472,19,B.sub)
+        u:text(v[2],xx,y+436,26,i==1 and p.health<30 and B.red or B.text,"bold")
+        u:text(v[3],xx,y+472,19,B.sub,"regular",nil,w/3-20)
     end
+    u:icon("next",x+w/3-22,y+436,22,B.gold)
+    u:hit("care",x+w/6,y+437,w/3-30,118)
     local actions={{"family","Family","familytree"}}
     local skill=G.keepsakes.place(s,p.id)
     if skill or C.adult(s,p) then

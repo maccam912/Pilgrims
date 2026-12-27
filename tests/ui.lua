@@ -325,6 +325,37 @@ for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
     tap("council");tap("knowledge");tap("examine:feasts");tap("learn:feasts")
     assert(not a.page and a.speed==8 and v.research.id=="feasts" and v.ideas==0)
 end
+-- Follow the health alert, check a patient and review a dose from
+-- the caravan. The disclosure and its price must survive Back.
+do
+    local P=require("tests.play")
+    local v=G.new(14,2,2)
+    assert(S.trade(v,"herbs",v.stock.herbs,false))
+    P.run(v,103,P.basic)
+    local money=v.stock.coin
+    local price=S.market(v,"herbs")
+    a:start(v,1,nil,20);draw()
+    tap("warnings");tap("care")
+    tap("person:1");tap("care");assert(a.page=="care")
+    tap("buy_herbs");tap("back")
+    assert(a.page=="care" and v.stock.herbs==0 and v.stock.coin==money)
+    tap("buy_herbs");tap("confirm")
+    assert(a.page=="care" and v.stock.herbs==1 and v.stock.coin==money-price)
+    tap("supply:herbs");tap("back");assert(a.page=="care")
+    v=G.new(2,1,1)
+    P.run(v,17,P.basic)
+    v.tech.medicine=true
+    assert(E.place(v,"clinic",P.site(v,"clinic"),true));E.assign(v)
+    a:start(v,1,nil,20);draw()
+    assert(#a.warnings==1 and a.warnings[1].action=="care")
+    a.speed=1
+    for _=1,36 do
+        if v.people[3].sick==0 then break end
+        a:update(D.day_seconds/D.ticks+.001)
+    end
+    assert(v.tick>0 and v.day<20 and #G.warnings(v)==0 and #a.warnings==0)
+    page("work",2);tap("care");assert(a.page=="care")
+end
 -- A vacant fishing pier on page two can recover without another building.
 do
     local v=G.new()

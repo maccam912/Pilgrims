@@ -13,7 +13,7 @@ local M={}
 local function trade(a,name)
     for i,skill in ipairs(D.skills) do if name==skill then a.tab=i;return end end
 end
-local screens={work=true,policy=true,stores=true,calendar=true,food=true,council=true,
+local screens={work=true,policy=true,stores=true,calendar=true,food=true,council=true,care=true,
     knowledge=true,mood=true,charter=true,ledger=true,map=true,journal=true,trade=true,warnings=true,trails=true}
 local function tech(a,key)
     local ok,msg=C.learn(a.s,key)
@@ -97,6 +97,15 @@ function M.act(a,key,arg,x,y)
     elseif key=="read_projection" then
         local plot=a.projection
         a.focus=C.clamp(math.floor((x-plot.x)/plot.step)+1,1,plot.count)
+    elseif key=="buy_herbs" then
+        local count,cost=S.herb_offer(s,G.life.care(s).short)
+        if count then
+            a:ask("Buy herbs?", "Pay "..cost.." silver for "..C.units(count,"herb")..". Residents take medicine from stores at dawn.", "Buy for "..cost,"herbs",function()
+                a:back()
+                if a:result(S.trade(s,"herbs",count,true)) then a:changed() end
+            end)
+            a.confirm.positive=true
+        end
     elseif key=="buy_ore" then
         local count,cost=G.outlook.quote(s)
         if count then

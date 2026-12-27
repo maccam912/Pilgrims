@@ -221,11 +221,13 @@ function App:update(dt)
         if not self.settings.still then self.scenery=(self.scenery or 0)+dt*(self.speed>1 and 1.38 or 1) end
         while self.part>=1 and not self.page do
             self.part=self.part-1
-            local research=s.research
+            local research,clinic,built,tools=s.research,s.buff.clinic,s.built,s.stock.tools
             G.step(s)
-            if s.tick==0 then
+            -- The infirmary can finish treatment mid-day. Refresh for
+            -- completed housing and the first delivery of tools too.
+            if s.tick==0 or s.buff.clinic~=clinic or s.built~=built or (tools<1 and s.stock.tools>=1) then
                 self.warnings=G.warnings(s)
-                if s.day%3==0 then self:dirty() end
+                if s.tick==0 and s.day%3==0 then self:dirty() end
             end
             if research and not s.research then
                 self:changed()
