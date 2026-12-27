@@ -94,12 +94,14 @@ function M.pupil(a)
     local mentor=T.mentor(s,skill,p)
     local ok,why=T.ready(s,p,skill)
     local ongoing=course and course.skill==skill
+    local visit
     if ongoing then
-        local _,cap,open=T.class(s)
+        local status,tip,b=T.lesson_status(s,p)
+        visit=b
         B.small(u,right,y+366,"APPRENTICE")
         u:text(C.units(course.lessons,"lesson").." completed",right,y+410,25,B.light,"bold","left",rw)
-        u:text(mentor and "Mentor   "..mentor.name or "Working with the teacher",right,y+456,21,B.paper,"regular","left",rw)
-        u:wrap(open==0 and "Lessons paused. "..(cap==0 and "Rebuild a school." or "Staff a school or college.") or "Graduate at 67 practice. Working in this trade counts toward mastery too.",right,y+502,rw,21,open==0 and B.red or B.sub,"regular","left",3,25)
+        u:text(status or mentor and "Mentor   "..mentor.name or "Working with the teacher",right,y+456,21,b and B.red or B.paper,"regular","left",rw)
+        u:wrap(tip or "Graduate at 67 practice. Working in this trade counts toward mastery too.",right,y+502,rw,21,B.sub,"regular","left",3,25)
     elseif expert then
         B.small(u,right,y+366,"MASTER OF "..skill:upper(),B.green)
         u:text(record and "Age "..record.age.." at "..record.town or "Trained through work",right,y+409,24,B.light,"bold","left",rw)
@@ -116,7 +118,12 @@ function M.pupil(a)
     end
     local id=ongoing and "withdraw" or course and "class_now" or expert and "back" or "enrol"
     local label=ongoing and "Leave course" or course and "Studying "..course.skill or expert and "Done" or why
-    B.button(a,id,rc,y+h-60,rw,70,label,expert and "check" or "school",ongoing and "red" or (ok or course or expert) and "gold" or "muted")
+    if visit then
+        B.button(a,"look:"..visit.k,rc-rw*.25,y+h-60,rw*.48,70,D.building[visit.type].name,"target","green")
+        B.button(a,id,rc+rw*.25,y+h-60,rw*.48,70,label,nil,"red")
+    else
+        B.button(a,id,rc,y+h-60,rw,70,label,expert and "check" or "school",ongoing and "red" or (ok or course or expert) and "gold" or "muted")
+    end
     B.done(a)
 end
 return M

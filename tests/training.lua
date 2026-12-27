@@ -55,6 +55,33 @@ q.practice=96;q.skill="Wild"
 assert(T.mentor(s,"Wild",p))
 assert(T.prefer(s,p,nil))
 print("Tuition, jobs, time away, school loss, college, mentors and career changes passed",s.graduates)
+-- A Care preference used to pull an apprentice into the only teaching
+-- post. Keep the seat useful even when the apprentice was the teacher.
+do
+    local v=G.new(27033,2,2)
+    v.ideas=6;v.stock.herbs=8
+    local ok,_,b=E.place(v,"school",P.site(v,"school"),true)
+    assert(ok)
+    b.priority=true
+    E.assign(v)
+    local student
+    for _,person in ipairs(v.people) do if person.job==b.k then student=person end end
+    assert(student and T.enrol(v,student,"Care"))
+    E.assign(v)
+    assert(student.job~=b.k and b.staff==1 and not T.lesson_status(v,student))
+    P.run(v,6)
+    assert(student.course and student.course.lessons>0)
+    for _,person in ipairs(v.people) do person.away=person~=student end
+    E.assign(v)
+    local status,_,school=T.lesson_status(v,student)
+    assert(status=="Only teacher" and school==b)
+    local lessons=student.course.lessons
+    T.teach(v,b,student)
+    assert(student.course.lessons==lessons)
+    assert(E.staff(v,b,-1));E.assign(v)
+    assert(T.lesson_status(v,student)=="Lessons paused")
+    print("Student, substitute teacher, staff shortage and school pause passed")
+end
 -- Return to a campaign short of food masters and supply expertise directly.
 if arg[1] then
     s=require("tests.import")(arg[1])

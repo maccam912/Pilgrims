@@ -60,6 +60,28 @@ function T.class(s)
     end
     return n,W.count(s,"school")*2+W.count(s,"college")*4,open
 end
+-- A name on the staff list is not enough if the only teacher is also
+-- the student. Colleges release their teachers between seminars.
+function T.lesson_status(s,p)
+    if p.away then return "Away from town","Lessons resume when the expedition returns." end
+    local only,session,nearest
+    for _,id in ipairs({"school","college"}) do
+        for _,b in ipairs(s.map.bytype[id] or {}) do
+            nearest=nearest or b
+            if b.staff>0 then
+                if p.job~=b.k or b.staff>1 then return end
+                only=b
+            elseif id=="college" and (b.until_day or 0)>s.day then
+                session=math.min(session or b.until_day,b.until_day)
+            end
+        end
+    end
+    if session then
+        return "College in session","The next seminar can start in "..C.units(session-s.day,"day")..". Keep a folio ready."
+    end
+    if only then return "Only teacher","Lessons paused. Assign another adult to teach. Practice at work still counts.",only end
+    return "Lessons paused",nearest and "Staff a school or supply a college with folios." or "Build a school to resume lessons.",nearest
+end
 function T.mentor(s,skill,student)
     local best,score=nil,0
     for _,p in ipairs(s.people) do

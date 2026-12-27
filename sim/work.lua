@@ -319,6 +319,11 @@ function E.assign(s)
         if #free==0 then return false end
         local index,best=1,-1e6
         local hall=m.outlying[abs(job)]
+        -- A student can't give themselves a lesson. When filling the first
+        -- teaching post, use a non-student if one is still available.
+        local b=m.build[job]
+        local first=b and b.done and b.staff==0 and (b.type=="school" or b.type=="college")
+        local teacher=false
         for i,p in ipairs(free) do
             local level=skill and T.level(p,skill) or 0
             local score=(p.job==job and 88 or 0)+(level>0 and 44+level*.24 or 0)
@@ -326,7 +331,10 @@ function E.assign(s)
                 +(hall and m.outlying[p.home]==hall and 102 or 0)
                 +(promise and promise.maker==p.id and (promise.skill==skill and 990 or -810) or 0)
                 -W.distance(p.k,abs(job))*.53-(p.sick>0 and 25 or 0)
-            if score>best then best=score; index=i end
+            local available=first and not p.course or false
+            if available and not teacher or available==teacher and score>best then
+                best=score;index=i;teacher=available
+            end
         end
         local p=table.remove(free,index)
         if p.job~=job then p.progress=0 end
