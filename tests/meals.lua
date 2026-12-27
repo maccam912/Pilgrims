@@ -67,3 +67,26 @@ v.bought.roots=29
 assert(O.meal(v).id=="fish")
 v.rules.coin.keep=30
 assert(not O.meal(v).id)
+
+-- In this Exile winter the lodge can outproduce the pier. The patient
+-- also needs medicine, and the whole village is several meals behind.
+local s=G.new(12,1,3)
+P.run(s,82,P.basic)
+local t=G.life.care(s)
+assert(t.short==1 and t.hungry==12 and t.sick==1)
+assert(S.trade(s,"herbs",S.herb_offer(s,t.short),true))
+s.policy.ration=1
+local offer=O.meal(s)
+assert(S.trade(s,offer.id,offer.count,true))
+for _,kind in ipairs({"hunt","fish"}) do
+    local b=s.map.bytype[kind][1]
+    assert(select(2,O.advice(s,"food",true))=="plus:"..b.k)
+    assert(E.staff(s,b,1));E.assign(s)
+end
+for i=1,24 do
+    if s.event then assert(S.choose(s,0)) end
+    P.run(s,1)
+    assert(s.fed==1 and s.deaths==0)
+end
+assert(#s.people>=12 and C.summary(s).hungry==0)
+print("Winter illness and hunger recovered with both crews and no missed meals")

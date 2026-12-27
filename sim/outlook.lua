@@ -233,6 +233,25 @@ function O.meal(s)
     m.lean=coverage(m.stock+(m.count or 0),m.needs[1])
     return m
 end
+local wild={"fish","hunt","gather","hives"}
+-- Compare the output of a worker at each site under today's conditions.
+-- Travel and the eventual worker's traits can change actual deliveries.
+local function food_job(s)
+    local best,rate=nil,0
+    for _,kind in ipairs(wild) do
+        for _,b in ipairs(s.map.bytype[kind] or {}) do
+            if b.want>0 and b.want<D.building[kind].jobs then
+                local id=Q.first(s,b)
+                if not at_target(s,id) and not E.block(s,b,id) then
+                    local recipe=Q.recipe(s,b)
+                    local output=E.rate(s,b)*recipe.out[id]/recipe.days
+                    if output>rate then best,rate=b,output end
+                end
+            end
+        end
+    end
+    return best
+end
 function O.advice(s,id,production)
     if id=="food" then
         if not production then
@@ -244,25 +263,29 @@ function O.advice(s,id,production)
             end
         end
         if C.food(s)>=C.foodcap(s) then return propose(s,"barn","Your food stores are full. A granary adds room and slows spoilage.") end
-        if capped(s,"fish") then return target(s,"fish") end
-        if capped(s,"meat") then return target(s,"meat") end
+        if not production then
+            if capped(s,"fish") then return target(s,"fish") end
+            if capped(s,"meat") then return target(s,"meat") end
+        end
         -- A second pier or lodge only competes for the same hands. Find
         -- a stranded post even when another site has fewer jobs open.
         -- Year-round sources come first, even if a summer job is empty.
-        for _,kind in ipairs({"fish","hunt","gather","hives"}) do
+        for _,kind in ipairs(wild) do
             local open
             for _,site in ipairs(s.map.bytype[kind] or {}) do
-                if (not open or site.staff<open.staff) and vacancy(s,site) then open=site end
+                if (not open or site.staff<open.staff) and vacancy(s,site) and not at_target(s,Q.first(s,site)) then open=site end
             end
             if open then return staffing(open) end
         end
         if production then
-            for _,kind in ipairs({"fish","hunt","gather","hives"}) do
-                local b=source(s,kind)
-                if b and b.want>0 and b.want<D.building[kind].jobs and not E.block(s,b) then
-                    return hire(s,b,D.building[kind].name.." has "..C.units(b.staff,"worker")..". Open a post to bring in more food.")
-                end
+            local b=food_job(s)
+            if b then
+                local note=b.type=="hunt" and C.season(s)==4 and "Hunting is faster in winter. Ice slows fishing."
+                    or "Open a post to bring in more food."
+                return hire(s,b,D.building[b.type].name.." has "..C.units(b.staff,"worker")..". "..note)
             end
+            if capped(s,"fish") then return target(s,"fish") end
+            if capped(s,"meat") then return target(s,"meat") end
         end
         if s.stock.tools<1 then return "Without tools every worker is 39% slower. Restore your smiths first.","outlook:3","Check tools","tools" end
         local f=source(s,"fish")
