@@ -444,6 +444,11 @@ local function inspector(a)
     local desc=C.building_description(s,b.type)
     local delivery=outpost and b.journey
     local stopped=delivery and not s.map.roadsHome[b.k]
+    local campus=b.done and (b.type=="school" or b.type=="college")
+    if campus then
+        desc=b.type=="school" and "A school adds two seats. Teachers earn knowledge and help children practise a trade."
+            or "A college adds four seats. Each seminar uses one folio and gives students 10 practice."
+    end
     if delivery then
         desc=stopped and "The cart will resume its trip when the path reopens. Check for unfinished work or a missing link."
             or "The cart travels four tiles a day. Payment arrives when it reaches the settlers' hall."
@@ -530,6 +535,12 @@ local function inspector(a)
                 u:text(source,x+21,base+91,20,B.sub,"regular","left",w-181)
                 B.cost(u,r.out,x+w-92,base+91,145,33,nil,true)
             else u:text("Grow a fresh stand of trees",cx,base+91,21,B.sub) end
+        elseif campus then
+            local seminar=b.type=="college" and b.want>0 and (b.until_day or 0)>s.day
+            local label=seminar and "Next seminar in "..C.units(b.until_day-s.day,"day")
+                or (b.type=="college" and "Seminar" or "Lesson").."   "..floor(E.progress(s,b)*100).."%"
+            u:text(label,cx,base+73,21,B.text,"bold",nil,w-52)
+            B.progress(u,cx,base+100,w-60,12,seminar and 1-(b.until_day-s.day)/6 or E.progress(s,b),B.green)
         elseif b.type=="field" or b.type=="orchard" then
             local status=b.type=="orchard" and (s.day%96<48 and "Tending" or "Picking") or b.sown<1 and "Sowing" or b.growth<1 and "Growing" or "Harvesting"
             local f=b.type=="orchard" and (s.day%96<48 and b.care/9 or b.harvest) or b.sown<1 and b.sown or b.growth<1 and b.growth or b.harvest
@@ -544,6 +555,10 @@ local function inspector(a)
         local change=b.type=="field" or d.recipes and #d.recipes>1
         if d.ward then
             B.button(a,"ward:"..k,cx-36,base+159,w-118,62,"Services · Lv "..V.level(b),"scroll","green")
+        elseif campus then
+            local n,seats=G.training.class(s)
+            B.button(a,n>0 and "class_list" or "training:Wood",cx-36,base+159,w-118,62,
+                "Training   "..n.." / "..seats,"school","green")
         elseif change then
             local label=b.type=="field" and D.item[G.crops.prepare(s,b)[1]].name or d.recipes[b.recipe].label
             B.button(a,"recipe",cx-36,base+159,w-118,62,label,"loop","green")

@@ -91,6 +91,7 @@ function G.restore(s)
     W.restore(s);G.almanac.init(s)
     s.reassign=pending
     C.house(s);G.keepsakes.reconcile(s);E.resume(s);L.morale(s,true)
+    G.training.reconcile(s)
     -- Older towns could fall at the thaw before the year's subtotal
     -- was settled. Close it while the town is still marked lost. This
     -- also covers towns first restored when a relief party arrives.

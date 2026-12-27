@@ -69,7 +69,9 @@ At [the gate](docs/visitors.png), tap a portrait to choose a single visitor or w
 
 Tap a home or open People to meet a resident. [Households](docs/household.png) stay put as neighbours come and go. Children can learn a trade at home. The [family record](docs/family.png) follows a parent, grandparents, children, siblings and grandchildren across valleys. Choose Keep this home to fix the current address, move the household together, or allow automatic upgrades. When a new home opens, separated children can rejoin a parent before other households move to warmer quarters.
 
-Under Training, a job preference is free. It gives that person first choice of suitable work when there is a vacancy. A teacher can also train two apprentices at a school or four at a college. A master can help them learn faster. If a student is the only teacher, tap the school in their record to adjust staffing. Workers keep previous trades when changing careers.
+Under Training, a job preference is free. It gives that person first choice of suitable work when there is a vacancy. A [school](docs/school.png) has two seats and a college has four. A master can help students learn faster. If a student is the only teacher, tap the school in their record to adjust staffing.
+
+Choose [In class](docs/class-trail.png) to check progress and see when traveling students will return. Scouts keep their seats. At 67 practice the student earns a [certificate](docs/graduate.png) and frees their seat, even if the last practice came from an expedition. Workers keep previous trades when changing careers.
 
 Choose Follow on a resident’s page to [follow their day](docs/follow.png). Gold dots trace [their next few steps](docs/follow-path.png). Tap the distance to see where they’re headed, or their portrait to return to their record. Drag the map to stop following. Workers can change course when a new path or bridge opens.
 

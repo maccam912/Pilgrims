@@ -233,6 +233,11 @@ function M.act(a,key,arg,x,y)
         a:open("work");a.tab=5;a.classFilter=1;a.focus=val
     elseif action=="specialty" then a.focus=val;a.index=1
     elseif action=="class" then a.classFilter=n;a.index=1
+    elseif key=="class_list" then
+        local previous=a.stack[#a.stack]
+        if previous and previous.page=="work" and previous.tab==5 then a:back()
+        else a:open("work");a.tab=5;a.focus=nil end
+        a.classFilter=2;a.index=1
     elseif action=="pupil" then
         local p=C.getperson(s,n)
         local skill=a.page=="work" and (a.focus or D.skills[1]) or p.calling or p.skill

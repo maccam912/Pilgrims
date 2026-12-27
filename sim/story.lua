@@ -8,6 +8,7 @@ local Almanac=require("sim.almanac")
 local Orderbook=require("sim.orderbook")
 local Commons=require("sim.commons")
 local Keepsakes=require("sim.keepsakes")
+local Training=require("sim.training")
 local min,max,floor,ceil=math.min,math.max,math.floor,math.ceil
 S.charter=require("sim.charter")
 S.chapters=S.charter.chapters
@@ -167,7 +168,10 @@ function S.home(s)
     local t=s.trip
     local r=S.routes[t.id]
     for _,p in ipairs(s.people) do
-        if p.away then p.away=nil; p.practice=min(100,p.practice+8) end
+        if p.away then
+            p.away=nil; p.practice=min(100,p.practice+8)
+            Training.graduate(s,p)
+        end
     end
     -- Dawn succession ran while the party was still away. Hand over
     -- keepsakes before the returning scouts start work or the town saves.

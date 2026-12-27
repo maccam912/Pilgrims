@@ -275,7 +275,8 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     tap("class:2");tap("class:3");tap("class:1")
     local pupil=G.training.roster(s,"Food",1)[1].p
     tap("pupil:"..pupil.id);assert(a.tab==7);tap("preference");assert(pupil.calling=="Food")
-    tap("preference");assert(not pupil.calling);tap("enrol");assert(not pupil.course)
+    tap("preference");assert(not pupil.calling);tap("browse:school");assert(a.plan=="school" and not pupil.course)
+    tap("back");assert(a.page=="pupil")
     tap("back");assert(a.page=="work" and a.tab==5 and a.focus=="Food")
     tap("tab:2");tap("person:1");tap("pupil:1");tap("back");assert(a.page=="person")
     page("council");tap("roads");tap("roadguide");tap("back")
@@ -817,6 +818,28 @@ do
     a:start(v,1,nil,20)
     page("work",5);tap("class:2");tap("pupil:1")
     tap("look:"..k);assert(not a.page and a.sel==k)
+end
+-- Full classes include the scouts. Reach the expedition and get back to
+-- the same class, both from a candidate and from the school itself.
+for _,size in ipairs({{2400,1080},{1280,720},{1024,768}}) do
+    ww,hh=unpack(size)
+    local v=G.new(239,2)
+    local k=W.key(1,0)
+    assert(E.place(v,"school",k,true))
+    assert(E.place(v,"camp",W.key(2,0),true))
+    v.stock.coin=120;v.ideas=12;v.stock.plank=40
+    E.assign(v)
+    local ok,_,one,two=S.can_travel(v,1)
+    assert(ok and G.training.enrol(v,one,"Wood") and G.training.enrol(v,two,"Wood"))
+    assert(S.travel(v,1));E.assign(v)
+    a:start(v,1,nil,20)
+    page("work");tap("tab:5");tap("specialty:Wood")
+    tap("pupil:"..G.training.roster(v,"Wood",1)[1].p.id)
+    tap("class_list");assert(a.page=="work" and a.tab==5 and a.classFilter==2)
+    tap("pupil:"..one.id);tap("trails");assert(a.route==1)
+    tap("back");tap("back");assert(a.page=="work" and a.classFilter==2)
+    tap("look:"..k);tap("class_list");tap("pupil:"..two.id)
+    tap("trails");assert(a.route==1)
 end
 -- Objective details keep their identity through nested menus and suggest
 -- the correct good and outstanding quantity, including a partial shipment.

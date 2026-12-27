@@ -3,13 +3,30 @@ local T,D,C,W=G.training,G.data,G.core,G.world
 local B=require("view.widgets")
 local floor=math.floor
 local M={}
+local function campus(s)
+    local b=T.teacher(s)
+    if b then
+        local label=b.staff>0 and "Find teacher" or "Visit "..D.building[b.type].name:lower()
+        return "look:"..b.k,label,b.type
+    end
+    for _,site in ipairs(s.buildings) do
+        if not site.done and (site.type=="school" or site.type=="college") then
+            return "look:"..site.k,"View site",site.type
+        end
+    end
+    return "browse:school","Build a school","school"
+end
+local function away(s)
+    return s.trip and "Back in "..C.units(s.trip.due-s.day,"day") or "Away from town"
+end
 function M.roster(a,x,y,w,h,cx)
     local u,s=a.ui,a.s
     local skill=a.focus or D.skills[1]
     local n,capacity,open=T.class(s)
     local summary
-    if capacity==0 then summary="A school opens two seats for apprentices."
-    elseif open==0 then summary="No teachers at work. Lessons are on hold."
+    if capacity==0 and n>0 then summary="Reopen a school for "..C.units(n,"student").."."
+    elseif capacity==0 then summary="A school opens two seats for apprentices."
+    elseif open==0 then summary=C.units(n,"student").."   ·   Lessons on hold"
     else summary=n.." / "..capacity.." seats taken    ·    "..(s.graduates or 0).." courses finished" end
     local left=343
     local rx=x+left+59
@@ -30,7 +47,7 @@ function M.roster(a,x,y,w,h,cx)
     local filter=a.classFilter or 1
     B.tabs(a,{"Candidates","In class","Masters"},"class",filter,rc,y+179,rw,58)
     local list=T.roster(s,skill,filter)
-    local tip=filter==2 and "All trades. Select a student to check on lessons." or T.trades[skill].jobs
+    local tip=filter==2 and "All trades   ·   Graduate at "..T.master.." practice" or T.trades[skill].jobs
     u:text(tip,rc,y+237,21,B.paper,"regular","center",rw)
     local first,last=B.pages(a,#list,4,x+w-155,y+h-59,252)
     for i=first,last do
@@ -44,9 +61,13 @@ function M.roster(a,x,y,w,h,cx)
         u:icon(G.homes.portrait(s,p),rx+39,yy,61)
         u:text(p.name,rx+83,yy-13,22,B.text,"bold","left",rw-339)
         local detail=p.course and ("Studying "..p.course.skill) or p.calling and ("Prefers "..p.calling) or D.traits[p.trait].name
-        u:text(C.age(s,p).." yrs   ·   "..detail,rx+83,yy+15,19,B.sub,"regular","left",rw-339)
-        u:text(role.."   "..floor(amount).." / 100",rx+rw-149,yy-11,20,B.light,"bold")
-        B.progress(u,rx+rw-149,yy+13,181,11,amount/100,amount>=T.master and B.green or B.gold)
+        local line=C.age(s,p).." yrs   ·   "..detail
+        if p.away then line=away(s)
+        elseif filter==2 then line=T.lesson_status(s,p) or C.units(p.course.lessons,"lesson").." completed" end
+        local goal=filter==2 and T.master or 100
+        u:text(line,rx+83,yy+15,19,p.away and B.gold or B.sub,"regular","left",rw-339)
+        u:text(role.."   "..floor(amount).." / "..goal,rx+rw-149,yy-11,20,B.light,"bold")
+        B.progress(u,rx+rw-149,yy+13,181,11,amount/goal,amount>=T.master and B.green or B.gold)
         u:icon("next",rx+rw-24,yy,24,B.gold)
         u:hit(id,rc,yy,rw,74)
     end
@@ -54,8 +75,8 @@ function M.roster(a,x,y,w,h,cx)
         local t=({"Every available worker knows this trade or is in class.","Choose a candidate to start a course.","Workers become masters at 67 practice."})[filter]
         u:wrap(t,rc,y+379,rw-84,24,B.sub,"regular","center",3,30)
     end
-    local b=(s.map.bytype.school or {})[1] or (s.map.bytype.college or {})[1]
-    B.button(a,b and "look:"..b.k or "browse:school",x+left/2+26,y+h-59,left,65,b and "Find teacher" or "Build a school",b and b.type or "school","green")
+    local key,label,icon=campus(s)
+    B.button(a,key,x+left/2+26,y+h-59,left,65,label,icon,"green")
     u:text(summary,rx,y+h-60,21,capacity>0 and open==0 and B.red or B.sub,"regular","left",rw-260)
 end
 function M.pupil(a)
@@ -79,21 +100,30 @@ function M.pupil(a)
     B.line(u,left+wide/2,y+340,wide)
     B.small(u,left,y+381,"PREFERRED WORK")
     u:text(p.calling or "Any trade",left,y+428,34,B.light,"serif","left",wide)
-    u:wrap("A preference is free. If a job is urgent or the right workshop is idle, other work comes first.",left,y+477,wide,21,B.sub,"regular","left",4,25)
+    local preference=p.course and "Training sets a preference for this trade. Leaving early restores the previous preference. Practice stays with the worker."
+        or "A preference is free. If a job is urgent or the right workshop is idle, other work comes first."
+    u:wrap(preference,left,y+477,wide,21,B.sub,"regular","left",4,25)
     local pref=p.calling==skill
-    B.button(a,"preference",left+wide/2,y+h-60,wide,70,p.course and "In training" or pref and "Clear preference" or "Prefer "..skill,"people",p.course and "muted" or pref and nil or "green")
+    if p.away and s.trip then
+        B.button(a,"trails",left+wide/2,y+h-60,wide,70,"Expedition   ·   "..away(s),"compass","green")
+    elseif p.course then
+        B.button(a,"class_list",left+wide/2,y+h-60,wide,70,"View class","people","green")
+    else
+        B.button(a,"preference",left+wide/2,y+h-60,wide,70,pref and "Clear preference" or "Prefer "..skill,"people",not pref and "green")
+    end
+    local course=p.course
+    local ongoing=course and course.skill==skill
+    local goal=ongoing and T.master or 100
     u:icon(t.icon,right+34,y+211,64)
     u:text(skill,right+85,y+198,29,B.text,"serif","left",rw-237)
-    u:text(floor(level).." / 100",right+rw,y+198,23,B.light,"bold","right")
-    B.progress(u,right+(rw+85)/2,y+235,rw-85,17,level/100,level>=T.master and B.green or B.gold)
+    u:text(floor(level).." / "..goal,right+rw,y+198,23,B.light,"bold","right")
+    B.progress(u,right+(rw+85)/2,y+235,rw-85,17,level/goal,level>=T.master and B.green or B.gold)
     u:text(t.jobs,rc,y+282,20,B.sub,"regular","center",rw)
     B.line(u,rc,y+320,rw)
-    local course=p.course
     local record=p.certificates and p.certificates[skill]
     local expert=T.skilled(p,skill)
     local mentor=T.mentor(s,skill,p)
     local ok,why=T.ready(s,p,skill)
-    local ongoing=course and course.skill==skill
     local visit
     if ongoing then
         local status,tip,b=T.lesson_status(s,p)
@@ -118,6 +148,17 @@ function M.pupil(a)
     end
     local id=ongoing and "withdraw" or course and "class_now" or expert and "back" or "enrol"
     local label=ongoing and "Leave course" or course and "Studying "..course.skill or expert and "Done" or why
+    if id=="enrol" and not ok and not p.away then
+        local n,seats,open=T.class(s)
+        if seats==0 or n<seats and open==0 then
+            local key,text,icon=campus(s)
+            B.button(a,key,rc,y+h-60,rw,70,text,icon,"green")
+            B.done(a);return
+        elseif n>=seats then
+            B.button(a,"class_list",rc,y+h-60,rw,70,"All seats taken   ·   View class","school","green")
+            B.done(a);return
+        end
+    end
     if visit then
         B.button(a,"look:"..visit.k,rc-rw*.25,y+h-60,rw*.48,70,D.building[visit.type].name,"target","green")
         B.button(a,id,rc+rw*.25,y+h-60,rw*.48,70,label,nil,"red")

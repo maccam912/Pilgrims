@@ -69,7 +69,7 @@ local topics={
         "Short circuits give permanent bonuses. The Long Return requires all thirteen seats. Reserve enough food, heat and days for the final stretch home."}},
     {"Training","school","Teaching a trade",{
         "Choose Training in People. Tap a trade and then a candidate. Give a worker a free job preference, or pay for lessons until they reach 67 practice.",
-        "A school has two seats. A college has four. Keep teachers at work and supply books to the college. Paused workshops can resume when stocked.",
+        "A school has two seats. A college has four. Staff a school or supply a college with folios. Scouts keep their seats. See when they return under In class.",
         "A master of the same trade helps students learn faster. People remember each trade they have practised and can carry it to a new town."}},
     {"Families","home","Under one roof",{
         "Tap a house to see who lives there. Choose a portrait, then Family. The family record follows a parent, children and close relatives across the passes.",

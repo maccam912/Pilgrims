@@ -50,37 +50,45 @@ function T.count(s,skill)
     end
     return n
 end
-function T.class(s)
-    local n,open=0,0
-    for _,p in ipairs(s.people) do if p.course then n=n+1 end end
+-- Pick the most useful campus to visit and count the ones offering lessons.
+-- Colleges release their teachers between seminars. A paused college keeps
+-- its timer, but cannot teach another lesson until it is staffed again.
+function T.teacher(s,student)
+    local staffed,session,only,idle,paused
+    local open=0
     for _,id in ipairs({"school","college"}) do
         for _,b in ipairs(s.map.bytype[id] or {}) do
-            if b.staff>0 or id=="college" and (b.until_day or 0)>s.day then open=open+1 end
+            if b.want==0 then
+                paused=paused or b
+            elseif b.staff>0 then
+                open=open+1
+                if student and student.job==b.k and b.staff==1 then only=b
+                else staffed=staffed or b end
+            elseif id=="college" and (b.until_day or 0)>s.day then
+                open=open+1
+                if not session or b.until_day<session.until_day then session=b end
+            else idle=idle or b end
         end
     end
+    return staffed or session or only or idle or paused,open
+end
+function T.class(s)
+    local n=0
+    for _,p in ipairs(s.people) do if p.course then n=n+1 end end
+    local _,open=T.teacher(s)
     return n,W.count(s,"school")*2+W.count(s,"college")*4,open
 end
--- A name on the staff list is not enough if the only teacher is also
--- the student. Colleges release their teachers between seminars.
 function T.lesson_status(s,p)
     if p.away then return "Away from town","Lessons resume when the expedition returns." end
-    local only,session,nearest
-    for _,id in ipairs({"school","college"}) do
-        for _,b in ipairs(s.map.bytype[id] or {}) do
-            nearest=nearest or b
-            if b.staff>0 then
-                if p.job~=b.k or b.staff>1 then return end
-                only=b
-            elseif id=="college" and (b.until_day or 0)>s.day then
-                session=math.min(session or b.until_day,b.until_day)
-            end
-        end
+    local b,open=T.teacher(s,p)
+    if not b then return "Lessons paused","Build a school to resume lessons." end
+    if b.want==0 then return "Lessons paused","Staff a school or college to resume lessons.",b end
+    if open==0 then return "Lessons paused","Staff a school or supply a college with folios.",b end
+    if b.staff>0 then
+        if p.job~=b.k or b.staff>1 then return end
+        return "Only teacher","Lessons paused. Assign another adult to teach. Practice at work still counts.",b
     end
-    if session then
-        return "College in session","The next seminar can start in "..C.units(session-s.day,"day")..". Keep a folio ready."
-    end
-    if only then return "Only teacher","Lessons paused. Assign another adult to teach. Practice at work still counts.",only end
-    return "Lessons paused",nearest and "Staff a school or supply a college with folios." or "Build a school to resume lessons.",nearest
+    return "College in session","The next seminar can start in "..C.units(b.until_day-s.day,"day")..". Keep a folio ready."
 end
 function T.mentor(s,skill,student)
     local best,score=nil,0
@@ -122,7 +130,7 @@ function T.enrol(s,p,skill)
     p.course={skill=skill,lessons=0,prior=p.calling}
     p.calling=skill
     s.reassign=true
-    C.log(s,p.name.." began studying "..skill..".","school",p.home>0 and p.home or W.center)
+    C.log(s,p.name.." began studying "..skill..".","school",p.home>0 and p.home or W.center).person=p.id
     return true,p.name.." is studying "..skill
 end
 function T.withdraw(s,p)
@@ -130,23 +138,27 @@ function T.withdraw(s,p)
     p.calling=p.course.prior;p.course=nil;s.reassign=true
     return true,"Practice kept"
 end
-local function graduate(s,p)
+function T.graduate(s,p)
     local c=p.course
     if not c or not T.skilled(p,c.skill) then return false end
-    p.course=nil
+    p.course=nil;s.reassign=true
     p.certificates=p.certificates or {}
+    if p.certificates[c.skill] then return true end
     p.certificates[c.skill]={age=C.age(s,p),mentor=c.mentor,teacher=c.teacher,town=s.name}
     s.graduates=(s.graduates or 0)+1
-    s.reassign=true
-    C.log(s,p.name.." mastered "..c.skill..(c.mentor and " with "..c.mentor or "")..".","school",p.home>0 and p.home or W.center)
+    C.log(s,p.name.." mastered "..c.skill..(c.mentor and " with "..c.mentor or "")..".","school",p.home>0 and p.home or W.center).person=p.id
     return true
+end
+-- Older expeditions could grant the last practice without releasing a seat.
+function T.reconcile(s)
+    for _,p in ipairs(s.people) do if p.course then T.graduate(s,p) end end
 end
 -- Only a completed lesson grants practice. A town can lose its school and
 -- rebuild it without losing fees. Teach the least recently served pupils first.
 function T.teach(s,b,teacher)
     local list={}
     for _,p in ipairs(s.people) do
-        if p.course and not graduate(s,p) and p~=teacher and not p.away then list[#list+1]=p end
+        if p.course and not T.graduate(s,p) and p~=teacher and not p.away then list[#list+1]=p end
     end
     if #list==0 then return end
     table.sort(list,function(p,q)
@@ -164,7 +176,7 @@ function T.teach(s,b,teacher)
         c.last=s.tick_count
         local amount=(college and 10 or 4)+(tutor and 2 or 0)
         set(p,c.skill,T.level(p,c.skill)+amount)
-        graduate(s,p)
+        T.graduate(s,p)
     end
 end
 function T.work(s,p,skill,work)
@@ -179,7 +191,7 @@ function T.work(s,p,skill,work)
     end
     if p.practice<100 then
         p.practice=min(100,p.practice+work*.65*(s.tech.guilds and 2 or 1)*(p.trait==3 and 1.6 or 1))
-        if p.course and p.practice>=T.master then graduate(s,p) end
+        if p.course and p.practice>=T.master then T.graduate(s,p) end
     end
 end
 -- The family record and the seasonal lesson use the same teacher and limits.
@@ -219,12 +231,18 @@ end
 function T.roster(s,skill,filter)
     local list={}
     for _,p in ipairs(s.people) do
-        if C.adult(s,p) and not p.away then
+        if C.adult(s,p) then
             local level=T.level(p,skill)
-            local master=level>=T.master
-            if (filter==1 and not master and not p.course) or (filter==2 and p.course) or (filter==3 and master) then
-                list[#list+1]={p=p,level=level,rank=level+(p.calling==skill and 150 or 0)+(filter==1 and (p.trait==3 and 6 or 0)-C.age(s,p)*.19 or 0)}
+            local rank
+            if filter==2 and p.course then
+                -- All trades share this list. Show the nearest graduates first.
+                level=T.level(p,p.course.skill)
+                rank=level
+            elseif (filter==1 and not p.away and not p.course and level<T.master) or (filter==3 and level>=T.master) then
+                rank=level+(p.calling==skill and 150 or 0)
+                if filter==1 then rank=rank+((p.trait==3 and 6 or 0)-C.age(s,p)*.19) end
             end
+            if rank then list[#list+1]={p=p,level=level,rank=rank} end
         end
     end
     table.sort(list,function(v,q)

@@ -114,14 +114,103 @@ do
     for _,person in ipairs(v.people) do person.away=person~=student end
     E.assign(v)
     local status,_,school=T.lesson_status(v,student)
-    assert(status=="Only teacher" and school==b)
+    assert(status=="Only teacher" and school==b and T.teacher(v,student)==b)
+    assert(#T.roster(v,"Care",1)==0)
     local lessons=student.course.lessons
     T.teach(v,b,student)
     assert(student.course.lessons==lessons)
-    assert(E.staff(v,b,-1));E.assign(v)
+    assert(E.staff(v,b,-1))
+    assert(select(3,T.class(v))==0) -- The old crew is still listed until the next tick.
+    E.assign(v)
     assert(T.lesson_status(v,student)=="Lessons paused")
     print("Student, substitute teacher, staff shortage and school pause passed")
 end
+-- Students keep their seats while away. Their expedition can finish the
+-- current trade even if there is no teacher left to give another lesson.
+do
+    local v=G.new(239,2,1)
+    local _,_,school=E.place(v,"school",P.site(v,"school"),true)
+    assert(E.place(v,"camp",P.site(v,"camp"),true))
+    v.stock.coin=120;v.ideas=12
+    E.assign(v)
+    local ready,_,a,b=G.story.can_travel(v,1)
+    assert(ready)
+    a.skill="Stone";a.practice=59
+    b.skill="Wood";b.practice=96
+    assert(T.enrol(v,a,"Stone") and v.journal[1].person==a.id)
+    assert(T.enrol(v,b,"Craft") and v.journal[1].person==b.id)
+    assert(G.story.travel(v,1) and a.away and b.away)
+    assert(E.staff(v,school,-1));E.assign(v)
+    v=G.restore(G.pack(v))
+    assert(not v.reassign and T.lesson_status(v,a)=="Away from town")
+    local n,seats,open=T.class(v)
+    assert(n==2 and seats==2 and open==0)
+    for _,skill in ipairs({"Wood","Craft","Stone"}) do
+        local list=T.roster(v,skill,2)
+        assert(#list==2 and list[1].p==a and list[1].level==59 and list[2].p==b and list[2].level==0)
+    end
+    local masters=T.roster(v,"Wood",3)
+    assert(#masters==T.count(v,"Wood") and masters[1].p==b and not T.mentor(v,"Wood",a))
+    P.run(v,G.story.routes[1].days,function() return 0 end)
+    assert(not v.trip and not a.course and a.practice==T.master and a.certificates.Stone)
+    assert(b.practice==100 and b.course.skill=="Craft" and T.class(v)==1)
+    local logs=0
+    for _,entry in ipairs(v.journal) do
+        if entry.person==a.id and entry.text:find("mastered Stone") then logs=logs+1 end
+    end
+    assert(logs==1 and v.graduates==1)
+end
+-- Repair a stranded course once, even if the graduate has since changed jobs.
+do
+    local v=G.new()
+    local a=v.people[1]
+    a.skill="Wood";a.trades={Stone=T.master}
+    a.course={skill="Stone",lessons=4,mentor="Pip"}
+    E.assign(v)
+    v=G.restore(G.pack(v))
+    local certificate=a.certificates.Stone
+    assert(not a.course and v.graduates==1 and certificate.mentor=="Pip" and v.journal[1].person==a.id)
+    local notice=v.notice
+    E.assign(v)
+    v=G.restore(G.pack(v))
+    assert(not v.reassign and v.graduates==1 and v.notice==notice)
+    a.course={skill="Stone",lessons=4}
+    v=G.restore(G.pack(v))
+    assert(not a.course and a.certificates.Stone==certificate and v.graduates==1 and v.notice==notice)
+end
+-- The college's general practice can graduate a student before the lesson.
+-- Its six-day break permits enrollment only while the college is enabled.
+do
+    local v=G.new()
+    local _,_,school=E.place(v,"school",P.site(v,"school"),true)
+    local _,_,college=E.place(v,"college",P.site(v,"college"),true)
+    v.stock.coin=120;v.stock.folio=4;v.stock.grain=36;v.ideas=12
+    assert(E.staff(v,school,-1));E.assign(v)
+    assert(T.teacher(v)==college and college.staff>0)
+    local a,b,c=v.people[1],v.people[2],v.people[3]
+    a.skill="Soil";a.practice=66
+    assert(T.enrol(v,a,"Soil"))
+    for tick=1,120 do
+        assert(G.step(v))
+        if college.until_day then break end
+    end
+    E.assign(v)
+    assert(a.certificates.Soil and a.practice>=T.master and a.practice<T.master+1 and not a.course)
+    assert(college.staff==0 and college.until_day>v.day and T.teacher(v)==college)
+    assert(T.enrol(v,b,"Craft") and T.lesson_status(v,b)=="College in session")
+    assert(E.staff(v,college,-1))
+    local coin,ideas,grain=v.stock.coin,v.ideas,v.stock.grain
+    local ok,reason=T.enrol(v,c,"Soil")
+    assert(not ok and reason=="Staff a school or college")
+    assert(v.stock.coin==coin and v.ideas==ideas and v.stock.grain==grain)
+    E.assign(v)
+    assert(select(3,T.class(v))==0 and T.lesson_status(v,b)=="Lessons paused")
+    assert(E.staff(v,college,1));E.assign(v)
+    assert(T.teacher(v)==college and T.lesson_status(v,b)=="College in session")
+    P.run(v,11)
+    assert(b.course.lessons>0)
+end
+print("Away students, graduation records, legacy seats and paused colleges passed")
 -- Return to a campaign short of food masters and supply expertise directly.
 if arg[1] then
     s=require("tests.import")(arg[1])
