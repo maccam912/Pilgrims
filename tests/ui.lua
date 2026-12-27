@@ -586,7 +586,40 @@ do
         point(left,true);point(left,false,true);draw()
         assert(count()==1);tap("brush_undo");assert(count()==0)
         tap("finish")
+        local first,last=W.key(-11,-8),W.key(-6,-8)
+        a:start(v,1,{x=-.5*72,y=-16.5*36,z=1.25,dx=0,dy=0},20);draw();tap("mark")
+        point(first,true);point(last);draw()
+        assert(a.touch.harvest.count==6 and #v.orders==0)
+        pinch(1);pinch(1,true);draw();assert(#v.orders==0)
+        point(first,true);point(last,false,true);draw();assert(#v.orders==6)
+        point(last,true);point(first);draw()
+        assert(a.touch.harvest.count==6 and #v.orders==6)
+        pinch(1);pinch(1,true);draw();assert(#v.orders==6)
+        point(last,true);point(first,false,true);draw();assert(#v.orders==0)
+        tap("finish")
     end
+end
+-- Survey from the path objective as well as from the freehand brush.
+for _,size in ipairs({{2400,1080},{1024,768},{1365,768}}) do
+    ww,hh=unpack(size)
+    local v=G.new(7346,1,2,7)
+    v.chapterwork.stage=3
+    a:start(v,1,nil,20)
+    page("projects",4);tap("objective:5");tap("pathbook")
+    assert(a.topic.goal==166 and a.topic.need==156)
+    tap("survey_route:1");assert(a.page=="survey_map" and a.survey.add>0)
+    local p=a.survey
+    tap("back");assert(a.page=="pathbook" and #v.orders==0)
+    tap("survey_route:1");tap("survey_zoom")
+    assert(a.tool=="survey" and not a.page and a.survey.to==p.to)
+    tap("survey_lay");tap("pathbook")
+    assert(a.topic.laid+a.topic.queued==10+p.add)
+    tap("tab:2");tap("back");tap("survey_undo");tap("confirm")
+    local k=W.key(1,0)
+    v.tracks[k]=W.path_marks/2
+    tap("pathbook");tap("survey_route");assert(not a.survey and a.origin==W.center)
+    tap("back");tap("tab:2");tap("look:"..k);assert(not a.page and a.sel==k)
+    tap("toggle_track");assert(v.tracks[k]==-1)
 end
 -- Tap the same lane as it develops, then lift it and allow it again.
 do

@@ -179,11 +179,11 @@ end
 function App:brush(k)
     if not self.tool or k==0 or not self.touch then return end
     local t=self.touch
-    if self.tool=="road" then t.stroke=Brush.visit(self.s,t.stroke,k);return end
-    if t.draw==nil then t.draw=not self.s.map.queue[k] end
-    if t.brushed==k then return end
-    t.brushed=k
-    if self.tool=="mark" and E.mark(self.s,k,t.draw) then self:dirty() end
+    if self.tool=="road" then t.stroke=Brush.visit(self.s,t.stroke,k)
+    elseif self.tool=="mark" then t.harvest=Brush.gather(self.s,t.harvest,k) end
+end
+function App:gather(preview)
+    if self:result(Brush.apply_gather(self.s,preview)) then self:changed() end
 end
 function App:timeAction(key)
     if not self.s or self.page then return end

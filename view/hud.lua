@@ -201,17 +201,24 @@ local function tools(a)
     elseif id=="mark" or id=="road" then
         local harvest=id=="mark"
         local n=#s.orders
-        u:icon(harvest and "axe" or "tool_road",x+117,y,68)
-        u:text(harvest and "Gather resources" or "Lay paths",x+172,y-19,28,B.light,"serif","left")
         if harvest then
-            u:text("Tap or brush trees, rocks and ruins. Tap again to unmark.",x+172,y+19,21,B.sub,"regular","left",w-415)
+            local t=a.touch and a.touch.harvest
+            local note="Tap or brush trees, rocks and ruins. Start on a mark to erase."
+            if t then
+                note=t.count==0 and (t.reason or "Brush over trees, rocks or ruins.")
+                    or (t.mark and "Mark " or "Unmark ")..C.units(t.count,"tile").." on release"
+            end
+            u:icon("axe",x+117,y,68)
+            u:text("Gather resources",x+172,y-19,28,B.light,"serif","left")
+            u:text(note,x+172,y+19,21,B.sub,"regular","left",w-415)
             u:text(n.." marked",x+w-259,y-18,22,B.gold,"bold","right")
         else
             local undo=a.strokes or s.lastPath and next(s.lastPath)
             local t=a.touch and a.touch.stroke
             local note=t and ((t.lay and "Lay " or "Lift ")..C.units(t.count,"tile").." on release")
                 or "Draw on land. Drag from a path to erase."
-            u:text(note,x+172,y+19,21,B.sub,"regular","left",w-(undo and 730 or 605))
+            B.button(a,"pathbook",x+195,y-16,210,53,"Path book","tool_road")
+            u:text(note,x+96,y+27,21,B.sub,"regular","left",w-(undo and 657 or 536))
             B.button(a,"survey",x+w-321,y,186,69,"Connect","target","green")
             if undo then B.button(a,a.strokes and "brush_undo" or "survey_undo",x+w-485,y,115,69,"Undo") end
         end
@@ -299,12 +306,18 @@ local function inspector(a)
                 info={"Worn grass","If people keep walking here, a faster path will form. Unused tracks fade away."}
             end
         end
-        local protected=not s.map.queue[k] and W.protected(s,k)
-        if protected then info[2]="The last outcrop for a "..D.building[protected.type].name:lower()..". Its workers will keep gathering here." end
+        local order=s.map.queue[k]
+        if order and order.pave then
+            info={"Path on order",t.kind=="ridge" and "A crew will carve steps here. Cancelling returns the tool."
+                or "A crew will gather this resource and finish the path. Cancelling leaves the ground as it is."}
+        end
+        local protected=not order and W.protected(s,k)
+        if protected then info[2]="The last outcrop for the "..D.building[protected.type].name:lower()..". Its workers will keep gathering here." end
         u:icon(ids[t.kind] or (s.roads[k] or track) and "path" or "leaf",x+58,y+53,68,not ids[t.kind] and B.green or nil)
         u:text(info[1],x+107,y+44,30,B.text,"serif","left",w-164)
         local detail=t.wet and C.units(#W.span(s,k).tiles,"tile").." across" or select(2,W.survey(s,k,"field"))
-        if track and marks>0 then detail="Path forming   ·   "..min(100,math.floor(marks*100/W.path_marks)).."%"
+        if order and order.pave then detail=t.kind=="ridge" and "Carve steps" or t.kind=="tree" and "Clear tree" or "Gather outcrop"
+        elseif track and marks>0 then detail="Path forming   ·   "..min(100,math.floor(marks*100/W.path_marks)).."%"
         elseif s.roads[k] then detail=math.floor((1-W.road_cost(s))*100+.5).."% less travel time" end
         u:text(detail,x+108,y+78,18,B.gold,"bold","left")
         u:wrap(info[2],x+23,y+127,w-46,22,B.sub,"regular","left",4,28)

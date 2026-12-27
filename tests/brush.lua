@@ -69,3 +69,71 @@ for i=1,tonumber(arg[1]) or 8 do
     end end
 end
 print(corners,"corners passed in both directions, survey undo, intervening growth and reuse passed")
+
+local function gather(v,...)
+    local preview
+    for _,k in ipairs({...}) do preview=B.gather(v,preview,k) end
+    return preview
+end
+do
+    -- An interrupted sweep can be discarded without disturbing earlier jobs.
+    local v=G.new()
+    for _,k in ipairs({start,finish,a,b}) do W.change(v,k,-1) end
+    assert(E.mark(v,b))
+    local old=v.map.queue[b]
+    local t=gather(v,start,finish,b,start)
+    assert(t.count==2 and t.cells[start]==1 and t.cells[finish]==1 and not t.cells[a])
+    assert(#v.orders==1 and v.map.queue[b]==old and #G.restore(G.pack(v)).orders==1)
+    assert(B.apply_gather(v,t) and #v.orders==3 and v.map.queue[b]==old)
+    t=gather(v,start,a,b,start)
+    assert(t.count==2 and t.cells[b]==-1 and #v.orders==3)
+    assert(E.mark(v,b,false) and E.mark(v,b,true)) -- A replacement job must survive.
+    assert(B.apply_gather(v,t) and v.map.queue[b] and v.map.queue[finish] and not v.map.queue[start])
+    t=gather(v,a)
+    W.change(v,a,15)
+    assert(not B.apply_gather(v,t) and not v.map.queue[a])
+end
+do
+    -- A survey may repurpose the same order while a preview is pending.
+    local v=G.new()
+    local tree=W.key(-4,0)
+    assert(E.mark(v,tree))
+    local t=gather(v,tree)
+    assert(P.lay(v,assert(P.plan(v,W.center,tree))))
+    assert(not B.apply_gather(v,t) and v.map.queue[tree].pave)
+    assert(P.undo(v) and v.map.queue[tree] and not v.map.queue[tree].pave)
+end
+do
+    -- Erasing planned stairs returns their tool exactly once, on release.
+    local v=G.new(6229)
+    v.tech.roads=true
+    local ridge=W.key(5,-11)
+    local tools=v.stock.tools
+    assert(P.lay(v,assert(P.plan(v,W.key(6,-11),ridge))))
+    local t=gather(v,ridge,ridge)
+    assert(v.stock.tools==tools-1 and v.lastPath[ridge] and v.map.queue[ridge].pave)
+    assert(B.apply_gather(v,t) and v.stock.tools==tools and not v.lastPath[ridge])
+    assert(not B.apply_gather(v,t) and v.stock.tools==tools)
+end
+for _,id in ipairs({"quarry","mine"}) do
+    local v=G.new()
+    local k=W.key(1,0)
+    assert(E.place(v,id,k,true))
+    W.near(v,k,G.data.building[id].radius,function(tile)
+        if tile.kind=="stone" or tile.kind=="ridge" or tile.kind=="ore" then W.change(v,tile.k,0) end
+    end)
+    local first,last=W.key(2,0),W.key(2,1)
+    for _,key in ipairs({first,last}) do v.map.tiles[key].kind=id=="mine" and "ore" or "stone" end
+    local t=gather(v,first,last,first)
+    assert(t.count==1 and t.cells[first]==1 and t.cells[last]==0 and #v.orders==0)
+    assert(not W.protected(v,last))
+    local ok,note=B.apply_gather(v,t)
+    assert(ok and note:find("Last outcrop") and v.map.queue[first] and W.protected(v,last))
+    assert(not B.apply_gather(v,gather(v,last)) and #v.orders==1)
+    assert(E.mark(v,first,false))
+    t=gather(v,last,first)
+    assert(t.cells[first]==0 and t.cells[last]==1)
+    assert(E.mark(v,first,true))
+    assert(not B.apply_gather(v,t) and not v.map.queue[last])
+end
+print("Gather previews, mixed and repeated tiles, changed orders, surveyed trees and final outcrops passed")

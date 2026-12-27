@@ -76,6 +76,7 @@ function M.projects(a)
     B.done(a)
 end
 local links={
+    roads={"pathbook","Path book","path"},
     charter={"charter","Valley charter","scroll"},relics={"trails","Trails","camp"},
     mead={"browse:brewery","Brewery","brewery"},far={"browse:bridge","Bridge","bridge"},
     fisheries={"browse:fish","Fishing pier","fish"},insulated={"browse:house","Homes","house"},

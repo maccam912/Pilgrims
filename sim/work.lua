@@ -108,18 +108,28 @@ local function unmark(s,k)
     s.map.queue[k]=nil
     s.reassign=true
 end
-function E.mark(s,k,on)
+-- The gather brush can check a whole stroke without assigning any workers.
+function E.can_mark(s,k,on,pending)
     local t=s.map.tiles[k]
-    if not t or not (yields[t.kind] or s.map.queue[k]) or s.map.build[k] then return false,"Mark a tree, rock or ruin" end
+    if not t or not (yields[t.kind] or s.map.queue[k]) or s.map.build[k] then return false end
     if t.far and not s.map.far then return false,"Build a bridge to cross" end
     if s.map.queue[k] then
         if on then return false,"Already marked" end
+        return true
+    elseif on==false then return false,"No order" end
+    local dependent=W.protected(s,k,pending)
+    if dependent then return false,"Last outcrop for the "..D.building[dependent.type].name:lower() end
+    return true
+end
+function E.mark(s,k,on)
+    local ok,why=E.can_mark(s,k,on)
+    if not ok then return false,why or "Mark a tree, rock or ruin" end
+    local t=s.map.tiles[k]
+    if s.map.queue[k] then
         if s.lastPath then s.lastPath[k]=nil end
         if t.kind=="ridge" then C.adjust(s,"tools",1,"paths") end
         unmark(s,k); return true,"Order cancelled"
-    elseif on==false then return false,"No order" end
-    local dependent=W.protected(s,k)
-    if dependent then return false,"Last outcrop for a "..D.building[dependent.type].name:lower() end
+    end
     local o={k=k,kind=t.kind,remaining=t.kind=="tree" and 1.25 or t.kind=="ruin" and 3.5 or 1.86}
     s.orders[#s.orders+1]=o
     s.map.queue[k]=o; s.reassign=true

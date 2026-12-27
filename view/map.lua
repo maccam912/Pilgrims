@@ -126,6 +126,9 @@ function M.map(a)
     B.button(a,"goto:"..W.center,rx+rw*.5,y+h-55,rw,60,"Centre on hall","home","green")
     B.done(a)
 end
+function M.pathbook(a)
+    require("view.pathbook").draw(a)
+end
 function M.survey_map(a)
     paint(a)
     Survey.chart(a)

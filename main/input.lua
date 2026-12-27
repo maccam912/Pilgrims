@@ -56,7 +56,7 @@ local function finish(a,x,y)
             local diff=abs(x-t.x)>abs(y-t.y) and x-t.x or y-t.y
             a:action(diff<0 and "next" or "prev")
         elseif t.stroke and a.tool=="road" and not a.page then a:paint(t.stroke)
-        elseif t.draw~=nil then a:changed() end
+        elseif t.harvest and a.tool=="mark" and not a.page then a:gather(t.harvest) end
         return
     end
     if t.hinted then return end

@@ -112,6 +112,13 @@ function M.press(a,key,arg)
         else s.tracks[a.sel]=-1 end
         a:dirty()
     elseif key=="mark" or key=="road" then a:clear();a.tool=key
+    elseif key=="pathbook" then
+        a:open("pathbook")
+        a.topic=require("sim.pathbook").report(s)
+    elseif action=="survey_route" then
+        a.survey=n and a.topic.routes[n] and a.topic.routes[n].plan
+        a.origin=W.center
+        a:open("survey_map")
     elseif key=="survey" or key=="survey_to" then
         local dest=key=="survey_to" and (arg or a.sel)
         a:clear();a.tool="survey";a.origin=W.center
@@ -123,7 +130,8 @@ function M.press(a,key,arg)
     elseif key=="survey_map" then a:open("survey_map")
     elseif key=="survey_zoom" then
         local k=a.survey and a.survey.to or a.origin
-        a:back()
+        local origin,p=a.origin,a.survey
+        a:clear();a.tool="survey";a.origin=origin;a.survey=p
         if k then Valley.center(a,k) end
     elseif key=="survey_lay" then
         local ok,msg,preview=G.paths.lay(s,a.survey)

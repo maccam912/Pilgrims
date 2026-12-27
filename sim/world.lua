@@ -183,21 +183,21 @@ end
 local function rock(kind,id)
     return id=="quarry" and (kind=="stone" or kind=="ridge") or id=="mine" and kind=="ore"
 end
--- Look at queued gathering as well as unfinished works. A sweep with the
--- harvest brush should never destroy a mine's final source of iron.
-function W.protected(s,k)
+-- Include unfinished works and earlier marks in a gather preview (1).
+-- Never remove a worksite's last outcrop, even in a single sweep.
+function W.protected(s,k,pending)
     local kind=s.map.tiles[k].kind
     local id=kind=="stone" and "quarry" or kind=="ore" and "mine"
     if not id then return end
     for _,b in ipairs(s.buildings) do
         if b.type==id and W.within(k,b.k,D.building[id].radius) and
            s.map.tiles[k].far==s.map.tiles[b.k].far then
-            local q=W.survey(s,b.k,id)
+            local q=W.survey(s,b.k,id,pending)
             if q<=1 then return b end
         end
     end
 end
-function W.survey(s,k,id)
+function W.survey(s,k,id,pending)
     local d=D.building[id]
     local t=s.map.tiles[k]
     if not t then return 0,"Outside the valley" end
@@ -235,7 +235,7 @@ function W.survey(s,k,id)
         W.near(s,k,d.radius,function(a)
             if a.k~=k and a.far==t.far and not s.map.build[a.k] then
                 if a.kind=="tree" then n=n+1 end
-                if rock(a.kind,id) and not s.map.queue[a.k] then q=q+1 end
+                if rock(a.kind,id) and not s.map.queue[a.k] and not (pending and pending[a.k]==1) then q=q+1 end
             end
         end)
         if d.terrain~="wood" then

@@ -285,6 +285,7 @@ local function live(a,s,u,c)
         if a.topic.skill then radius=a.topic.path==1 and G.keepsakes.homeRadius or G.keepsakes.workRadius end
     end
     local mode=a.tool
+    local harvest=mode=="mark" and a.touch and a.touch.harvest
     local low=max(-2*W.R,floor((c.y-u.h*.5/z-67)/36))
     local high=min(2*W.R,ceil((c.y+u.h*.5/z+255)/36))
     local left=floor((c.x-u.w*.5/z-145)/72)
@@ -354,7 +355,12 @@ local function live(a,s,u,c)
                     end
                     u:box("tileline",sx,sy,144*z,72*z,clr,ok and .64 or .145)
                 end
-                if (k==marked and mode~="bridge") or span and b==selected or mode=="mark" and m.queue[k] then
+                local gathering=harvest and harvest.cells[k]
+                if gathering then
+                    local clr=gathering==1 and "70FFC4" or gathering==-1 and "FF9F86" or "BA544B"
+                    u:box("lozenge",sx,sy,146*z,73*z,clr,.6)
+                    u:box("tileline",sx,sy,150*z,75*z,clr)
+                elseif (k==marked and mode~="bridge") or span and b==selected or mode=="mark" and m.queue[k] then
                     u:box("lozenge",sx,sy,146*z,73*z,"FFDA79",.59)
                     u:box("tileline",sx,sy,150*z,75*z,"FFECB0")
                     u:box("tileline",sx,sy,155*z,77*z,"FFECB0",.62)
@@ -413,6 +419,7 @@ local function live(a,s,u,c)
             if b or t.site or m.queue[k] or t.kind and t.kind~="ridge" then
                 local top=dim[4]-.5*dim[2]
                 local w=dim[1]*sz
+                local gathering=harvest and harvest.cells[k]
                 drawn[#drawn+1]={k=b and b.k or k,x=x+dim[3]*sz,y=y+dim[4]*sz,
                     w=w,h=dim[2]*sz,mask=masks[id],building=b~=nil}
                 if b and b.done then
@@ -428,7 +435,9 @@ local function live(a,s,u,c)
                     if b.type~="bridge" or id=="bridgeworks" or id=="bridgeworks_snow" then
                         hilites[#hilites+1]={x,y+top*sz-10,1,1-b.remaining/b.work}
                     end
-                elseif m.queue[k] then hilites[#hilites+1]={x,y-24*sz,0,"axe"}
+                elseif gathering==1 or m.queue[k] and gathering~=-1 then
+                    local paving=m.queue[k] and m.queue[k].pave
+                    hilites[#hilites+1]={x,y-24*sz,0,paving and "path" or "axe"}
                 elseif t.kind=="ruin" then hilites[#hilites+1]={x,y+top*sz-3,0,"compass"}
                 elseif t.site then hilites[#hilites+1]={x,y+top*sz-11,0,W.land.sites[t.site].icon} end
             end
@@ -452,7 +461,11 @@ local function live(a,s,u,c)
     if comparing then return end
     for _,r in ipairs(hilites) do
         local x,y=r[1],r[2]
-        if lite and r[3]==0 then
+        if r[4]=="path" then
+            -- Even at low zoom, show why an unfinished lane has a gap.
+            u:box("coinback",x,y,36,36,"523317",.96)
+            u:icon("path",x,y,24,"FFDA79")
+        elseif lite and r[3]==0 then
             u:icon(r[4],x,y,21,"FFCE69")
         elseif lite then
             u:rect(x,y,36,5,"FFCF75",.44+.56*r[4],4)
