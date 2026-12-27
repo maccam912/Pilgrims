@@ -180,7 +180,9 @@ local function enter(s,other)
     for key in pairs(s) do s[key]=nil end
     for k,v in pairs(other) do s[k]=v end
     s.archives,s.realm=archive,realm
-    R.collect(s)
+    -- The town opens paused. Rebuild the shift once after all waiting
+    -- shipments so workshop signs and guild plans use the delivered stock.
+    if R.collect(s)>0 then E.assign(s) end
 end
 local function reopen(s,id)
     local state=G.localstate(s.archives[id])
