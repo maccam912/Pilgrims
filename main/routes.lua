@@ -3,6 +3,23 @@ local R=G.realm
 local Relay=require("main.relay")
 local Valley=require("view.valley")
 local M={}
+local function wagon(a)
+    -- Only the goal that opened this Roads screen can suggest cargo. Read
+    -- progress again in case a previous wagon filled part of the order.
+    local source=a.stack[#a.stack]
+    local goal
+    if source and source.page=="objective" then
+        local row=G.projects.conditions(a.s,source.topic.n)[source.topic.i]
+        if row.kind=="send" then goal=row end
+    end
+    a:open("wagon")
+    a.cargo=goal and goal.key or "firewood"
+    a.topic=goal and not goal.ok and math.min(20,goal.need-goal.n) or nil
+    a.freightQty=a.topic or 20
+    for i,k in ipairs(G.data.stock_order) do
+        if k==a.cargo then a.tab=math.ceil(i/25);break end
+    end
+end
 local function change(a,fn)
     local s=a.s
     local c=a.camera
@@ -27,8 +44,9 @@ function M.press(a,key,action,val,n)
         if previous and previous.page=="projects" then a:back();return true end
         a:open("projects");a.tab=math.min(6,s.chapterwork.stage+1)
     elseif action=="objective" then
-        a.objective={n=a.tab,i=n}
+        local chapter=a.tab
         a:open("objective")
+        a.topic={n=chapter,i=n}
     elseif key=="sites" then a:open("map");a.tab=2
     elseif key=="landmark" then a:open("landmark")
     elseif key=="raise_landmark" then
@@ -72,9 +90,7 @@ function M.press(a,key,action,val,n)
             change(a,function() return R.found(s,id,kit) end)
         end)
         a.confirm.positive=true
-    elseif key=="wagon" then
-        a:open("wagon")
-        a.cargo="firewood";a.freightQty=20
+    elseif key=="wagon" then wagon(a)
     elseif action=="cargo" then a.cargo=val
     elseif action=="load" then a.freightQty=n
     elseif key=="dispatch" then

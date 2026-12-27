@@ -238,7 +238,11 @@ function M.wagon(a)
     B.choices(u,rx,y+364,"Time on road",days and (days.." days") or "—",rw)
     B.line(u,mx,y+392,rw)
     local quantities={1,5,20,50,100}
-    if cap and cap>100 then quantities[6]=cap end
+    local suggested=a.topic
+    if suggested and suggested>1 and suggested<20 and suggested~=5 then
+        table.insert(quantities,suggested<5 and 2 or 3,suggested)
+    end
+    if cap and cap>100 then quantities[#quantities+1]=cap end
     local step=rw/#quantities
     for i,q in ipairs(quantities) do
         local xx=rx+step*(i-.5)

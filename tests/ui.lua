@@ -447,6 +447,30 @@ do
     tap("buy_ore");tap("back");assert(coast.stock.ore==1)
     tap("buy_ore");tap("confirm");assert(coast.stock.ore==1+n and coast.stock.coin==120-cost)
 end
+-- Objective details keep their identity through nested menus and suggest
+-- the correct good and outstanding quantity, including a partial shipment.
+do
+    local v=G.new(7346)
+    v.archives[2]=G.localstate(G.new(6872,1,2,2));v.realm.founded=2
+    v.stock.clock=40;v.stock.coin=500
+    v.totals.chart=3
+    assert(E.place(v,"station",W.key(1,0),true))
+    a:start(v,1,nil,20)
+    page("projects",2);tap("objective:3");tap("guild:chart");assert(a.topic==19)
+    tap("back");assert(a.topic.n==2 and a.topic.i==3)
+    page("projects",4);tap("objective:5");tap("roads");tap("projects");tap("objective:1")
+    tap("back");tap("back");tap("back")
+    assert(a.page=="objective" and a.topic.n==4 and a.topic.i==5)
+    tap("roads");tap("land:2");tap("wagon")
+    assert(a.tab==2 and a.cargo=="clock" and a.freightQty==10)
+    tap("load:10");tap("load:1");tap("dispatch")
+    assert(v.chapterwork.sent.clock==1)
+    tap("tab:1");tap("wagon");assert(a.freightQty==9)
+    tap("load:9");tap("dispatch");assert(v.chapterwork.sent.clock==10)
+    tap("back");assert(a.topic.n==4 and a.topic.i==5)
+    page("council");tap("roads");tap("land:2");tap("wagon")
+    assert(a.tab==1 and a.cargo=="firewood" and a.freightQty==20)
+end
 -- Cover the trip state machine, including leaving the page at a host.
 local before=s
 s=G.new(7346)

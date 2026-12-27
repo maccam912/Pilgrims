@@ -103,7 +103,7 @@ local function link(row,s)
 end
 function M.objective(a)
     local u,s=a.ui,a.s
-    local item=a.objective
+    local item=a.topic
     local row=P.conditions(s,item.n)[item.i]
     local t=P.chapter(s,item.n)
     if row.kind=="make" then
@@ -113,7 +113,8 @@ function M.objective(a)
         u:text(row.n.." / "..row.need,x+239,y+192,26,row.ok and B.green or B.gold,"bold","left")
         B.progress(u,x+239+(w-293)*.5,y+237,w-293,17,row.n/row.need,B.green)
         B.line(u,cx,y+299,w-77)
-        local made,days=G.accounts.pace(s,row.key,math.max(0,row.need-row.n))
+        local left=math.max(0,row.need-row.n)
+        local made,days=G.accounts.pace(s,row.key,left)
         local note="Record four full seasons to estimate a finish."
         if row.ok then note="Goal met"
         elseif made==0 then note="No local deliveries in the last four seasons"
@@ -127,7 +128,7 @@ function M.objective(a)
         local by=y+h-62
         B.button(a,"accounts:"..row.key,cx-step,by,step-9,69,"History","book")
         B.button(a,"supply:"..row.key,cx,by,step-9,69,"Supply",row.key,"green")
-        B.button(a,"guild:"..row.key,cx+step,by,step-9,69,s.workorder and "Open order" or "Guild order","cart","gold")
+        B.button(a,"guild:"..row.key,cx+step,by,step-9,69,s.workorder and "Open order" or "Guild order","cart","gold",left>0 and left or nil)
         B.done(a)
         return
     end

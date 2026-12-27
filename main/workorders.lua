@@ -18,7 +18,7 @@ local function amount(s,id)
     if q and q.plan==2 and q.good==id and q.amount>q.packed then return q.amount-q.packed end
     return 3*(G.supply.details(s,id).output or 10)
 end
-function M.act(a,action,value)
+function M.act(a,action,value,suggested)
     local s=a.s
     if action=="guild" then
         local id=s.workorder and s.workorder.id or value
@@ -32,7 +32,7 @@ function M.act(a,action,value)
             end
         end
         a:open("guild")
-        a.item=id;a.topic=s.workorder and s.workorder.amount or C.clamp(amount(s,id),1,O.max)
+        a.item=id;a.topic=s.workorder and s.workorder.amount or C.clamp(suggested or amount(s,id),1,O.max)
     elseif action=="guild_amount" then
         a.topic=C.clamp(a.topic+tonumber(value),1,O.max);a.index=1
     elseif action=="hire_guild" then

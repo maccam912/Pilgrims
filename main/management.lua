@@ -94,7 +94,7 @@ function M.act(a,key,arg,x,y)
         end
     elseif Farms.commands[action] then Farms.act(a,action,n,arg)
     elseif action=="guild" or action=="guild_amount" or action=="hire_guild" or action=="stop_guild" then
-        Guild.act(a,action,val)
+        Guild.act(a,action,val,arg)
     elseif action=="stock" or action=="supply" then
         if action=="supply" then
             for i=#a.stack,1,-1 do
