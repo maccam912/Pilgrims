@@ -36,7 +36,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends luajit
-          for suite in storage accounts homes keepsakes research training supply charter bridges brush paths footpaths pathbook forecast freight trails projects relay audio light ui; do
+          for suite in storage accounts homes arrivals keepsakes research training supply charter bridges brush paths footpaths pathbook forecast freight trails wards projects relay audio light ui; do
             luajit "tests/$suite.lua"
           done
       - name: Set the Community identity and increasing Android version

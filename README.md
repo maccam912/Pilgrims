@@ -18,7 +18,7 @@ Install the signed APK on an ARM Android device running Android 7 or newer. Play
 - Build a cabin on clear land. Put a fishing pier on the highlighted bank and add a second fisher. Try a hunting lodge beside the trees, a woodcutter to split logs and a forester to keep the woods alive. Keep one adult free to build.
 - Drag to pan and pinch to zoom. Use the eye to see through roofs and the house to find your hall. Tap a building for workers, priority, recipes and the reason work has stopped. Swipe across long lists to turn a page.
 - Open Council → Knowledge to start a discovery. Each town studies one subject at a time and pays its knowledge and any silver grant up front. Tap the [progress bar](docs/research.png) in the village to see how much time remains. Studies take 2 to 10 local days and pause when the town clock stops.
-- Tap the river and choose Plan bridge. A sawmill on the bank supplies planks. One order builds [the entire span](docs/bridge-plan.png). Tap the [finished bridge](docs/bridge.png) to visit the far landing or plan a path from the hall.
+- Tap the river and choose Plan bridge. A sawmill on the bank supplies planks. One order builds [the entire span](docs/bridge-plan.png). Tap the [finished bridge](docs/bridge.png) to visit the far landing or plan a path from the hall. The Link both banks goal follows the crew and then suggests [a site across the river](docs/far-bank.png).
 - Short on supplies? Choose a site, open [Materials](docs/materials.png), then pin it. Follow a missing good to its source. A green check on Build means you can return and place the order. Each town remembers one pin and spends nothing until you build.
 - Watch for [bootprints](docs/footprints.png) on busy routes. Regular travel wears a [permanent path](docs/footpath.png) into clear ground. Faint tracks grow over if abandoned. Tap a track to see its progress or keep that patch clear. Lift a completed path to prevent it returning. You can allow it again or draw a path at any time.
 - Open Paths → Path book → [Footprints](docs/path-tracks.png) to find your busiest tracks. [Routes](docs/path-book.png) suggests links from the hall to workshops, crossings and deposits. A Path tiles goal opens the same book. Tap Preview to see the route, any clearing and tool costs. Nothing changes until you choose Lay path.
@@ -50,9 +50,9 @@ Pick a season and crew. Hire uses silver alone. Local draws on your own material
 
 ## The people in the valley
 
-Tap a home or open People to meet a resident. [Households](docs/household.png) stay put as neighbours come and go. Children can learn a trade at home. The [family record](docs/family.png) follows a parent, grandparents, children, siblings and grandchildren across valleys. Move a family into a spare house to keep them there, or allow moves to new homes. When a new home opens, separated children can rejoin a parent before other households move to warmer quarters.
+Tap a home or open People to meet a resident. [Households](docs/household.png) stay put as neighbours come and go. Children can learn a trade at home. The [family record](docs/family.png) follows a parent, grandparents, children, siblings and grandchildren across valleys. Choose Keep this home to fix the current address, move the household together, or allow automatic upgrades. When a new home opens, separated children can rejoin a parent before other households move to warmer quarters.
 
-Under Training, a job preference is free. It gives that person first choice of suitable work when there is a vacancy. A teacher can also train two apprentices at a school or four at a college. A master can help them learn faster. Workers keep previous trades when changing careers.
+Under Training, a job preference is free. It gives that person first choice of suitable work when there is a vacancy. A teacher can also train two apprentices at a school or four at a college. A master can help them learn faster. If a student is the only teacher, tap the school in their record to adjust staffing. Workers keep previous trades when changing careers.
 
 Tap the target on a resident’s page to [follow their day](docs/follow.png). Drag the map to stop following. Tap their portrait to return to their record.
 
@@ -70,7 +70,7 @@ The date opens [the long season forecast](docs/long-seasons.png). A warning give
 
 Each of thirteen valleys has its own river, resources, local conditions and calendar. The charter opens new towns. Founding parties take real people and goods from home. When you leave a town its people wait for you. Freight moves as time passes in any town.
 
-Regional chapters reward steady supplies, expertise and trade. Build [district halls](docs/district-halls.png), commission a [local landmark](docs/landmarks.png), issue merchant orders and decide how to pay for public services. Earn a council seat in each valley. On [the lantern relay](docs/relay.png) you decide which town to visit next, when to hurry and which gifts will get the party home. Compare the rations, fuel and days for each pace before you travel. The lowest costs appear in green. The High council keeps both your first homecoming and your fastest time.
+Regional chapters reward steady supplies, expertise and trade. Build [district halls](docs/district-halls.png), commission a [local landmark](docs/landmarks.png), issue merchant orders and decide how to pay for public services. Visit Services to see [which benefit is active](docs/district-renewal.png). You can change the next service or pause renewal without losing the days already paid for. Earn a council seat in each valley. On [the lantern relay](docs/relay.png) you decide which town to visit next, when to hurry and which gifts will get the party home. Compare the rations, fuel and days for each pace before you travel. The lowest costs appear in green. The High council keeps both your first homecoming and your fastest time.
 
 ## Settle beyond the town
 
@@ -99,6 +99,8 @@ tools/build.sh debug
 luajit tests/ui.lua
 luajit tests/research.lua
 luajit tests/charter.lua
+luajit tests/arrivals.lua
+luajit tests/wards.lua
 luajit tests/audio.lua
 luajit tests/light.lua
 luajit tests/storage.lua

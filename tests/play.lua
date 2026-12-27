@@ -56,7 +56,7 @@ function P.place(s,id,edge)
         local k=P.site(s,id,edge)
         if k then
             local ok,_,b=E.place(s,id,k)
-            if ok and #s.buildings>18 and not s.map.tiles[k].wet then
+            if ok and not P.paths and #s.buildings>18 and not s.map.tiles[k].wet then
                 W.near(s,k,2,function(t)
                     if not t.kind and not s.roads[t.k] and ((t.x+1)%4==0 or (t.y+1)%4==0) then
                         E.road(s,t.k,true)

@@ -57,6 +57,17 @@ local function expand(s,r)
         if kind=="hall" then return district(s,id) end
         return P.place(s,id)
     elseif kind=="roads" then
+        if P.paths=="natural" then return end
+        if P.paths=="survey" then
+            local book=require("sim.pathbook").report(s)
+            local first=book.routes[1]
+            if book.need and first then
+                local ok,note=G.paths.lay(s,first.plan)
+                assert(ok,note)
+                print(s.name,"survey",first.name,book.laid,book.queued,book.goal,note)
+            end
+            return
+        end
         W.near(s,W.center,25,function(t)
             if n>r.n and not s.roads[t.k] and (t.x%5==0 or t.y%5==0) and E.road(s,t.k,true) then n=n-1 end
         end)
