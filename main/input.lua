@@ -37,7 +37,14 @@ local function drag(a,x,y)
         if a.tool=="road" or a.tool=="mark" then
             local n=max(1,ceil((abs(x-t.px)+abs(y-t.py))/(16*a.camera.z)))
             for i=0,n do
-                a:brush(Valley.tile(a,t.px+(x-t.px)*i/n,t.py+(y-t.py)*i/n))
+                -- A swipe erases from a marked tile or its raised axe.
+                -- Keep a marked diamond's edge even under a nearby sign.
+                if a.tool=="mark" and not t.harvest then
+                    local k=Valley.tile(a,t.x,t.y)
+                    a:brush(a.s.map.queue[k] and k or Valley.sign(a,t.x,t.y,true) or k)
+                else
+                    a:brush(Valley.tile(a,t.px+(x-t.px)*i/n,t.py+(y-t.py)*i/n))
+                end
             end
         else
             local c=a.camera

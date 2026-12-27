@@ -463,12 +463,7 @@ local function live(a,s,u,c)
         end
     end
 end
-function F.pick(a,x,y,only)
-    local key=F.tile(a,x,y)
-    if a.tool and a.tool~="mark" or a.cutaway then
-        local b=a.s.map.build[key]
-        return not a.tool and b and b.k or key
-    end
+function F.sign(a,x,y,only)
     -- Signs sit in front of the roofs. Pick the closest one in their
     -- small overlap, leaving drag gestures and terrain brushes alone.
     local sign,nearest=nil,22*22
@@ -481,6 +476,15 @@ function F.pick(a,x,y,only)
             sign,nearest=r[5],d
         end
     end
+    return sign
+end
+function F.pick(a,x,y,only)
+    local key=F.tile(a,x,y)
+    if a.tool and a.tool~="mark" or a.cutaway then
+        local b=a.s.map.build[key]
+        return not a.tool and b and b.k or key
+    end
+    local sign=F.sign(a,x,y,only)
     if sign then return sign end
     -- Reverse the painter's order. A visible roof can be two tiles above its
     -- foundation, and the transparent corners belong to the house behind it.

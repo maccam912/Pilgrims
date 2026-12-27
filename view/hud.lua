@@ -138,12 +138,16 @@ local function advisor(a)
     local warnings=a.warnings or {}
     local item=warnings[1]
     if item then
-        local width=260
+        local more=#warnings>1
+        local width=more and 312 or 272
         local r=u.w-u.pad
         u:box("key_wax",r-width*.5,y,width,57,nil,.987,12)
         u:icon(item.icon,r-width+28,y,34)
-        u:text(item.text,r-width+56,y,21,"FFE3C2","bold","left",width-88)
-        if #warnings>1 then u:text("+"..(#warnings-1),r-25,y,18,B.bronze,"bold") end
+        u:text(item.text,r-width+56,y,21,"FFE3C2","bold","left",width-(more and 121 or 76))
+        if more then
+            u:rect(r-54,y,1.5,29,B.bronze,.65)
+            u:text("+"..(#warnings-1),r-32,y,19,B.cream,"bold",nil,35)
+        end
         u:hit("warnings",r-width*.5,y,width,63)
     end
     local q=s.almanac.front

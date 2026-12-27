@@ -941,6 +941,26 @@ do
         tap("finish")
     end
 end
+-- A tall tree's axe can be above an entirely different diamond.
+do
+    local v=G.new(873281,1)
+    local k=W.key(-4,0)
+    assert(E.mark(v,k,true));E.assign(v)
+    a:start(v,1,{x=-288,y=-144,z=1.11,dx=0,dy=0},20);draw();tap("mark")
+    local sign
+    for _,r in ipairs(a.signs) do if r[5]==k then sign=r end end
+    assert(sign and sign[4]=="axe")
+    local x,y=sign[1],sign[2]
+    assert(F.tile(a,x,y)~=k and F.pick(a,x,y,true)==k)
+    local function swipe(dx,press,release)
+        local point={x=(x+dx)*a.ui.sx,y=720-y*a.ui.sy,id=1,pressed=press,released=release}
+        on_input(self,"touches",{touch={point}})
+    end
+    swipe(0,true);swipe(90);draw()
+    assert(a.touch.harvest.cells[k]==-1 and #v.orders==1)
+    swipe(90,false,true);draw()
+    assert(#v.orders==0);tap("finish")
+end
 -- Inspect a prior year's missed targets and keep the selected season
 -- through the food, heating, morale, arrivals and housing pages.
 for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
