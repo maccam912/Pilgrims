@@ -68,7 +68,11 @@ function Q.tree_options(s,b)
     W.near(s,b.k,4,function(q)
         if q.far==t.far and not q.wet and not q.site and not s.map.build[q.k] and not s.map.queue[q.k] and not s.roads[q.k] then
             if q.kind=="tree" then trees[#trees+1]=q.k
-            elseif not q.kind then empty[#empty+1]=q.k end
+            elseif not q.kind then
+                -- Leave worn lanes and ground marked Keep clear open.
+                local marks=s.tracks[q.k] or 0
+                if marks>=0 and marks<W.faint_marks then empty[#empty+1]=q.k end
+            end
         end
     end)
     return trees,empty

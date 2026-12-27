@@ -77,6 +77,52 @@ do
     assert(not s.roads[site] and not s.roads[span.center])
     for key in pairs(s.roads) do assert(W.allowed(s,"road",key)) end
 end
+-- Cancelling a pending build and undoing a survey should restore the
+-- same patch of ground, even in the other order or after a reload.
+for _,marks in ipairs({-1,152}) do
+    for _,action in ipairs({"cancel","cancel first","undo first"}) do
+        local s=G.new()
+        s.tracks[mid]=marks
+        if action~="cancel" then assert(P.lay(s,assert(P.plan(s,W.center,far)))) end
+        assert(E.place(s,"cabin",mid))
+        s=reload(s)
+        Play.run(s,1)
+        assert(not s.map.build[mid].done)
+        if action=="undo first" then assert(P.undo(s));s=reload(s) end
+        assert(E.remove(s,mid))
+        if action=="cancel first" then s=reload(s);assert(P.undo(s)) end
+        assert(not s.roads[mid] and s.tracks[mid]==marks)
+    end
+end
+do
+    local s=G.new()
+    s.tracks[k]=W.faint_marks;s.tracks[mid]=-1
+    local _,ground=G.supply.tree_options(s,{k=W.center})
+    local options={}
+    for _,key in ipairs(ground) do options[key]=true end
+    assert(options[far] and not options[k] and not options[mid])
+    -- Older saves can already have regrowth on a protected tile.
+    W.change(s,mid,-1)
+    local plan=assert(P.plan(s,W.center,mid))
+    assert(plan.marks[mid]=="tree" and P.lay(s,plan))
+    Play.run(s,6)
+    assert(s.roads[mid] and not s.tracks[mid])
+    s=reload(s)
+    assert(P.undo(s) and not s.roads[mid] and s.tracks[mid]==-1)
+end
+do
+    local s=G.new()
+    local path,cost=W.path(s,W.center,far)
+    assert(cost==3 and select(2,W.depot(s,far))==3)
+    W.change(s,W.key(-14,-12),-1)
+    assert(W.path(s,W.center,far)==path)
+    for _,kind in ipairs({-1,32,0,-1,0}) do
+        W.change(s,mid,kind)
+        local expected=kind==-1 and 3.44 or 3
+        assert(math.abs(select(2,W.path(s,W.center,far))-expected)<1e-6)
+        assert(math.abs(select(2,W.depot(s,far))-expected)<1e-6)
+    end
+end
 print("Tracks, light use, recovery, speed, hauling, protected ground, survey undo and reload passed")
 local n=tonumber(arg[1]) or 32
 local complete,tiles,first,longest,alive,saved=0,0,0,0,0,0

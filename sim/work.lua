@@ -58,7 +58,10 @@ function E.place(s,id,k,starter)
         b.work=b.work+1; b.remaining=b.work
     end
     b.had_road=s.roads[k]
-    if s.lastPath then s.lastPath[k]=nil end
+    -- A pending building covers the old surface. Keep it intact until
+    -- the crew finishes so either undo order restores the same ground.
+    if not starter and (s.tracks[k] or 0)>0 then b.track_before=s.tracks[k] end
+    if starter and s.lastPath then s.lastPath[k]=nil end
     s.roads[k]=nil
     if not t.wet then W.change(s,k,0) end
     s.buildings[#s.buildings+1]=b
@@ -85,6 +88,7 @@ function E.remove(s,k)
     for id,n in pairs(d.cost) do C.adjust(s,id,b.done and floor(n*.5) or n,"salvage") end
     if not b.done and b.clearing then W.change(s,k,b.growth_before or -1) end
     if b.had_road then s.roads[k]=true end
+    if not b.done and b.track_before then s.tracks[k]=b.track_before end
     for _,p in ipairs(s.people) do
         if p.job==b.k then p.job=nil; p.progress=0 end
         if p.drop==k then p.drop=W.center; p.path=nil end
@@ -406,6 +410,8 @@ function E.assign(s)
 end
 
 local function finish_build(s,b)
+    if s.lastPath then s.lastPath[b.k]=nil end
+    b.track_before=nil
     b.done=true; b.remaining=0; b.since=s.day; b.staff=0
     if b.clearing=="tree" then C.adjust(s,"log",3,"production") end
     b.clearing=nil; b.growth_before=nil

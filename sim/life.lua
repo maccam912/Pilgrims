@@ -241,7 +241,7 @@ function L.advance(s)
         if C.season(s)==1 then
             C.log(s,"Thaw. "..#s.people.." greet Year "..C.year(s)..".","people")
         end
-        s.map.paths={}; s.map.depots={}
+        W.reset_paths(s)
     end
     if s.day%24==5 or #s.people>=162 and s.day%24==17 then grow(s) end
     s.reassign=true

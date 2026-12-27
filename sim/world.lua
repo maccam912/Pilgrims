@@ -108,11 +108,23 @@ local function rebuild(s,t)
     end
     if s.roads[t.k] and t.base~="ridge" then t.kind=nil; t.grows=nil end
 end
+function W.reset_paths(s)
+    local m=s.map
+    m.paths={};m.depots={};m.terrainChanges={}
+end
 function W.change(s,k,new)
+    local m=s.map
+    local t=m.tiles[k]
+    local old=t.kind
     s.changes[k]=new
     if s.tracks and (s.tracks[k] or 0)>0 then s.tracks[k]=nil end
-    rebuild(s,s.map.tiles[k])
-    s.map.revision=s.map.revision+1
+    rebuild(s,t)
+    m.revision=m.revision+1
+    -- A sapling is as easy to cross as grass. A mature tree or an ore
+    -- outcrop changes both the route and the cost to the nearest store.
+    if old~=t.kind and (old=="tree" or t.kind=="tree" or old=="ore" or t.kind=="ore") then
+        m.terrainChanges[#m.terrainChanges+1]=k
+    end
 end
 function W.index(s)
     local m=s.map
@@ -138,7 +150,7 @@ function W.index(s)
     V.index(s,W)
     Outlands.index(s,W)
     m.revision=m.revision+1
-    m.paths={}; m.depots={}
+    W.reset_paths(s)
 end
 function W.restore(s)
     s.tracks=s.tracks or {}
@@ -286,7 +298,8 @@ end
 -- leaves a lighter impression so children playing don't pave whole fields.
 W.path_marks=192
 W.faint_marks=32
-function W.road_cost(s) return s.tech.roads and .409 or .55 end
+local cobbled=.409
+function W.road_cost(s) return s.tech.roads and cobbled or .55 end
 function W.set_road(s,k,lay)
     if lay then s.roads[k]=true; s.tracks[k]=nil
     else s.roads[k]=nil; s.tracks[k]=-1 end
@@ -384,7 +397,7 @@ local function search(s,from,to,survey)
                         local nextcost=step and cost+step
                         if nextcost and (mark~=pass or nextcost<dist[q]) then
                             marks[q]=pass;dist[q]=nextcost;prior[q]=k
-                            local d=nextcost+(abs(t.x-tx)+abs(t.y-ty))*.409
+                            local d=nextcost+(abs(t.x-tx)+abs(t.y-ty))*cobbled
                             size=size+1
                             local at=size
                             while at>1 do
@@ -406,25 +419,42 @@ end
 function W.survey_path(s,from,to,weight)
     return search(s,from,to,weight)
 end
+-- Only an expanded square or one of its four neighbours could have
+-- affected the search. The cheapest step is .409, so even a perfectly
+-- straight road via a distant change cannot reach that part of the map
+-- within the old cost. Include one step on each side for the neighbours.
+local function affected(changes,cache,from,to,cost)
+    if cache.checked==#changes then return false end
+    local radius=cost/cobbled+2.000001
+    for i=cache.checked+1,#changes do
+        local tile=changes[i]
+        if W.distance(from,tile)+(to and W.distance(tile,to) or 0)<=radius then return true end
+    end
+    cache.checked=#changes
+end
 function W.path(s,from,to)
     local key=from*(N*N+1)+to
-    local cache=s.map.paths[key]
-    if cache then return cache.path,cache.length end
+    local m=s.map
+    local cache=m.paths[key]
+    if cache and not affected(m.terrainChanges,cache,from,to,cache.length) then return cache.path,cache.length end
     local path,length=search(s,from,to)
-    s.map.paths[key]={path=path,length=length}
+    m.paths[key]={path=path,length=length,checked=#m.terrainChanges}
     return path,length
 end
 function W.depot(s,k)
-    local prior=s.map.depots[k]
-    if prior then return prior.k,prior.cost end
+    local m=s.map
+    local prior=m.depots[k]
+    -- Another store could become nearer, so check distance from the
+    -- start only, regardless of which store won the previous search.
+    if prior and not affected(m.terrainChanges,prior,k,nil,prior.cost) then return prior.k,prior.cost end
     local goal,cost=W.center,1e6
     for _,a in ipairs(s.map.stores) do
-        if W.distance(k,a)*.409<cost then
+        if W.distance(k,a)*cobbled<cost then
             local _,length=W.path(s,k,a)
             if length<cost then cost=length; goal=a end
         end
     end
-    s.map.depots[k]={k=goal,cost=cost}
+    m.depots[k]={k=goal,cost=cost,checked=#m.terrainChanges}
     return goal,cost
 end
 function W.neighbour(s,p,skill)

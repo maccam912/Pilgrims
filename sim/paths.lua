@@ -104,8 +104,8 @@ function P.lay(s,a)
     if a.stairs>0 then C.adjust(s,"tools",-a.stairs,"paths") end
     for _,k in ipairs(a.steps) do
         local id=a.marks[k]
+        if id=="new" or id=="steps" or clearing[id] then tracks[k]=s.tracks[k] end
         if id=="new" then
-            tracks[k]=s.tracks[k]
             W.set_road(s,k,true)
             last[k]=1
         elseif id=="steps" then
@@ -136,11 +136,18 @@ function P.undo(s)
     s.lastPath,s.lastTracks=nil,nil
     for k,mode in pairs(last) do
         local order=s.map.queue[k]
+        local b=s.map.build[k]
+        local prior=tracks and tracks[k]
         if order and order.pave then
             if mode==3 then E.mark(s,k,false) else order.pave=nil end
-        elseif not s.map.build[k] then
+        elseif b and not b.done and b.had_road then
+            -- A pending build hides the road. Undoing it before cancelling
+            -- the build must not bring a piece of the route back later.
+            b.had_road=nil
+            if prior and prior>0 then b.track_before=prior else s.tracks[k]=prior end
+        elseif not b then
             s.roads[k]=nil
-            if mode==1 then s.tracks[k]=tracks and tracks[k] end
+            if mode==1 or prior then s.tracks[k]=prior end
         end
     end
     W.index(s);s.reassign=true
