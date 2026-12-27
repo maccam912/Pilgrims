@@ -52,7 +52,8 @@ local function guidance(s,b,active,rating)
             "Resume service to call a steward. Each opening pays for 24 days."
     end
     if rating<1 then return "Meet the local requirements before the steward can open another term." end
-    local short,reserve=V.shortfall(s,V.program(b,true),C)
+    local short,reserve,home=V.shortfall(s,V.program(b,true),C)
+    if home then return "Village policies protect fuel for homes below 9°C. Split more logs or choose another service." end
     if reserve then return "Only supplies above the reserve are available. Adjust Orders in Stores or select another service." end
     if short then return "Restock the supplies in red or choose another service before the next opening." end
     if not active and b.staff==0 then

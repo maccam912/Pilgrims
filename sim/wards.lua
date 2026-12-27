@@ -70,9 +70,12 @@ function V.shortfall(s,p,C)
     local ok,id,n=C.can(s,p.cost,true)
     if ok then return end
     local name=D.item[id].name
-    local keep=C.reserve(s,id)
-    local details=keep>0 and name.." · "..math.floor(C.spare(s,id)).." free · Reserve "..keep or nil
-    return name.." · "..n.." short",details
+    local keep=C.work_reserve(s,id)
+    local free=math.max(0,math.floor(s.stock[id]-keep))
+    local home=keep>C.reserve(s,id)
+    local label=home and " for homes" or " reserved"
+    local details=keep>0 and name.." · "..free.." free · "..keep..label or nil
+    return name.." · "..n.." short",details,home
 end
 function V.status(s,b,C)
     if not b.done then return "Building" end

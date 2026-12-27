@@ -156,7 +156,7 @@ function B.cost(u,cost,x,y,w,size,s,center,respect)
     local rate=min(1,w/total)
     x=x-(center and total*rate*.5 or 0)
     for _,r in ipairs(bits) do
-        local have=s and (respect and G.core.spare(s,r[2]) or s.stock[r[2]])
+        local have=s and (s.stock[r[2]]-(respect and G.core.work_reserve(s,r[2]) or 0))
         local color=have and have+1e-6<cost[r[2]] and B.red or B.text
         u:icon(r[2],x+size*rate*.5,y,size*rate)
         u:text(r[1],x+(size+4)*rate,y,size*.77*rate,color,"bold","left")

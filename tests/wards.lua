@@ -19,6 +19,27 @@ local function work(s,ticks)
     E.assign(s)
     for i=1,ticks do E.tick(s) end
 end
+for _,kind in ipairs({"bath","hearthcourt"}) do
+    local town,b=base(kind)
+    local cost=kind=="bath" and 2 or 6
+    town.temp=8;town.policy.reserve=30
+    town.stock.firewood=30+cost-1
+    work(town,60)
+    assert(b.cycle==0 and b.wait=="Home fuel reserved" and town.stock.firewood==29+cost)
+    if kind=="hearthcourt" then
+        local missing,detail,home=V.shortfall(town,V.program(b,true),C)
+        assert(missing=="Firewood · 1 short" and detail:find("30 for homes") and home)
+    end
+    town.temp=9
+    assert(not E.block(town,b))
+    town.temp=-8
+    town.stock.firewood=30+cost
+    town.rules={firewood={keep=31}}
+    assert(E.block(town,b))
+    town.rules.firewood.keep=25
+    work(town,60)
+    assert(b.cycle==1 and town.stock.firewood==30)
+end
 do
     -- A reserve can prevent opening even with all the goods in store.
     local town,hall=base("hearthcourt")

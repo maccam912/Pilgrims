@@ -185,6 +185,7 @@ function E.block(s,b,output)
         if V.active(s,b) then return "Active for "..C.units(b.until_day-s.day,"day") end
         if (b.quality or 0)<1 then return "Needs neighbours" end
         local ok,key=C.can(s,V.program(b,true).cost,true)
+        if key=="firewood" and C.home_reserve(s)>C.reserve(s,key) then return "Home fuel reserved" end
         if not ok then return "Needs "..D.item[key].name:lower() end
         return
     end
@@ -212,6 +213,7 @@ function E.block(s,b,output)
     if id=="bath" or id=="tavern" then
         local need=id=="bath" and "firewood" or "ale"
         if s.buff[id]>3 then return "Serving the village" end
+        if id=="bath" and C.fuel_reserved(s,2) then return "Home fuel reserved" end
         if C.spare(s,need)<2 then return "Needs "..D.item[need].name:lower() end
     end
     if id=="clinic" then

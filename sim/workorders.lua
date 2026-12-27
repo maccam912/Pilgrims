@@ -6,9 +6,7 @@ local Q=require("sim.supply")
 local O={term=D.year_length,max=999}
 local floor,ceil,min,max=math.floor,math.ceil,math.min,math.max
 function O.price(id,n) return 8+ceil(n*D.item[id].price*.065) end
-function O.buffer(s,id)
-    return max(C.reserve(s,id),id=="firewood" and s.temp<9 and s.policy.reserve or 0)
-end
+O.buffer=C.work_reserve
 local function path(s,id,book,list)
     if book[id] then return end
     local route,b=Q.select(s,id)

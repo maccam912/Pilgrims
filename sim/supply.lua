@@ -98,7 +98,7 @@ function Q.weather_wait(s,b)
     if id=="hives" and s.temp<6 then return "Bees are resting" end
 end
 function Q.fuel_reserved(s,r)
-    return r.need.firewood and s.stock.firewood-r.need.firewood<s.policy.reserve and s.temp<9
+    return r.need.firewood and C.fuel_reserved(s,r.need.firewood)
 end
 local function route_score(s,r,b)
     if not b then
@@ -152,7 +152,7 @@ function Q.details(s,id,index,site)
         if n then
             local keep=C.reserve(s,key)
             local available=C.spare(s,key)
-            local home=key=="firewood" and s.temp<9 and s.policy.reserve or 0
+            local home=key=="firewood" and C.home_reserve(s) or 0
             local free=max(0,min(available,s.stock[key]-home))
             info.inputs[#info.inputs+1]={id=key,need=n,free=free,keep=keep,home=home,missing=max(0,ceil(n-free-1e-6)),
                 cargo=s.map.cargo[key] or 0}

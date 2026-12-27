@@ -100,10 +100,20 @@ end
 function C.spare(s,id)
     return max(0,s.stock[id]-C.reserve(s,id))
 end
+function C.home_reserve(s)
+    return s.temp<9 and s.policy.reserve or 0
+end
+function C.fuel_reserved(s,n)
+    local reserve=C.home_reserve(s)
+    return reserve>0 and s.stock.firewood-n<reserve
+end
+function C.work_reserve(s,id)
+    return max(C.reserve(s,id),id=="firewood" and C.home_reserve(s) or 0)
+end
 function C.can(s,cost,respect)
-    if respect and s.rules then
+    if respect and (s.rules or cost.firewood) then
         for id,n in pairs(cost) do
-            local room=C.spare(s,id)
+            local room=max(0,s.stock[id]-C.work_reserve(s,id))
             if n>room+1e-6 then return false,id,math.ceil(n-room-1e-6) end
         end
         return true
