@@ -71,7 +71,8 @@ function M.materials(a)
     local u,s,q=a.ui,a.s,a.topic
     local d=D.building[q.id]
     local same=Plans.same(s,q)
-    local x,y,w,h,cx=B.start(a,"Building materials",978,652,"tool_build",same and "PINNED SITE" or "PLANNING")
+    local label=same and (a.speed==0 and "PAUSED  ·  PINNED SITE" or "PINNED SITE") or "PLANNING"
+    local x,y,w,h,cx=B.start(a,"Building materials",978,652,"tool_build",label)
     local valid,note=true,nil
     if q.k then valid,note=W.allowed(s,q.id,q.k) end
     local ok,why,missing=E.available(s,q.id)
@@ -107,11 +108,21 @@ function M.materials(a)
     end
     local help=q.k and "A pin remembers this location. Land and supplies stay available until you build."
         or "Preview a site to pin it while you gather supplies."
-    u:text(help,cx,y+538,20,B.sub,"regular",nil,w-72)
-    if q.k then
-        B.button(a,same and "drop_site" or "pin_site",cx-170,y+h-62,311,65,same and "Unpin" or "Pin site","flag",not same and not valid and "muted" or nil)
+    if same and s.blueprint.pause then
+        help="Time will pause once when you can build. Supplies stay available to the town."
     end
-    B.button(a,"visit_site",cx+(q.k and 170 or 0),y+h-62,311,65,q.k and "View site" or "Preview site","target","gold")
+    if same and (s.blueprint.pause or valid and missing) then
+        local armed=s.blueprint.pause
+        B.button(a,"drop_site",cx-316,y+h-62,243,65,"Unpin","flag")
+        B.button(a,"pause_site",cx-31,y+h-62,303,65,armed and "Cancel pause" or "Pause when ready","clock",armed and "select" or "green")
+        B.button(a,"visit_site",cx+289,y+h-62,295,65,"View site","target","gold")
+    elseif q.k then
+        B.button(a,same and "drop_site" or "pin_site",cx-170,y+h-62,311,65,same and "Unpin" or "Pin site","flag",not same and not valid and "muted" or nil)
+        B.button(a,"visit_site",cx+170,y+h-62,311,65,"View site","target","gold")
+    else
+        B.button(a,"visit_site",cx,y+h-62,311,65,"Preview site","target","gold")
+    end
+    u:text(help,cx,y+538,20,B.sub,"regular",nil,w-72)
     B.done(a)
 end
 return M

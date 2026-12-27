@@ -1209,6 +1209,50 @@ do
     tap("materials");tap("locate:log");assert(v.map.tiles[a.sel].kind=="tree")
     assert(not select(3,E.available(v,"camp")))
 end
+-- A pin may pause once, even when a fast frame would spend its logs.
+-- It does not reserve stock, interrupt a stroke, or place the order.
+do
+    local P=require("tests.play")
+    local v=G.new(7417,1,2)
+    for _,id in ipairs({"cabin","fish","cutter","sawyer"}) do assert(P.place(v,id)) end
+    local k=W.span(v,W.center,true).center
+    v.blueprint={k=k,id="bridge"}
+    a:start(v,1,nil,31);draw()
+    tap("build");tap("blueprint")
+    tap("pause_site");assert(v.blueprint.pause)
+    tap("pause_site");assert(not v.blueprint.pause)
+    tap("pause_site")
+    v=G.restore(G.pack(v))
+    assert(v.blueprint.pause and C.reserve(v,"log")==0)
+    a:start(v,1,nil,32);a:timeAction("three")
+    for i=1,100 do
+        if a.page then break end
+        a:update(.125)
+    end
+    draw()
+    assert(a.page=="materials" and a.topic==v.blueprint and not v.blueprint.pause)
+    assert(a.speed==0 and a.before==8 and a.part<1 and E.available(v,"bridge") and not v.map.build[k])
+    tap("visit_site");assert(a.tool=="bridge" and a.sel==k)
+    local queued=#v.map.news
+    assert(queued>0 and not a.bulletin)
+    local now=v.tick_count
+    a:update(.125);assert(now==v.tick_count and #v.map.news==queued)
+    tap("place");assert(not v.blueprint and v.map.build[k])
+    a:timeAction("pause");assert(a.speed==8)
+
+    -- An occupied site cannot be built. A ready one leaves touch intact.
+    v.stock.log=40
+    v.blueprint={k=W.center,id="cabin",pause=true}
+    a:update(.01);assert(a.speed==8 and v.blueprint.pause)
+    v.blueprint.k=assert(P.site(v,"cabin"))
+    local touch={dragged=true}
+    a.tool="road";a.touch=touch
+    a:update(.125)
+    assert(a.speed==0 and a.touch==touch and not a.page and a.tool=="road" and not v.blueprint.pause)
+    a.touch=nil;a:clear()
+    a:timeAction("pause");a:update(.125)
+    assert(a.speed==8 and not a.page)
+end
 -- Clamping the camera at either end of the valley must leave room for
 -- the flags above the construction bar, even after selecting an outer tile.
 do

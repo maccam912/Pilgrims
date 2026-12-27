@@ -6,6 +6,7 @@ local Valley=require("view.valley")
 local Draw=require("view.draw")
 local V=require("sim.wards")
 local Brush=require("sim.brush")
+local Plans=require("main.blueprint")
 local App={}
 App.__index=App
 function App.new()
@@ -83,6 +84,17 @@ function App:toast(text,bad)
 end
 local function news(a,s)
     local queue=s.map.news
+    if a.tool=="bridge" then
+        -- A two-line bulletin can hide the far flag. Requeue any notice
+        -- that was still on screen when the player opened the preview.
+        if a.bulletin and a.flash>0 and queue then
+            for i=#a.bulletin,1,-1 do
+                if #queue<6 then table.insert(queue,1,a.bulletin[i]) end
+            end
+            a.bulletin=nil;a.flash=0
+        end
+        return
+    end
     if a.page or a.flash>0 or not queue or #queue==0 then return end
     local first=table.remove(queue,1)
     local second=#queue>0 and table.remove(queue,1)
@@ -222,7 +234,12 @@ function App:update(dt)
         self.part=self.part+dt*self.speed*D.ticks/D.day_seconds
         self.walktime=self.walktime+dt*self.speed
         if not self.settings.still then self.scenery=(self.scenery or 0)+dt*(self.speed>1 and 1.38 or 1) end
-        while self.part>=1 and not self.page do
+        while not self.page do
+            if s.blueprint and s.blueprint.pause and Plans.pause(self) then
+                Audio.effect(self,"chime")
+                break
+            end
+            if self.part<1 then break end
             self.part=self.part-1
             local research,clinic,built,tools=s.research,s.buff.clinic,s.built,s.stock.tools
             G.step(s)

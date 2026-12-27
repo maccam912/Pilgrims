@@ -133,7 +133,7 @@ function M.press(a,key,arg)
         if k and a.tool=="bridge" then require("view.bridge").frame(a,k)
         elseif k then Valley.center(a,k) end
         a.repeatBuild=false
-    elseif key=="materials" or key=="blueprint" or key=="pin_site" or key=="drop_site" or key=="visit_site" then
+    elseif key=="materials" or key=="blueprint" or key=="pin_site" or key=="drop_site" or key=="visit_site" or key=="pause_site" then
         require("main.blueprint").act(a,key)
     elseif key=="repeat" then a.repeatBuild=not a.repeatBuild
     elseif key=="place" then

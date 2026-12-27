@@ -70,7 +70,7 @@ function E.place(s,id,k,starter)
     W.index(s); s.reassign=true
     if not starter then
         C.log(s,d.name.." staked out.","build",k)
-        C.fx(s,k,"build",0)
+        C.fx(s,id=="bridge" and W.span(s,k).tiles[1] or k,"build",0)
     end
     return true,starter and "Built" or "Builders will start work",b
 end

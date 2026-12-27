@@ -36,6 +36,7 @@ local function build(s,span,fromFar,save)
     local ok,why,b=E.place(s,"bridge",fromFar and last or first)
     assert(ok,why)
     assert(b.k==span.center and not s.map.far)
+    assert(s.map.effects[#s.map.effects].k==first)
     for _,k in ipairs(span.tiles) do
         assert(s.map.build[k]==b and not s.map.bridges[k])
         assert(not W.allowed(s,"bridge",k) and not W.path(s,span.near,k))

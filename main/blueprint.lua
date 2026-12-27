@@ -17,6 +17,25 @@ function M.same(s,q)
     local p=s.blueprint
     return p and p.id==q.id and p.k==q.k
 end
+-- Check at simulation tick boundaries. At top speed a delivery and the
+-- next workshop batch can both fit in the same rendered frame.
+function M.pause(a)
+    local s=a.s
+    local p=s.blueprint
+    if not p or not p.pause or not E.available(s,p.id) or not W.allowed(s,p.id,p.k) then return end
+    p.pause=nil
+    a.before=a.speed
+    a.speed=0
+    a.part=a.part%1
+    a:dirty()
+    if a.touch or a.pinch then
+        -- Keep the current gesture, including any unfinished brush stroke.
+        a:toast("Paused · "..D.building[p.id].name.." ready in Build")
+    else
+        a:open("materials");a.topic=p
+    end
+    return true
+end
 function M.act(a,key)
     local s=a.s
     if key=="materials" or key=="blueprint" then
@@ -29,6 +48,10 @@ function M.act(a,key)
     local ok,why,missing=E.available(s,q.id)
     if key=="drop_site" then
         s.blueprint=nil;a:dirty();a:back();a:toast("Site unpinned")
+    elseif key=="pause_site" then
+        if not M.same(s,q) then return end
+        s.blueprint.pause=not s.blueprint.pause or nil
+        a:dirty()
     elseif not ok and not missing then a:toast(why,true)
     elseif key=="pin_site" then
         local valid,note=W.allowed(s,q.id,q.k)
