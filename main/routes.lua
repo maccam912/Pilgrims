@@ -3,7 +3,7 @@ local R=G.realm
 local Relay=require("main.relay")
 local Valley=require("view.valley")
 local M={}
-local function wagon(a)
+local function wagon(a,tradeGood)
     -- Only the goal that opened this Roads screen can suggest cargo. Read
     -- progress again in case a previous wagon filled part of the order.
     local source=a.stack[#a.stack]
@@ -13,9 +13,9 @@ local function wagon(a)
         if row.kind=="send" then goal=row end
     end
     a:open("wagon")
-    a.cargo=goal and goal.key or "firewood"
-    a.topic=goal and not goal.ok and math.min(20,goal.need-goal.n) or nil
-    a.freightQty=a.topic or 20
+    a.cargo=tradeGood or goal and goal.key or "firewood"
+    a.topic=goal and not goal.ok and {key=goal.key,left=goal.need-goal.n} or nil
+    a.freightQty=tradeGood and R.trade_load(tradeGood) or a.topic and math.min(20,a.topic.left) or 20
     for i,k in ipairs(G.data.stock_order) do
         if k==a.cargo then a.tab=math.ceil(i/25);break end
     end
@@ -35,7 +35,9 @@ local function change(a,fn)
     cameras[key]=view
     s.realm.cameras=cameras
     a:start(s,a.slot,cameras[s.province] or Valley.origin(),a.savedAt)
-    if a:save(false) then a:toast(note) end
+    local saved=a:save(false)
+    if saved then a:toast(note) end
+    return saved
 end
 function M.press(a,key,action,val,n)
     local s=a.s
@@ -75,6 +77,27 @@ function M.press(a,key,action,val,n)
                 if s.archives[i] and not s.archives[i].over then a.placeId=i; break end
             end
         end
+    elseif key=="partners" then
+        local goal
+        if a.page=="objective" then goal=G.projects.conditions(s,a.topic.n)[a.topic.i].need end
+        local list,count=R.partners(s)
+        a:open("partners")
+        a.topic={list=list,count=count,goal=goal}
+    elseif action=="partner_map" then
+        local previous=a.stack[#a.stack]
+        if previous and previous.page=="roads" then a:back()
+        else a:open("roads",true) end
+        a.placeId=n;a.tab=1;a.index=1
+    elseif action=="partner" then
+        local receiver=s.province
+        if a:save(false) and change(a,function() return R.visit(s,n) end) then
+            a:open("roads")
+            a.placeId=receiver
+            a.flash=0
+            local suggestion=R.suggest(s)
+            wagon(a,suggestion)
+            if not suggestion then a.cargo=nil end
+        end
     elseif action=="land" or action=="logland" then a.placeId=n;a.tab=1;a.index=1
     elseif key=="roadguide" then a:open("roadguide")
     elseif key=="party" then a:open("party");a.pack=1
@@ -91,10 +114,17 @@ function M.press(a,key,action,val,n)
         end)
         a.confirm.positive=true
     elseif key=="wagon" then wagon(a)
-    elseif action=="cargo" then a.cargo=val
+    elseif action=="cargo" then
+        a.cargo=val
+        a.freightQty=math.min(a.freightQty,R.capacity(s,val))
+    elseif action=="adjust_load" then
+        a.freightQty=G.core.clamp(a.freightQty+n,1,R.capacity(s,a.cargo))
+    elseif key=="trade_load" then a.freightQty=R.trade_load(a.cargo) or a.freightQty
     elseif action=="load" then a.freightQty=n
     elseif key=="dispatch" then
-        if a:result(R.send(s,a.placeId,a.cargo,a.freightQty)) then
+        local ok,note=R.send(s,a.placeId,a.cargo,a.freightQty)
+        if a:result(ok,not ok and note) then
+            a.flash=0
             a:changed();a:back();a.tab=2;a.index=1
         end
     else return Relay.press(a,key,action,val,n) end

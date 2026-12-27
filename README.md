@@ -70,6 +70,8 @@ The date opens [the long season forecast](docs/long-seasons.png). A warning give
 
 Each of thirteen valleys has its own river, resources, local conditions and calendar. The charter opens new towns. Founding parties take real people and goods from home. When you leave a town its people wait for you. Freight moves as time passes in any town.
 
+For a Trading partners goal, open [the list of senders](docs/partners.png) in the town that needs the goods. Visit & load switches towns and opens a [wagon addressed back home](docs/wagon.png). Tap Trade min. for the smallest shipment worth at least 80 silver. Silver itself counts as a gift. Check the fee, adjust the load and press Send. Tap the shipment to find its destination. The town gets credit when it receives the goods.
+
 Regional chapters reward steady supplies, expertise and trade. Build [district halls](docs/district-halls.png), commission a [local landmark](docs/landmarks.png), issue merchant orders and decide how to pay for public services. Visit Services to see [which benefit is active](docs/district-renewal.png). You can change the next service or pause renewal without losing the days already paid for. Earn a council seat in each valley. On [the lantern relay](docs/relay.png) you decide which town to visit next, when to hurry and which gifts will get the party home. Compare the rations, fuel and days for each pace before you travel. The lowest costs appear in green. The High council keeps both your first homecoming and your fastest time.
 
 ## Settle beyond the town

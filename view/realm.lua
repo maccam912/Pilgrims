@@ -5,7 +5,7 @@ local M={}
 local floor,min,max=math.floor,math.min,math.max
 local Atlas=require("view.atlas")
 local Relay=require("view.relay")
-local function town_card(a,x,y,w,h)
+local function town_card(a,x,y,w,h,days)
     local u,s,id=a.ui,a.s,a.placeId
     local land=R.lands[id]
     local town=R.town(s,id)
@@ -27,20 +27,26 @@ local function town_card(a,x,y,w,h)
         end
         local purpose=land.purpose
         if id==1 and s.realm.founded==#R.lands then
-            purpose="All thirteen valleys are settled. Each town earns a seat on the High council in civic chapter six."
+            purpose="All thirteen valleys are settled. Finish chapter six to seat each town on the High council."
         end
         u:wrap(purpose,x,y+270,w,22,B.sub,"regular","left",3,27)
         if town.over then
             u:wrap("Bring in fresh settlers to reopen these buildings. Existing supplies and discoveries stay here.",x,y+365,w,21,B.red,"regular","left",3,25)
         elseif not here then
-            local days=R.route(s,id)
-            u:text((days and days.." travel days" or "Pass closed").."   ·   Calendar paused",x,y+365,21,B.aqua,"bold","left",w)
-            local pending=0
-            for _,f in ipairs(s.realm.freight) do if f.to==id then pending=pending+1 end end
-            u:text(pending>0 and C.units(pending,"shipment").." bound for this town" or "Visit to resume the local calendar.",x,y+409,20,B.sub,"regular","left",w)
+            u:text((days and days.." days by wagon" or "Pass closed").."   ·   Calendar paused",x,y+365,21,B.aqua,"bold","left",w)
+            local pending,arrived=0,0
+            for _,f in ipairs(s.realm.freight) do
+                if f.to==id then
+                    if f.due<=s.realm.day then arrived=arrived+1 else pending=pending+1 end
+                end
+            end
+            local line=arrived>0 and C.units(arrived,"shipment").." ready to collect"
+                or pending>0 and C.units(pending,"shipment").." on the road" or "Visit to resume the local calendar."
+            if arrived>0 and pending>0 then line=line.."   ·   "..pending.." on the road" end
+            u:text(line,x,y+409,20,arrived>0 and B.green or B.sub,"regular","left",w)
         else
-            u:text(C.units(town.chapterwork.years,"prosperous year").."   ·   "..C.units(town.chapterwork.loads,"cargo","cargoes").." received",x,y+365,21,B.green,"bold","left",w)
-            u:text("Choose a destination on the painted map.",x,y+409,20,B.sub,"regular","left",w)
+            u:text(C.units(town.chapterwork.years,"prosperous year").."   ·   "..C.units(town.chapterwork.loads,"trade load").." received",x,y+351,21,B.green,"bold","left",w)
+            B.button(a,"partners",cx,y+406,w,59,"Trading partners","cart")
         end
     else
         u:wrap(land.text,x,y+156,w,21,B.text,"regular","left",3,25)
@@ -75,7 +81,7 @@ end
 local function traffic(a,x,y,w,h,cx,history)
     local s,u=a.s,a.ui
     local list=history and s.realm.history or s.realm.freight
-    local from,to=B.pages(a,#list,6,cx,y+h-45,258)
+    local from,to=B.pages(a,#list,history and 6 or 5,cx,y+h-45,258)
     if #list==0 then
         u:icon(history and "folio" or "cart",cx,y+227,145)
         u:text(history and "The first page is blank" or "The passes are quiet",cx,y+361,35,B.gold,"serif")
@@ -85,7 +91,8 @@ local function traffic(a,x,y,w,h,cx,history)
         B.button(a,"tab:1",cx,y+h-88,318,73,"Choose a land","compass","green")
     else
         for i=from,to do
-            local row=list[i]
+            -- Keep the wagon we just sent visible, even on a busy network.
+            local row=list[history and i or #list-i+1]
             local yy=y+132+(i-from)*85
             local key="logland:"..(row.to or row.from or s.province)
             u:rect(cx,yy,w-54,77,B.down(a,key) and B.mid or B.base,1,10)
@@ -95,14 +102,58 @@ local function traffic(a,x,y,w,h,cx,history)
                 u:text(row.note,x+126,yy+13,21,B.text,"regular","left",w-224)
             else
                 u:text(R.name(s,row.from).."  to  "..R.name(s,row.to),x+120,yy-15,21,B.text,"bold","left",w-411)
-                u:text(row.n.." "..D.item[row.key].name:lower(),x+120,yy+16,20,B.sub,"regular","left",w-426)
+                local kind=R.commercial(row) and "Trade" or "Gift"
+                u:text(row.n.." "..D.item[row.key].name:lower().."   ·   "..kind,x+120,yy+16,20,B.sub,"regular","left",w-426)
                 local dt=row.due-s.realm.day
-                u:text(dt>0 and C.units(dt,"day").." left" or "Arrived · Visit to collect",x+w-84,yy,21,dt>0 and B.gold or B.green,"bold","right",264)
+                local lost=R.town(s,row.to).over
+                local status=dt>0 and C.units(dt,"day").." left" or lost and "Held for relief" or "Arrived · Visit to collect"
+                u:text(status,x+w-84,yy,21,dt>0 and B.gold or lost and B.red or B.green,"bold","right",264)
             end
             u:icon("next",x+w-54,yy,25,B.gold)
             u:hit(key,cx,yy,w-50,80)
         end
+        if not history then
+            u:text("Wagons move while any town runs. Tap a load to see its destination.",x+39,y+h-104,21,B.sub,"regular","left",w-78)
+            B.button(a,"tab:1",x+156,y+h-47,246,60,"View lands","chart")
+            if not s.over then B.button(a,"partners",x+w-161,y+h-47,255,60,"Partners","cart","green") end
+        end
     end
+end
+function M.partners(a)
+    local u,s,t=a.ui,a.s,a.topic
+    local x,y,w,h,cx=B.start(a,"Trading partners",1024,661,"cart",s.name)
+    local count=t.goal and (t.count.." / "..t.goal.." partners") or C.units(t.count,"partner")
+    u:text(count.." for "..s.name,x+36,y+120,29,B.text,"serif","left",w-73)
+    u:text("Receive goods worth at least 80 silver in one wagon from each town. Silver gifts do not count.",x+36,y+157,21,B.sub,"regular","left",w-72)
+    local first,last=B.pages(a,#t.list,4,cx+72,y+h-54,252)
+    for i=first,last do
+        local r=t.list[i]
+        local id=r.id
+        local town=s.archives[id]
+        local yy=y+222+(i-first)*88
+        local label=r.loads>0 and C.units(r.loads,"trade load").." received" or "No trade received"
+        local status=town.over and "Needs relief" or r.due and ("Due in "..C.units(r.due-s.realm.day,"day"))
+            or not r.open and "Pass closed" or r.loads>0 and "Partner" or "Available"
+        B.card(u,cx,yy,w-55,81,B.base,B.edge)
+        u:icon(R.lands[id].icon,x+80,yy,60)
+        u:text(town.name,x+128,yy-14,26,B.text,"serif","left",w*.42-122)
+        u:text(label,x+128,yy+16,19,B.sub,"regular","left",w*.42-122)
+        local col=town.over and B.red or r.due and B.gold or r.loads>0 and B.green or B.sub
+        u:text(status,x+w*.45,yy,23,col,"bold","left",w*.55-285)
+        if r.open then
+            B.button(a,"partner:"..id,x+w-156,yy,226,63,"Visit & load","cart",r.rank==1 and "green" or nil)
+        else
+            B.button(a,"partner_map:"..id,x+w-156,yy,226,63,"View lands","chart")
+        end
+    end
+    if #t.list==0 then
+        u:icon("chart",cx,y+305,120)
+        u:wrap("Settle another valley along the Lantern Roads to start trading between towns.",cx,y+419,w*.66,25,B.sub,"regular","center",3,31)
+    else
+        u:text("Visit a sender to review its wagon. You choose what to send.",x+37,y+h-108,21,B.sub,"regular","left",w-74)
+    end
+    B.button(a,"partner_map:"..s.province,x+158,y+h-54,247,62,"View lands","chart")
+    B.done(a)
 end
 function M.roads(a)
     local u,s=a.ui,a.s
@@ -111,8 +162,11 @@ function M.roads(a)
     a.placeId=a.placeId or s.province
     if a.tab==1 then
         local d=min(w*.5,h-134)
-        Atlas.draw(a,x+30,y+106,d)
-        town_card(a,x+d+64,y+104,w-d-97,h-130)
+        local town=s.archives[a.placeId]
+        local days,path
+        if town and not town.over then days,path=R.wagon(s,a.placeId) end
+        Atlas.draw(a,x+30,y+106,d,nil,path)
+        town_card(a,x+d+64,y+104,w-d-97,h-130,days)
     elseif a.tab==4 then Relay.court(a,x,y,w,h,cx)
     else traffic(a,x,y,w,h,cx,a.tab==3) end
     B.done(a)
@@ -227,30 +281,58 @@ function M.wagon(a)
     local rx=x+grid+59
     local rw=x+w-30-rx
     local mx=rx+rw/2
+    if not item then
+        u:icon("cart",mx,y+212,141)
+        u:text("Choose a load",mx,y+332,35,B.light,"serif")
+        u:text(s.name.." to "..target.name,mx,y+387,23,B.gold,"bold","center",rw)
+        u:wrap("No spare materials to suggest. Choose goods from the left, then tap the trade minimum to see what a qualifying load costs.",mx,y+459,rw-24,22,B.sub,"regular","center",5,28)
+        B.done(a)
+        return
+    end
     local ok,note,price,days,cap=R.freight(s,id,item,qty)
+    cap=cap or R.capacity(s,item)
+    local trade=R.trade_load(item)
+    local left=a.topic and a.topic.key==item and a.topic.left
     u:icon(item,rx+42,y+143,81)
     u:text(D.item[item].name,rx+103,y+127,32,B.light,"serif","left",rw-105)
     u:text(s.name.." to "..target.name,rx+102,y+164,19,B.gold,"bold","left",rw-105)
-    B.line(u,mx,y+203,rw)
-    B.choices(u,rx,y+235,"Our stores",floor(s.stock[item]),rw)
-    B.choices(u,rx,y+278,"Their stores",floor(target.stock[item]),rw)
-    B.choices(u,rx,y+321,"Caravan fee",price and (price.." silver") or "—",rw)
-    B.choices(u,rx,y+364,"Time on road",days and (days.." days") or "—",rw)
-    B.line(u,mx,y+392,rw)
-    local quantities={1,5,20,50,100}
-    local suggested=a.topic
-    if suggested and suggested>1 and suggested<20 and suggested~=5 then
-        table.insert(quantities,suggested<5 and 2 or 3,suggested)
+    B.line(u,mx,y+195,rw)
+    B.choices(u,rx,y+222,"Our stores",floor(s.stock[item]),rw)
+    local incoming=0
+    for _,f in ipairs(s.realm.freight) do
+        if f.to==id and f.key==item then incoming=incoming+f.n end
     end
-    if cap and cap>100 then quantities[#quantities+1]=cap end
+    local received=floor(target.stock[item])..(incoming>0 and "  + "..incoming.." due" or "")
+    B.choices(u,rx,y+257,"Their stores",received,rw)
+    B.choices(u,rx,y+292,days and days.." days by wagon" or "Pass closed",price and (price.." silver fee") or "—",rw)
+    B.line(u,mx,y+319,rw)
+    B.button(a,"adjust_load:-1",rx+29,y+362,58,60,false,"minus",qty==1 and "muted" or nil)
+    u:text(qty,rx+rw*.247,y+362,28,B.text,"bold","center",rw*.495-132)
+    B.button(a,"adjust_load:1",rx+rw*.495-29,y+362,58,60,false,"plus",qty==cap and "muted" or nil)
+    if trade then
+        B.button(a,"trade_load",rx+rw*.761,y+362,rw*.47,60,"Trade min.  "..trade,nil,qty==trade and "select" or "green")
+    else
+        u:text("Silver gift",rx+rw*.76,y+362,25,B.gold,"serif")
+    end
+    local quantities={1,5,20,50,100}
+    if cap>100 then quantities[#quantities+1]=cap end
+    if left and left>0 and left<cap then
+        for i,q in ipairs(quantities) do
+            if left==q then break end
+            if left<q then table.insert(quantities,i,left);break end
+        end
+    end
     local step=rw/#quantities
     for i,q in ipairs(quantities) do
         local xx=rx+step*(i-.5)
-        B.button(a,"load:"..q,xx,y+441,step-6,63,q,nil,q==qty and "select" or nil)
+        B.button(a,"load:"..q,xx,y+438,step-6,61,q,nil,q==qty and "select" or nil)
     end
     local value=qty*D.item[item].price
-    u:text(ok and "Cargo value   "..value.." silver" or note,mx,y+509,23,ok and B.green or B.red,"bold",nil,rw)
-    u:text(item~="coin" and value>=80 and "Counts toward opening passes" or "Gift only  ·  Counts from 80 silver",mx,y+545,18,B.sub,nil,nil,rw)
+    local goal=left and ("   ·   "..left.." left to send") or ""
+    local credit=not trade and "Gifts of silver never open passes" or qty>=trade and "Counts toward opening passes" or "Gift only   ·   Trade needs 80 silver in goods"
+    u:text(ok and ("Value   "..value.." silver"..goal) or note,mx,y+504,23,ok and B.green or B.red,"bold",nil,rw)
+    local below=ok and (C.spare(s,item)<qty or C.spare(s,"coin")<price+(item=="coin" and qty or 0))
+    u:text(below and "This load will dip into your reserves" or credit,mx,y+542,19,below and B.red or B.sub,nil,nil,rw)
     B.button(a,"dispatch",mx,y+h-66,rw,72,"Send "..qty.." "..D.item[item].name:lower(),"cart",ok and "gold" or "muted")
     B.done(a)
 end

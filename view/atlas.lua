@@ -22,8 +22,8 @@ function M.draw(a,left,top,d,journey,preview)
     end
     if journey then
         for _,leg in ipairs(journey.legs) do stroke(leg.path,B.green) end
-        stroke(preview,B.light)
     end
+    stroke(preview,journey and B.light or "FFE177")
     for _,pair in ipairs(R.links) do
         local p,q=unpack(pair)
         local x0,y0=at(p);local x1,y1=at(q)
@@ -33,8 +33,10 @@ function M.draw(a,left,top,d,journey,preview)
         for j=1,n-1 do
             local t=j/n
             local x,y=x0*(1-t)+x1*t,y0*(1-t)+y1*t
-            u:box("coinback",x,y,8,8,"34291A",.71)
-            u:box("coinback",x,y,lit and 8 or active and 6 or 4,lit and 8 or active and 6 or 4,lit or (active and "FFF4A1" or "FFE5B6"),journey and not lit and .37 or 1)
+            local rim=lit and not journey and 14 or 8
+            local size=lit and (journey and 8 or 10) or active and 6 or 4
+            u:box("coinback",x,y,rim,rim,"34291A",.71)
+            u:box("coinback",x,y,size,size,lit or (active and "FFF4A1" or "FFE5B6"),(journey or preview) and not lit and .37 or 1)
         end
     end
     for i,land in ipairs(R.lands) do
@@ -58,7 +60,7 @@ function M.draw(a,left,top,d,journey,preview)
             local badge=town and (town.over and "alert" or i==s.province and "home" or "check") or "lock"
             if journey then
                 badge=home and "home" or here and "flag" or journey.seen[i] and "check" or open and "next" or "lock"
-            elseif s.realm.returned then badge="star";color=B.gold end
+            elseif s.realm.returned and town and not town.over and i~=s.province then badge="star";color=B.gold end
             u:icon(badge,x+r*.35,y+r*.33,19,color)
         end
         if not journey or not journey.pending then u:hit((journey and "stop:" or "land:")..i,x,y,max(68,r),max(68,r)) end

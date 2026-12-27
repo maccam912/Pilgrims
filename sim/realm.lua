@@ -280,6 +280,75 @@ function R.found(s,id,pack)
     enter(s,nextTown)
     return true,text
 end
+-- A cart travels faster than a party on foot. Price it with the very
+-- same live services as the route shown on the map.
+function R.wagon(s,id)
+    local days,path=R.route(s,id)
+    if not days then return end
+    local rate=1
+    if W.active(s,nil,"port") then rate=rate*.79 end
+    if W.active(s,nil,"station") then rate=rate*.8 end
+    if s.map.count.milehouse then rate=rate*.7 end
+    if s.realm.crossings and s.realm.crossings[1] then rate=rate*.88 end
+    rate=rate*(1-V.power(s,nil,"quay",2))
+    return max(2,ceil(days*rate)),path,rate
+end
+function R.trade_load(key)
+    if key~="coin" then return ceil(80/D.item[key].price) end
+end
+function R.commercial(f)
+    local minimum=R.trade_load(f.key)
+    return minimum and f.n>=minimum
+end
+-- List potential senders from the recipient's point of view. No archive
+-- needs to be opened or run to check the passes or outstanding manifest.
+function R.partners(s)
+    local due={}
+    for _,f in ipairs(s.realm.freight) do
+        if f.to==s.province and R.commercial(f) then
+            due[f.from]=min(due[f.from] or f.due,f.due)
+        end
+    end
+    local list,count={},0
+    for id=1,#R.lands do
+        local town=s.archives[id]
+        if town then
+            local loads=s.chapterwork.routes[id] or 0
+            local open=not town.over and R.route(s,id)~=nil
+            if loads>0 then count=count+1 end
+            local rank=loads>0 and 3 or due[id] and 2 or open and 1 or 4
+            list[#list+1]={id=id,loads=loads,due=due[id],open=open,rank=rank}
+        end
+    end
+    table.sort(list,function(a,b)
+        if a.rank==b.rank then return a.id<b.id end
+        return a.rank<b.rank
+    end)
+    return list,count
+end
+-- Only suggest a load on the sender's live map. Prefer goods above
+-- target, leave reserves alone and never suggest food, tools or fuel.
+function R.suggest(s)
+    local choice,best
+    for _,key in ipairs({"stone","plank","brick","clay","wool","cloth","glass","paper","hide","flax","ore","log"}) do
+        local need=R.trade_load(key)
+        local room=C.spare(s,key)
+        if room>=need then
+            local extra=s.stock[key]-max(C.target(s,key),C.reserve(s,key))
+            local score=extra>=need and 1+extra/need or room/(room+need)
+            if not best or score>best then choice,best=key,score end
+        end
+    end
+    return choice
+end
+function R.capacity(s,key)
+    local cap=100
+    if W.count(s,"station")>0 then cap=cap+75 end
+    if W.count(s,"port")>0 then cap=cap+75 end
+    if s.chapterwork.stage>=5 then cap=cap*2 end
+    if key=="coin" then cap=cap*5 end
+    return cap
+end
 -- An order is paid at departure. It exists solely in the travelling manifest
 -- until its destination is open and the caravan is due. Imports do not count
 -- as local production, grant knowledge or reset time at their source.
@@ -288,21 +357,10 @@ function R.freight(s,id,key,n)
     if not target or target.over then return false,"Choose a living town" end
     if s.event or s.over then return false,"Council busy" end
     if not D.item[key] or type(n)~="number" or n<1 or n~=floor(n) then return false,"Choose a load" end
-    local days=R.route(s,id)
+    local days,_,rate=R.wagon(s,id)
     if not days then return false,"No open pass" end
-    local rate=1
-    if W.active(s,nil,"port") then rate=rate*.79 end
-    if W.active(s,nil,"station") then rate=rate*.8 end
-    if s.map.count.milehouse then rate=rate*.7 end
-    if s.realm.crossings and s.realm.crossings[1] then rate=rate*.88 end
-    rate=rate*(1-V.power(s,nil,"quay",2))
-    days=max(2,ceil(days*rate))
     local fee=ceil((5+days*1.85+n*.091)*rate*(s.chapterwork.stage>=4 and .74 or 1))
-    local cap=100
-    if W.count(s,"station")>0 then cap=cap+75 end
-    if W.count(s,"port")>0 then cap=cap+75 end
-    if s.chapterwork.stage>=5 then cap=cap*2 end
-    if key=="coin" then cap=cap*5 end
+    local cap=R.capacity(s,key)
     if n>cap then return false,"Capacity  "..cap.." per load",fee,days,cap end
     if #s.realm.freight>=60 then return false,"Collect waiting shipments",fee,days,cap end
     local busy=0
@@ -339,9 +397,7 @@ function R.collect(s)
             table.remove(realm.freight,i)
             local p=s.chapterwork
             p.received[f.key]=(p.received[f.key] or 0)+f.n
-            -- A commercial consignment earns standing only for substantive
-            -- loads. Gifts of silver and ferrying a single item do not qualify.
-            if f.key~="coin" and f.n*D.item[f.key].price>=80 then
+            if R.commercial(f) then
                 p.loads=p.loads+1;p.routes[f.from]=(p.routes[f.from] or 0)+1
             end
             local text=R.name(s,f.from).." delivered "..f.n.." "..D.item[f.key].name:lower().." to "..s.name.."."
@@ -359,9 +415,9 @@ end
 function R.day(s)
     local r=s.realm
     r.day=r.day+1
-    if #r.freight>0 then R.collect(s) end
+    if not s.over and #r.freight>0 then R.collect(s) end
     local p=s.chapterwork
-    if #s.people>=28 and C.beds(s)>=#s.people and s.warm>=.99 and s.fed>=.99 and s.mood>=60 then
+    if not s.over and #s.people>=28 and C.beds(s)>=#s.people and s.warm>=.99 and s.fed>=.99 and s.mood>=60 then
         p.healthy=p.healthy+1
     end
     if s.day%96==0 then

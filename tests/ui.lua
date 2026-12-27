@@ -529,6 +529,35 @@ do
     tap("back");assert(a.topic.n==4 and a.topic.i==5)
     page("council");tap("roads");tap("land:2");tap("wagon")
     assert(a.tab==1 and a.cargo=="firewood" and a.freightQty==20)
+    tap("trade_load");assert(a.freightQty==80)
+    tap("adjust_load:-1");assert(a.freightQty==79)
+    tap("adjust_load:1");assert(a.freightQty==80)
+    tap("cargo:coin");tap("load:875");tap("adjust_load:1");assert(a.freightQty==875)
+    tap("cargo:log");assert(a.freightQty==175)
+    tap("load:1");tap("adjust_load:-1");assert(a.freightQty==1)
+end
+-- The partner goal measures the receiving town. Review a different town's
+-- wagon without spending anything, then follow the delivery back home.
+do
+    local v=G.new(7346)
+    a:start(v,1,nil,20)
+    page("projects",3);tap("objective:5");tap("partners")
+    assert(a.topic.goal==2 and #a.topic.list==0)
+    tap("partner_map:1");tap("back");assert(a.page=="objective" and a.topic.i==5)
+    v.archives[2]=G.localstate(G.new(6872,1,2,2));v.realm.founded=2
+    v.archives[2].stock.cloth=90
+    tap("partners");tap("partner:2")
+    assert(v.province==2 and a.placeId==1 and a.page=="wagon" and a.speed==0)
+    assert(a.cargo=="cloth" and a.freightQty==8 and #v.realm.freight==0 and v.stock.cloth==90)
+    tap("dispatch");assert(v.stock.cloth==82 and a.tab==2 and a.page=="roads" and a.flash==0)
+    tap("logland:1");tap("visit")
+    assert(v.province==1 and a.speed==0 and not a.page)
+    page("council");tap("roads");tap("partners")
+    assert(a.topic.count==0 and a.topic.list[1].due)
+    tap("partner_map:1");tap("back");assert(a.page=="council")
+    require("tests.play").run(v,v.realm.freight[1].due)
+    page("projects",3);tap("objective:5");tap("partners")
+    assert(a.topic.count==1 and a.topic.list[1].loads==1 and not a.topic.list[1].due)
 end
 -- Cover the trip state machine, including leaving the page at a host.
 local before=s

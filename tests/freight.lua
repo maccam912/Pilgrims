@@ -51,3 +51,79 @@ for visit=1,2 do
     if visit==1 then assert(R.visit(s,1)) end
 end
 print("Both shipments counted once, crews and guild plan updated before unpausing")
+
+-- Goods that arrive on the first day of a season are already on hand
+-- when the steward evaluates standing orders.
+local C,P=G.core,require("tests.play")
+local function shipment()
+    local v=G.new(7346)
+    v.realm.founded=2
+    v.archives[2]=G.localstate(G.new(6872,1,2,2))
+    v.stock.coin=500
+    assert(R.send(v,2,"stone",10))
+    return v,v.realm.freight[1].due,v.archives[2]
+end
+do
+    local v,days,town=shipment()
+    town.day=24-days;town.stock.stone=0;town.stock.coin=200
+    town.chapterwork.stage=1
+    assert(G.orders.set(town,"stone",{keep=0,mode=2,line=10,volume=4,requests=false}))
+    assert(R.visit(v,2));P.run(v,days)
+    assert(v.day==24 and v.stock.stone==10 and v.trades.total==0)
+    assert(v.entries["+import"].stone==10 and #v.realm.freight==0)
+end
+
+-- The final day of a lost town must not leave prosperous days to count
+-- again after reopening it. Cargo waits until the relief party gets there.
+for _,healthy in ipairs({74,77}) do
+    local v,due,town=shipment()
+    P.run(v,due-1)
+    town.day=95;town.chapterwork.healthy=healthy
+    for _,p in ipairs(town.people) do p.lifespan=town.day-p.born+1 end
+    assert(R.visit(v,2));P.run(v,1)
+    assert(v.over and v.day==96 and v.realm.day==due and #v.realm.freight==1)
+    assert(v.chapterwork.years==(healthy>=75 and 1 or 0) and v.chapterwork.healthy==0)
+    assert(R.visit(v,1))
+    for i=1,24 do C.add_person(v,22) end
+    for key,n in pairs(R.fare(v,2,1)) do v.stock[key]=math.max(n,v.stock[key]) end
+    assert(R.found(v,2,1))
+    assert(v.chapterwork.healthy==0 and #v.realm.freight==0 and v.chapterwork.received.stone==10)
+end
+print("Seasonal restock, year-end loss, rescue and held cargo passed")
+
+-- Pending partners are distinct senders of complete commercial wagons.
+-- Gifts, split loads and cargo going the other way never qualify.
+do
+    local v=G.new(7346)
+    for _,key in ipairs(G.data.stock_order) do
+        local n=R.trade_load(key)
+        if key=="coin" then
+            assert(not n and not R.commercial{key=key,n=500})
+        else
+            assert(n>=1 and n<=R.capacity(v,key))
+            assert(n*G.data.item[key].price>=80 and (n-1)*G.data.item[key].price<80)
+            assert(R.commercial{key=key,n=n} and not R.commercial{key=key,n=n-1})
+        end
+    end
+    for _,id in ipairs({2,3,4,5,13}) do v.archives[id]=G.localstate(G.new(6872,1,2,id)) end
+    v.archives[2].over="Lost"
+    v.chapterwork.routes[3]=2
+    local function load(from,to,n,day,key)
+        table.insert(v.realm.freight,{from=from,to=to,key=key or "stone",n=n,due=day})
+    end
+    load(4,1,20,9);load(4,1,21,7);load(4,1,99,1,"coin")
+    load(5,1,10,4);load(5,1,11,5);load(5,3,20,3)
+    local list,n=R.partners(v)
+    assert(n==1 and #list==5 and list[1].id==5 and not list[1].due)
+    assert(list[2].id==4 and list[2].due==7 and list[3].loads==2)
+    assert(not list[4].open and not list[5].open)
+    v.realm.day=9
+    assert(R.collect(v)==5 and v.chapterwork.routes[4]==2 and not v.chapterwork.routes[5])
+    assert(select(2,R.partners(v))==2)
+    v.stock.cloth=60
+    assert(R.suggest(v)=="cloth")
+    v.rules={cloth={keep=53},stone={keep=v.stock.stone},log={keep=50}}
+    v.stock.tools=400;v.stock.firewood=350;v.stock.bread=400
+    assert(not R.suggest(v))
+end
+print("Trade thresholds, distinct senders, pass closures and suggested loads passed")

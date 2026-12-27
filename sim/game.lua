@@ -98,8 +98,11 @@ function G.step(s)
     if s.research then C.finish_research(s) end
     if s.tick==0 then
         G.keepsakes.day(s)
+        -- Credit due freight before the opening orders buy the same goods.
+        -- A town's last day also advances the shared calendar.
+        Realm.day(s)
         if not s.over then
-            S.day(s);Realm.day(s);G.almanac.day(s)
+            S.day(s);G.almanac.day(s)
             if #s.map.hamlets>0 then G.hamlets.day(s) end
         end
         if s.reassign then E.assign(s) end
