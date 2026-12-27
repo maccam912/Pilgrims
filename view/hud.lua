@@ -387,7 +387,7 @@ local function inspector(a)
                     or "Busy routes become paths on their own."
                 info={s.tech.roads and "Cobbled path" or "Dirt path",origin.." Lift the path to keep the ground clear."}
             elseif marks<0 then
-                info={"Kept clear","Walking here won't make a path. Allow it to form again or draw one with Paths."}
+                info={"Kept clear","Foot traffic and surveys leave this tile clear. Allow paths again or draw one here by hand."}
             elseif track then
                 info={"Worn grass","If people keep walking here, a faster path will form. Unused tracks fade away."}
             end
@@ -417,6 +417,10 @@ local function inspector(a)
         end
         local can=E.gather_yield(t.kind)
         if t.kind=="ridge" and not can then
+            if marks<0 then
+                B.button(a,"toggle_track",cx,y+h-52,w-40,67,"Allow steps","path","gold")
+                return
+            end
             B.button(a,s.roads[k] and "road" or "survey_to",cx,y+h-52,w-40,67,
                 s.roads[k] and "Edit paths" or "Survey steps","path","gold")
             return
@@ -489,16 +493,26 @@ local function inspector(a)
         desc=b.priority and "Other urgent sites and starred jobs can take every builder. Check jobs or reserve more hands in Policies."
             or "Make urgent to move this home ahead of ordinary construction. Reserve more hands in Policies."
     end
-    local ruins
+    local obstacle,visit
     if span then
         state=(b.done and "Open" or "Building").."   ·   "..C.units(#span.tiles,"river tile")
         desc=b.done and "People and freight can cross here. A path to the far bank can speed up deliveries."
             or "Builders work from the home bank. The crossing opens when the last planks are in place."
         if b.done then
             for _,k in ipairs({span.near,span.far}) do
-                if s.map.tiles[k].kind=="ruin" then
-                    ruins=k
-                    desc="People can cross. Search the ruins on the "..(k==span.near and "home" or "far").." bank to make room for a cart path."
+                local t=s.map.tiles[k]
+                local side=k==span.near and "home" or "far"
+                if t.kind=="ruin" then
+                    obstacle,visit=k,"Find ruins"
+                    desc="People can cross. Search the ruins on the "..side.." bank to make room for a cart path."
+                    break
+                elseif t.kind=="sapling" then
+                    obstacle,visit=k,"Find sapling"
+                    desc="People can cross. The sapling on the "..side.." bank can be cleared in "..C.units((t.grows or s.day)-s.day,"day").."."
+                    break
+                elseif G.paths.kept(s,k) then
+                    obstacle,visit=k,"View landing"
+                    desc="The "..side.." landing is kept clear. Allow paths there before planning a route for carts."
                     break
                 elseif W.site_landing(s,k) then
                     desc="A path across this landing keeps the "..W.land.sites[s.map.tiles[k].site].name:lower().." available for future work."
@@ -549,8 +563,8 @@ local function inspector(a)
         end
     elseif span then
         B.button(a,"look:"..span.far,cx,base+33,w-48,64,"View far bank","target")
-        if ruins then
-            B.button(a,"look:"..ruins,cx,base+126,w-48,64,"Find ruins","ruin","green")
+        if obstacle then
+            B.button(a,"look:"..obstacle,cx,base+126,w-48,64,visit,visit=="Find ruins" and "ruin" or "target","green")
         else
             B.button(a,"survey_to",cx,base+126,w-48,64,"Plan path from hall","path","green",span.far)
         end

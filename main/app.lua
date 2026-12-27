@@ -166,6 +166,7 @@ function App:changed()
 end
 function App:plan_path(k,crossing)
     if not self.origin then
+        if G.paths.kept(self.s,k) then return self:toast("Ground kept clear. Choose another start.",true) end
         local ok,note=G.paths.endpoint(self.s,k)
         if not ok then return self:toast(note,true) end
         self.origin=k;self.survey=nil
@@ -173,7 +174,7 @@ function App:plan_path(k,crossing)
         return true
     end
     if k==self.origin then self.survey=nil;self.flash=0;return true end
-    local plan,note=G.paths.plan(self.s,self.origin,k,nil,crossing)
+    local plan,note=G.paths.plan(self.s,self.origin,k,true,crossing)
     self.survey=plan
     if not plan then return self:toast(note,true) end
     self.flash=0

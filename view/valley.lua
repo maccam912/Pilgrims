@@ -377,6 +377,10 @@ local function live(a,s,u,c)
                     if change then
                         clr=change==1 and "70FFC4" or change==-1 and "FF9F86" or "BA544B"
                         u:box("lozenge",sx,sy,142*z,71*z,clr,change==0 and .22 or .6)
+                    elseif (mode=="survey" or mode=="road") and G.paths.kept(s,k) then
+                        clr="FADA88";ok=true
+                        u:box("lozenge",sx,sy,136*z,68*z,"32402D",.89)
+                        hilites[#hilites+1]={sx,sy,0,"leaf",k}
                     elseif ok and (mode=="bridge" or mode=="fish" or mode=="sawyer" or mode=="mine" or mode=="quarry" or mode=="hamlet" or t.site) then
                         u:box("lozenge",sx,sy,141*z,70*z,"5AFFBC",.47)
                     end
@@ -507,6 +511,11 @@ local function live(a,s,u,c)
             u:box("coinback",x,y,size,size,"F5C177")
             u:box("coinback",x,y,size-4,size-4,"742D1E")
             u:icon(r[4],x,y,size-10)
+        elseif r[4]=="leaf" then
+            -- A nearby roof can cover the protected tile and its outline.
+            local size=min(44,43*z)
+            u:box("coinback",x,y,size,size,"26422D")
+            u:icon("leaf",x,y,size*.78,"FFE6A3")
         elseif r[4]=="path" then
             -- Even at low zoom, show why an unfinished lane has a gap.
             u:box("coinback",x,y,36,36,"523317",.96)

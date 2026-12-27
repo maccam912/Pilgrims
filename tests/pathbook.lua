@@ -19,6 +19,26 @@ do
     assert(not ok and changed and not changed.marks[side] and not changed.marks[k],why)
     assert(P.lay(s,changed) and not s.roads[k] and not s.roads[side])
 end
+-- Protected ground under a yard is never paved. A shed can still receive
+-- deliveries, and taking it down should expose the original opt-out.
+do
+    local s=G.new(13562,1,2)
+    local k=W.key(-8,0)
+    assert(E.road(s,k,true) and E.road(s,k,false))
+    assert(P.kept(s,k) and not P.plan(s,W.center,k,true))
+    assert(E.place(s,"shed",k))
+    require("tests.play").run(s,12,function() return 0 end)
+    s=G.restore(G.pack(s))
+    assert(s.map.build[k].done and not P.kept(s,k))
+    local p
+    for _,item in ipairs(B.report(s).routes) do
+        if item.plan.to==k then p=item.plan end
+    end
+    assert(p and p.marks[k]=="yard" and P.plan(s,k,W.center,true))
+    assert(P.lay(s,p))
+    assert(s.tracks[k]==-1 and not s.roads[k])
+    assert(E.remove(s,k) and P.kept(s,k) and not P.plan(s,W.center,k,true))
+end
 -- Two short storehouse links finish the chapter. The northern one uses
 -- a tool to cross the ridge. The other only needs a tree cut.
 do

@@ -1657,6 +1657,27 @@ do
     assert(a.survey.crossing==span.center)
     for _,key in ipairs(span.tiles) do assert(a.survey.marks[key]=="reuse") end
 end
+-- A protected landing offers a way to allow paths again. A protected
+-- meadow along the approach must be bypassed even after confirmation.
+do
+    local v=G.new(27033,2,2)
+    local span=W.span(v,S.charter.first_span(v))
+    local k=W.key(2,-2)
+    assert(E.place(v,"bridge",span.center,true))
+    assert(E.road(v,k,true) and E.road(v,k,false))
+    assert(E.road(v,span.near,true) and E.road(v,span.near,false))
+    a:start(v,1,nil,20);draw();a:inspect(span.center);draw()
+    tap("look:"..span.near);tap("toggle_track")
+    assert(not v.tracks[span.near] and v.tracks[k]==-1)
+    a:inspect(span.center);draw();tap("survey_to")
+    assert(a.survey.avoidClear and not a.survey.marks[k])
+    tap("survey_lay")
+    assert(not v.roads[k] and v.tracks[k]==-1)
+    tap("finish");tap("road")
+    a:paint(require("sim.brush").visit(v,nil,k));draw()
+    assert(v.roads[k] and not v.tracks[k])
+    tap("brush_undo");assert(v.tracks[k]==-1 and not v.roads[k])
+end
 -- A ruin can block either landing. Find the obstruction before surveying.
 for _,layout in ipairs({{1,1,-28,"near"},{12,4,31,"far"}}) do
     local v=G.new(layout[1],layout[2])

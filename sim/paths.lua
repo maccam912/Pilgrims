@@ -7,6 +7,11 @@ local D=require("sim.data")
 local P={}
 local abs=math.abs
 local clearing={tree=2.15,stone=3.4,ore=4.1}
+-- A path crosses an occupied yard without laying a tile. Keep the
+-- player's choice underneath so it survives demolition.
+function P.kept(s,k)
+    return s.tracks[k]==-1 and not s.map.build[k]
+end
 function P.endpoint(s,k)
     local m=s.map
     local t=m.tiles[k]
@@ -71,14 +76,15 @@ function P.plan(s,from,to,avoidClear,crossing)
         crossing=span.center
         ok,note=P.endpoint(s,span.near)
         if not ok then return nil,note end
+        if avoidClear and P.kept(s,span.near) then return nil,"Home landing kept clear" end
     end
     local keep,reason=reserves(s,from,to)
     if not keep then return nil,reason end
     if keep[from] or keep[to] then return nil,"Leave a deposit for the nearby works" end
-    if avoidClear and (s.tracks[from]==-1 or s.tracks[to]==-1) then return nil,"Ground kept clear" end
+    if avoidClear and (P.kept(s,from) or P.kept(s,to)) then return nil,"Ground kept clear. Tap it to allow paths." end
     local route=W.survey_path(s,from,to,function(k,t,bend)
         if crossing and t.wet and s.map.build[k].k~=crossing then return end
-        if avoidClear and s.tracks[k]==-1 then return end
+        if avoidClear and P.kept(s,k) then return end
         local _,cost=tile(s,from,to,k,t,keep)
         return cost and cost+(bend and .17 or 0)
     end)
