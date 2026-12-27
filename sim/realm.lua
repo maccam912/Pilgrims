@@ -150,6 +150,38 @@ function R.volunteers(s,pack)
     for i=1,min(R.party_size,#candidates) do list[i]=candidates[i].p end
     return list
 end
+-- This part of the check also runs against the frozen records of
+-- potential rescuers. It never needs a town map or advances its clock.
+local function muster(s,id,pack)
+    local adults=0
+    for _,p in ipairs(s.people) do
+        if not p.away and C.adult(s,p) then adults=adults+1 end
+    end
+    if adults<22 then return false,"Adults at home   "..adults.." / 22" end
+    local party=R.volunteers(s,pack)
+    if #party<R.party_size then return false,"Available volunteers   "..#party.." / "..R.party_size end
+    local paid,key,n=C.can(s,R.fare(s,id,pack))
+    if not paid then return false,"Short "..n.." "..D.item[key].name:lower() end
+    return true,"Road open",party
+end
+function R.rescuers(s)
+    local info={}
+    local selected
+    for i=1,#R.lands do
+        local town=s.archives[i]
+        if town and not town.over then
+            local ready,note=muster(town,s.province,1)
+            local pack=1
+            for k=2,#R.packs do
+                if ready then break end
+                if muster(town,s.province,k) then pack=k;ready=true end
+            end
+            info[i]={pack=pack,ready=ready,note=ready and (R.packs[pack].name.." party ready") or note}
+            if not selected or ready and not info[selected].ready then selected=i end
+        end
+    end
+    return selected,info
+end
 function R.can_found(s,id,pack)
     local target=R.town(s,id)
     if not R.lands[id] or target and not target.over then return false,"Already settled" end
@@ -162,13 +194,7 @@ function R.can_found(s,id,pack)
         if W.count(s,"station")==0 then return false,"Build a freight yard" end
         if not s.chartered then return false,"Seal the local charter" end
     end
-    if C.summary(s).adults<22 then return false,"Need 22 adults at home" end
-    local party=R.volunteers(s,pack)
-    if #party<R.party_size then return false,"Available volunteers  "..#party.." / "..R.party_size end
-    local cost=R.fare(s,id,pack)
-    local paid,key,n=C.can(s,cost)
-    if not paid then return false,"Short "..n.." "..D.item[key].name:lower() end
-    return true,"Road open",party
+    return muster(s,id,pack)
 end
 -- Capture exactly one level. The old town's procedural map and the shared
 -- campaign itself never appear inside another town's archive.

@@ -34,8 +34,12 @@ function M.press(a,key,arg)
     elseif key=="title" then
         if a:save(false) then a:clear();a.s=nil;a.slot=nil;a.flash=0 end
     elseif key=="retry" then
-        a:ask("A fresh start?", "Begin this valley again with the founding group. The old settlement will be replaced.","Start again","loop",function()
-            a.seed=s.seed;a.region=s.region;a.mode=s.mode;a:found(a.slot)
+        local home=G.realm.town(s,1)
+        local count=s.realm.founded
+        local what=count==1 and "the town" or count==2 and "both towns" or "all "..count.." towns"
+        local note="Begin again in "..home.name.." with twelve settlers. This replaces "..what.." in save slot "..a.slot.."."
+        a:ask("A fresh start?",note,"Start again","loop",function()
+            a.seed=home.seed;a.region=home.region;a.mode=home.mode;a:found(a.slot)
         end)
     elseif key=="save" then a:save(true)
     elseif key=="guide" or key=="settings" or key=="credits" then a:open(key)

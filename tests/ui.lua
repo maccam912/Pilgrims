@@ -559,6 +559,46 @@ do
     page("projects",3);tap("objective:5");tap("partners")
     assert(a.topic.count==1 and a.topic.list[1].loads==1 and not a.topic.list[1].due)
 end
+-- A fallen town can look for help, never run its empty workshops or
+-- escape to the village through a chapter or a relay shortcut.
+do
+    local v=G.new(7346,4,3)
+    local lost=G.new(107,1,3,2)
+    local donor=G.new(363,1,3,3)
+    for i=1,24 do C.add_person(donor,22) end
+    local fare=G.realm.fare(donor,2,2)
+    for key,n in pairs(fare) do donor.stock[key]=n end
+    donor.stock.grain=0
+    local money=donor.stock.coin
+    v.realm.founded=3
+    v.realm.returned={name="Alder Falls"}
+    v.archives[2]=G.localstate(lost)
+    v.archives[3]=G.localstate(donor)
+    assert(G.realm.visit(v,2))
+    v.people={};v.over="No adults remain to tend the hearths."
+    a:start(v,1,nil,20);draw()
+    local function safe()
+        assert(a.page=="roads")
+        for _,hit in ipairs(a.ui.hits) do
+            local key=hit.key
+            assert(key~="projects" and key~="party" and key~="partners" and key~="tab:4" and key~="resume_relay")
+        end
+    end
+    tap("roads");safe();assert(a.placeId==3 and a.relief[3].ready and a.relief[3].pack==2)
+    tap("land:2");safe();tap("land:13");safe();tap("tab:2");safe();tap("tab:3");safe()
+    tap("back");assert(a.page=="over")
+    tap("roads");tap("plan_relief")
+    assert(a.page=="party" and a.placeId==2 and v.province==3 and a.pack==2 and a.speed==0)
+    tap("depart");tap("back");assert(v.stock.coin==money)
+    tap("depart");tap("confirm")
+    assert(not a.page and v.province==2 and not v.over and #v.people==10 and v.archives[3].stock.coin==0)
+    v.archives[1].over="Lost";v.archives[3].over="Lost";v.over="Lost"
+    a:start(v,1,nil,20);draw()
+    tap("retry");assert(a.confirm.note:find("all 3 towns") and a.confirm.note:find(G.name(7346)))
+    tap("back");assert(a.page=="over" and a.s.realm.founded==3)
+    tap("retry");tap("confirm")
+    assert(a.s.province==1 and a.s.seed==7346 and a.s.mode==3 and a.s.region==4 and a.s.realm.founded==1)
+end
 -- Cover the trip state machine, including leaving the page at a host.
 local before=s
 s=G.new(7346)

@@ -182,14 +182,24 @@ function M.confirm(a)
 end
 function M.over(a)
     local s,u=a.s,a.ui
-    local x,y,w,h,cx=B.start(a,"The last hearth",712,506,"cabin")
+    local living=G.realm.summary(s).living
+    local x,y,w,h,cx=B.start(a,living>0 and "A silent hearth" or "The last hearth",746,524,"cabin",s.name)
     u:icon("cabin_snow",cx,y+166,137)
     u:text(s.over,cx,y+271,25,B.light,"serif",nil,w-60)
     u:text(C.date(s).."  ·  Peak population "..s.high,cx,y+320,21,B.sub)
-    local cause=s.last_death=="exposure" and "Keep firewood and coats in reserve before the first frost." or "Check days of food and protect a winter source of meals."
+    local advice={exposure="Keep firewood and coats in reserve before the first frost.",
+        hunger="Check days of food and protect a winter source of meals.",
+        illness="Stock herbs and keep homes near a well to limit illness.",
+        ["old age"]="Make room for children and newcomers before a generation grows old."}
+    local cause=advice[s.last_death] or "Keep morale up so families stay through the winter."
+    if living>0 then
+        cause="A relief party of ten can reopen "..s.name..". Your buildings, stores and discoveries will wait."
+    elseif s.realm.founded>1 then
+        cause="All "..s.realm.founded.." hearths have gone dark. A new journey starts back in "..G.realm.name(s,1).."."
+    end
     u:wrap(cause,cx,y+361,w-84,20,B.sub,"regular","center",2)
-    if G.realm.summary(s).living>0 then B.button(a,"roads",cx-163,y+h-56,303,68,"Visit a town","chart","gold")
-    else B.button(a,"retry",cx-163,y+h-56,303,68,"Try this valley",nil,"gold") end
+    if living>0 then B.button(a,"roads",cx-163,y+h-56,303,68,"Find help","chart","gold")
+    else B.button(a,"retry",cx-163,y+h-56,303,68,s.realm.founded>1 and "Restart journey" or "Try this valley",nil,"gold") end
     B.button(a,"title",cx+163,y+h-56,303,68,"Return to title")
     B.done(a)
 end

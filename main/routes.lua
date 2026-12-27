@@ -73,9 +73,17 @@ function M.press(a,key,action,val,n)
         a:open("roads")
         a.placeId=s.province
         if s.over then
-            for i=1,#R.lands do
-                if s.archives[i] and not s.archives[i].over then a.placeId=i; break end
-            end
+            a.reliefFrom,a.relief=R.rescuers(s)
+            a.placeId=a.reliefFrom
+        end
+    elseif key=="plan_relief" then
+        local destination,pack=s.province,a.relief[a.placeId].pack
+        if a:save(false) and change(a,function() return R.visit(s,a.placeId) end) then
+            a.flash=0
+            a:open("roads")
+            a.placeId=destination
+            a:open("party")
+            a.pack=pack
         end
     elseif key=="partners" then
         local goal
@@ -108,7 +116,11 @@ function M.press(a,key,action,val,n)
         local id,kit=a.placeId,a.pack
         local ok,why=R.can_found(s,id,kit)
         if not ok then a:toast(why,true);return end
-        a:ask("Take the pass?", "Ten volunteers will leave "..s.name.." with their supplies. You can return to either town from the Lantern Roads.", "Set out", "chart", function()
+        local town=s.archives[id]
+        local title=(town and "Reopen " or "Settle ")..R.name(s,id).."?"
+        local text="Ten volunteers will leave "..s.name.." with the "..R.packs[kit].name.." supplies. "
+        text=text..(town and ("The town will resume on "..G.core.date(town)..".") or "You can visit either town from the Lantern Roads.")
+        a:ask(title,text,"Set out","chart",function()
             if not a:save(false) then return end
             change(a,function() return R.found(s,id,kit) end)
         end)

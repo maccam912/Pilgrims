@@ -12,7 +12,7 @@ local function town_card(a,x,y,w,h,days)
     local cx=x+w/2
     local ring=R.gates[land.ring]
     local here=id==s.province
-    local title=town and (here and "YOU ARE HERE" or town.over and "HEARTH GONE DARK" or "SETTLED") or ring.title:upper()
+    local title=town and (town.over and "HEARTH GONE DARK" or here and "YOU ARE HERE" or "SETTLED") or ring.title:upper()
     u:text(title,x,y+12,18,town and town.over and B.red or B.gold,"bold","left")
     u:text(R.name(s,id),x,y+56,40,B.light,"serif","left",w-100)
     u:icon(land.icon,x+w-44,y+43,84)
@@ -32,6 +32,10 @@ local function town_card(a,x,y,w,h,days)
         u:wrap(purpose,x,y+270,w,22,B.sub,"regular","left",3,27)
         if town.over then
             u:wrap("Bring in fresh settlers to reopen these buildings. Existing supplies and discoveries stay here.",x,y+365,w,21,B.red,"regular","left",3,25)
+        elseif s.over then
+            local party=a.relief[id]
+            u:text("Relief for "..s.name,x,y+361,23,B.light,"serif","left",w)
+            u:text(party.note,x,y+404,22,party.ready and B.green or B.red,"bold","left",w)
         elseif not here then
             u:text((days and days.." days by wagon" or "Pass closed").."   ·   Calendar paused",x,y+365,21,B.aqua,"bold","left",w)
             local pending,arrived=0,0
@@ -60,7 +64,15 @@ local function town_card(a,x,y,w,h,days)
             u:text(r.have.." / "..r.need,x+w-5,yy,20,col,"bold","right",110)
         end
     end
-    if here then
+    if s.over then
+        if town and not town.over then
+            B.button(a,"visit",x+w*.235,y+h-37,w*.45,72,"Visit town","home","green")
+            B.button(a,"plan_relief",x+w*.744,y+h-37,w*.495,72,"Plan relief","chart","gold")
+        else
+            local source=a.reliefFrom
+            if source then B.button(a,"land:"..source,cx,y+h-37,w,72,"View "..R.name(s,source),"home","green") end
+        end
+    elseif here then
         B.button(a,"roadguide",x+w*.246,y+h-37,w*.474,72,"Road guide","scroll","green")
         if s.realm.journey then
             B.button(a,"resume_relay",x+w*.756,y+h-37,w*.468,72,"Resume relay","lantern","gold")
@@ -68,11 +80,8 @@ local function town_card(a,x,y,w,h,days)
             B.button(a,"projects",x+w*.756,y+h-37,w*.468,72,"Chapters",D.monuments[s.province],"gold")
         end
     elseif town and not town.over then
-        if s.over then B.button(a,"visit",cx,y+h-37,w,72,"Visit town","home","gold")
-        else
-            B.button(a,"wagon",x+w*.244,y+h-37,w*.476,72,"Send cargo","cart","green")
-            B.button(a,"visit",x+w*.752,y+h-37,w*.476,72,"Visit","home","gold")
-        end
+        B.button(a,"wagon",x+w*.244,y+h-37,w*.476,72,"Send cargo","cart","green")
+        B.button(a,"visit",x+w*.752,y+h-37,w*.476,72,"Visit","home","gold")
     else
         local open=R.open(s,id) and not s.over
         B.button(a,"party",cx,y+h-37,w,72,town and "Plan relief" or open and "Plan expedition" or "Check requirements","chart",open and "gold" or nil)
@@ -158,13 +167,14 @@ end
 function M.roads(a)
     local u,s=a.ui,a.s
     local x,y,w,h,cx=B.start(a,"Lantern Roads",1120,678,"compass",s.realm.founded.." / "..#R.lands.." TOWNS")
-    B.tabs(a,{"Lands","Cargo","History","High council"},"tab",a.tab,cx+33,y+39,w*.471,57)
+    local tabs=s.over and {"Lands","Cargo","History"} or {"Lands","Cargo","History","High council"}
+    B.tabs(a,tabs,"tab",a.tab,cx+33,y+39,w*.471,57)
     a.placeId=a.placeId or s.province
     if a.tab==1 then
         local d=min(w*.5,h-134)
         local town=s.archives[a.placeId]
         local days,path
-        if town and not town.over then days,path=R.wagon(s,a.placeId) end
+        if town and not town.over and not s.over then days,path=R.wagon(s,a.placeId) end
         Atlas.draw(a,x+30,y+106,d,nil,path)
         town_card(a,x+d+64,y+104,w-d-97,h-130,days)
     elseif a.tab==4 then Relay.court(a,x,y,w,h,cx)
@@ -230,7 +240,7 @@ function M.party(a)
         u:text(p.skill.."  ·  "..C.age(s,p).." yr",xx+36,yy+11,16,B.sub,nil,"left",lw*.5-44)
     end
     if #party<10 then
-        u:wrap("Ages 18–50. Free of illness, deliveries and young dependants.",left,y+535,lw,18,B.sub,"regular","left",2,21)
+        u:wrap("Ages 18–50 and health 70+. No illness, young dependants, classes, trips or deliveries.",left,y+527,lw,18,B.sub,"regular","left",2,21)
     end
     u:rect(rx-19,y+396,1.5,333,B.edge)
     u:text("Cargo and travel costs",rx,y+249,24,B.gold,"serif","left")
