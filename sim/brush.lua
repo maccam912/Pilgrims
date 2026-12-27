@@ -90,7 +90,7 @@ function B.apply(s,t)
     local count=0
     for k,change in pairs(t.cells) do
         if change~=0 and t.lay~=not not s.roads[k] and W.allowed(s,"road",k) then
-            stroke.tiles[k]={track=s.tracks[k],survey=s.lastPath and s.lastPath[k]}
+            stroke.tiles[k]={track=s.tracks[k],survey=s.lastPath and s.lastPath[k],formed=W.formed(s,k)}
             if s.lastPath then s.lastPath[k]=nil end
             W.set_road(s,k,t.lay)
             count=count+1
@@ -111,7 +111,7 @@ function B.undo(s,stroke)
                 or t.kind and t.kind~="ridge" then return false,"Land changed since this stroke" end
     end
     for k,v in pairs(stroke.tiles) do
-        W.set_road(s,k,not stroke.lay)
+        W.set_road(s,k,not stroke.lay,v.formed)
         s.tracks[k]=v.track
         if s.lastPath then s.lastPath[k]=v.survey end
     end

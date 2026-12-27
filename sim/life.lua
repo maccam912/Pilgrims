@@ -210,7 +210,12 @@ function L.close_season(s)
 end
 function L.advance(s)
     s.day=s.day+1
-    W.paths_at_dawn(s)
+    local path=W.paths_at_dawn(s)
+    if path and not s.pathNotice then
+        s.pathNotice=true
+        C.log(s,"Foot traffic has worn a faster path. See new paths in the Path book.","path",path)
+        if not s.policy.quiet then C.announce(s,"Footsteps have made a new path","path") end
+    end
     Almanac.dawn(s)
     s.temp,s.sky,s.weather=C.weather(s)
     s.snowpack=C.snowcover(s)

@@ -87,7 +87,7 @@ function E.remove(s,k)
     for i,v in ipairs(s.buildings) do if v==b then table.remove(s.buildings,i); break end end
     for id,n in pairs(d.cost) do C.adjust(s,id,b.done and floor(n*.5) or n,"salvage") end
     if not b.done and b.clearing then W.change(s,k,b.growth_before or -1) end
-    if b.had_road then s.roads[k]=true end
+    if b.had_road then s.roads[k]=b.had_road end
     if not b.done and b.track_before then s.tracks[k]=b.track_before end
     for _,p in ipairs(s.people) do
         if p.job==b.k then p.job=nil; p.progress=0 end

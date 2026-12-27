@@ -329,7 +329,10 @@ local function inspector(a)
         local track=not t.kind and (marks>=W.faint_marks or marks<0)
         if not t.kind then
             if s.roads[k] then
-                info={"Path","Busy routes become paths on their own. Lift this path to keep the ground clear."}
+                local day=W.formed(s,k)
+                local origin=day and "Foot traffic formed this path on "..C.date({day=day}).."."
+                    or "Busy routes become paths on their own."
+                info={s.tech.roads and "Cobbled path" or "Dirt path",origin.." Lift the path to keep the ground clear."}
             elseif marks<0 then
                 info={"Kept clear","Walking here won't make a path. Allow it to form again or draw one with Paths."}
             elseif track then

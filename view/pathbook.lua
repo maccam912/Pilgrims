@@ -22,9 +22,14 @@ end
 local function track(a,r,x,y,w)
     local u=a.ui
     u:icon("path",x+49,y,51,B.green)
-    u:text(r.n<0 and "Kept clear" or "Worn grass",x+94,y-14,27,B.text,"serif","left")
+    local label=r.day and (a.s.tech.roads and "Cobbled path" or "Dirt path") or r.n<0 and "Kept clear" or "Worn grass"
+    u:text(label,x+94,y-14,27,B.text,"serif","left")
     u:text(location(a.s,r.k),x+95,y+16,19,B.sub,"regular","left")
-    if r.n<0 then
+    if r.day then
+        u:text(C.date(r),x+w*.43,y-14,23,B.text,"bold","left",w*.57-221)
+        local days=a.s.day-r.day
+        u:text(days==0 and "Formed today" or C.units(days,"day").." ago",x+w*.43,y+16,19,B.sub,"regular","left")
+    elseif r.n<0 then
         u:text("Footprints disabled",x+w*.43,y,22,B.sub,"regular","left")
     else
         local pct=math.min(100,math.floor(100*r.n/W.path_marks))
@@ -36,16 +41,18 @@ end
 function M.draw(a)
     local u,r=a.ui,a.topic
     local x,y,w,h,cx=B.start(a,"Path book",970,648,"tool_road")
-    B.tabs(a,{"Routes","Footprints"},"tab",a.tab,cx+105,y+40,w-458,58)
+    B.tabs(a,{"Routes","Footprints","New paths"},"tab",a.tab,cx+103,y+40,w-392,58)
     local paths=a.tab==1
-    local list=paths and r.routes or r.tracks
+    local list=paths and r.routes or a.tab==2 and r.tracks or r.formed
     local goal=r.goal and ("Chapter "..r.chapter.."   ·   "..r.laid.." / "..r.goal.." path tiles") or C.units(r.laid,"path tile")
     u:text(goal,x+35,y+118,27,B.text,"serif","left",w*.51)
     local faster=math.floor((1-W.road_cost(a.s))*100+.5).."% less travel time"
     u:text(r.queued.." on order   ·   "..faster,x+w-35,y+118,21,B.green,"bold","right",w*.45)
     local hint=paths and "From the hall to a crossing, storehouse or distant site. Preview before laying."
         or "Busy ground becomes a path on its own. Light tracks fade when people stop using them."
-    if paths and r.need and a.index==1 and list[1] then
+    if a.tab==3 then
+        hint=C.units(#list,"tile").." formed by foot traffic since records began. Newest first."
+    elseif paths and r.need and a.index==1 and list[1] then
         local left=r.need-list[1].plan.add
         hint=C.units(r.need,"more tile").." needed. "..(left<=0 and "The first route would meet the goal once work is complete."
             or "After the first route, "..C.units(left,"tile").." would still be needed.")
@@ -65,6 +72,7 @@ function M.draw(a)
     if #list==0 then
         local msg=paths and "No new routes here yet. Choose your own destination on the map."
             or "No worn grass yet. Check back after a few days of regular trips across open land."
+        if a.tab==3 then msg="New paths will appear here when enough people walk the same ground. Follow their progress in Footprints." end
         u:icon(paths and "tool_map" or "tool_road",cx,y+h*.45,99)
         u:wrap(msg,cx,y+h*.61,w*.68,24,B.sub,"regular","center",3,31)
     end

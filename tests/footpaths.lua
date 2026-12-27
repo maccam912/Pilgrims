@@ -15,6 +15,29 @@ local function trip(s,from,to,stroll,freight)
 end
 local k,mid,far=W.key(1,0),W.key(2,0),W.key(3,0)
 do
+    local B,Book=require("sim.brush"),require("sim.pathbook")
+    local s=G.new()
+    assert(#Book.report(s).formed==0)
+    s.tracks[k]=W.path_marks;s.tracks[mid]=W.path_marks
+    Play.run(s,1)
+    assert(s.pathNotice and W.formed(s,k)==1 and W.formed(s,mid)==1)
+    s.tracks[far]=W.path_marks
+    Play.run(s,1)
+    local n=0
+    for _,log in ipairs(s.journal) do if log.kind=="path" then n=n+1;assert(log.k==k) end end
+    assert(n==1)
+    local rows=Book.report(reload(s)).formed
+    assert(#rows==3 and rows[1].k==far and rows[1].day==2 and rows[2].k==k and rows[3].k==mid)
+    local ok,_,stroke=B.apply(s,B.visit(s,nil,k))
+    assert(ok and not W.formed(s,k))
+    assert(B.undo(s,stroke) and W.formed(s,k)==1)
+    assert(E.place(s,"cabin",k))
+    s=reload(s)
+    assert(not W.formed(s,k) and E.remove(s,k) and W.formed(s,k)==1)
+    assert(E.road(s,k,false) and E.road(s,k,true))
+    assert(not W.formed(s,k) and #Book.report(s).formed==2)
+end
+do
     local s=G.new()
     s.tracks=nil -- pre-footpath journal
     s=reload(s)

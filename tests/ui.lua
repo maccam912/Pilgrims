@@ -959,6 +959,9 @@ do
     tap("toggle_track");assert(not v.tracks[k])
     v.tracks[k]=W.path_marks
     W.paths_at_dawn(v);draw();assert(v.roads[k])
+    a:clear();draw();tap("road");tap("pathbook");tap("tab:3")
+    assert(a.topic.formed[1].k==k)
+    tap("look:"..k);assert(a.sel==k)
     tap("lift_path");assert(not v.roads[k] and v.tracks[k]==-1)
     tap("build_here");assert(a.anchor==k)
 end

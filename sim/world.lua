@@ -300,8 +300,14 @@ W.path_marks=192
 W.faint_marks=32
 local cobbled=.409
 function W.road_cost(s) return s.tech.roads and cobbled or .55 end
-function W.set_road(s,k,lay)
-    if lay then s.roads[k]=true; s.tracks[k]=nil
+-- Older paths and hand-laid tiles carry true. Paths worn into the ground
+-- record the local day they formed. Both are traversable immediately.
+function W.formed(s,k)
+    local value=s.roads[k]
+    return type(value)=="number" and value or nil
+end
+function W.set_road(s,k,lay,day)
+    if lay then s.roads[k]=day or true; s.tracks[k]=nil
     else s.roads[k]=nil; s.tracks[k]=-1 end
 end
 local function tread(s,k,stroll)
@@ -312,19 +318,20 @@ local function tread(s,k,stroll)
     if n>=0 then s.tracks[k]=n+(stroll and 1 or 8) end
 end
 function W.paths_at_dawn(s)
-    local changed=false
+    local first
     for k,n in pairs(s.tracks) do
         if n>=W.path_marks then
             if W.allowed(s,"road",k) then
-                W.set_road(s,k,true)
-                changed=true
+                W.set_road(s,k,true,s.day)
+                if not first or k<first then first=k end
             else s.tracks[k]=nil end
         elseif n>0 then
             s.tracks[k]=n>2 and n-2 or nil
         end
     end
     -- Reprice all routes once, even when a whole lane opens together.
-    if changed then W.index(s);s.reassign=true end
+    if first then W.index(s);s.reassign=true end
+    return first
 end
 
 -- Cardinal movement uses a weighted A* search. Roads change actual travel time.
