@@ -141,13 +141,16 @@ end
 function W.index(s)
     local m=s.map
     local live=m.paths~=nil
-    m.build={}; m.stores={}; m.bytype={}; m.bridges={}; m.queue={}
+    m.build={}; m.stores={}; m.bytype={}; m.bridges={}; m.landings={}; m.queue={}
     m.count={}; m.far=false
     for _,b in ipairs(s.buildings) do
         m.build[b.k]=b
         local d=D.building[b.type]
         if b.type=="bridge" then
-            for _,k in ipairs(W.span(s,b.k).tiles) do
+            -- Protect both approaches from planting as soon as work starts.
+            local span=W.span(s,b.k)
+            m.landings[span.near]=true;m.landings[span.far]=true
+            for _,k in ipairs(span.tiles) do
                 m.build[k]=b
                 if b.done then m.bridges[k]=true end
             end
@@ -237,10 +240,18 @@ end
 -- eventual crew. The building's own tile will be cleared before work starts.
 function W.tree_options(s,k)
     local trees,empty={},{}
-    local far=s.map.tiles[k].far
+    local m,pin=s.map,s.blueprint
+    local far,b=m.tiles[k].far,m.build[k]
+    local clearcut=b and b.type=="forester" and b.recipe==3
+    -- Pinning or moving a bridge does not rebuild the map.
+    local span=pin and pin.id=="bridge" and W.span(s,pin.k)
+    local pinned=span and (far and span.far or span.near)
     W.near(s,k,D.building.forester.radius,function(q)
         if q.k~=k and q.far==far and not q.wet and not q.site
-                and not s.map.build[q.k] and not s.map.queue[q.k] and not s.roads[q.k] then
+                and not m.build[q.k] and not m.queue[q.k] and not s.roads[q.k] then
+            -- Thin & plant replaces a felled tree with a sapling. Only
+            -- clear-cut can take an older tree without blocking the survey.
+            if (m.landings[q.k] or q.k==pinned) and not (clearcut and q.kind=="tree") then return end
             if q.kind=="tree" then trees[#trees+1]=q.k
             elseif not q.kind then
                 -- Leave worn lanes and ground marked Keep clear open.

@@ -126,6 +126,52 @@ do
     assert(#free==1 and free[1]==trees[1] and #empty==0)
 end
 
+-- A sapling on either landing can block a path survey for a season.
+-- Pins change without rebuilding the map. A cancelled site frees both banks.
+do
+    local s=G.new(27033,2,2)
+    local span=W.span(s,W.key(0,-2),true)
+    local function contains(list,k)
+        for _,q in ipairs(list) do if q==k then return true end end
+        return false
+    end
+    local function check(open)
+        for _,k in ipairs({span.near,span.far}) do
+            local _,empty=W.tree_options(s,k-2*W.N)
+            assert(contains(empty,k)==open and contains(empty,k-W.N))
+        end
+    end
+    check(true)
+    s.blueprint={id="bridge",k=span.center}
+    check(false)
+    s.blueprint=nil
+    check(true)
+    s.stock.plank=5
+    assert(E.place(s,"bridge",span.center))
+    check(false)
+    assert(E.remove(s,span.center))
+    check(true)
+    assert(E.place(s,"bridge",span.center))
+    Play.run(s,10)
+    assert(s.map.bridges[span.center])
+    s=G.restore(G.pack(s))
+    check(false)
+    local k,planted=span.far-W.N,0
+    assert(E.place(s,"forester",k,false,2))
+    Play.run(s,14)
+    W.near(s,k,4,function(t) if t.kind=="sapling" then planted=planted+1 end end)
+    assert(planted>0 and not s.map.tiles[span.far].kind)
+    assert(G.paths.plan(s,W.center,span.far,true,span.center))
+    -- A mature tree from an older town must not start another regrowth
+    -- cycle on the landing. A clear-cut can still harvest it.
+    W.change(s,span.far,-1)
+    local b=s.map.build[k]
+    assert(E.cycle(s,b) and b.recipe==3)
+    assert(contains(W.tree_options(s,k),span.far))
+    assert(E.cycle(s,b) and b.recipe==1)
+    assert(not contains(W.tree_options(s,k),span.far))
+end
+
 -- Hunters still benefit from marked trees until they are felled. A new
 -- lodge forecasts the cleared forest and any competing lodge under way.
 do
