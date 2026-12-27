@@ -112,7 +112,7 @@ local function traffic(a,x,y,w,h,cx,history)
             else
                 u:text(R.name(s,row.from).."  to  "..R.name(s,row.to),x+120,yy-15,21,B.text,"bold","left",w-411)
                 local kind=R.commercial(row) and "Trade" or "Gift"
-                u:text(row.n.." "..D.item[row.key].name:lower().."   ·   "..kind,x+120,yy+16,20,B.sub,"regular","left",w-426)
+                u:text(C.amount(row.key,row.n).."   ·   "..kind,x+120,yy+16,20,B.sub,"regular","left",w-426)
                 local dt=row.due-s.realm.day
                 local lost=R.town(s,row.to).over
                 local status=dt>0 and C.units(dt,"day").." left" or lost and "Held for relief" or "Arrived · Visit to collect"
@@ -343,7 +343,7 @@ function M.wagon(a)
     u:text(ok and ("Value   "..value.." silver"..goal) or note,mx,y+504,23,ok and B.green or B.red,"bold",nil,rw)
     local below=ok and (C.spare(s,item)<qty or C.spare(s,"coin")<price+(item=="coin" and qty or 0))
     u:text(below and "This load will dip into your reserves" or credit,mx,y+542,19,below and B.red or B.sub,nil,nil,rw)
-    B.button(a,"dispatch",mx,y+h-66,rw,72,"Send "..qty.." "..D.item[item].name:lower(),"cart",ok and "gold" or "muted")
+    B.button(a,"dispatch",mx,y+h-66,rw,72,"Send "..C.amount(item,qty),"cart",ok and "gold" or "muted")
     B.done(a)
 end
 return M

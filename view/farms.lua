@@ -34,7 +34,7 @@ local function land(a,x,y,w,k)
     local q=floor((b.quality or 1)*100+.5).."%"
     if bonus>0 then q=q.."   ·   +"..bonus.."%" end
     B.choices(u,x+6,y+336,bonus>0 and "Fertility  ·  Rotation" or "Fertility",q,w-12)
-    local last=b.past and (b.past.." "..D.item[b.past_crop].name:lower()) or "No record"
+    local last=b.past and C.amount(b.past_crop,b.past) or "No record"
     B.choices(u,x+6,y+374,"Last year",last,w-12)
     B.line(u,mid,y+411,w)
     local _,walk=W.depot(s,b.k)

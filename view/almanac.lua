@@ -55,7 +55,7 @@ local function change(a,isEvent)
     u:text(contract and v.work or v.defence,right,y+214,30,B.light,"serif","left",rw)
     if contract then
         u:icon(v.good,right+24,y+274,48)
-        u:text((chosen and q.packed.." / " or "")..q.amount.." "..D.item[v.good].name:lower(),right+63,y+274,22,B.text,"bold","left",rw-249)
+        u:text((chosen and q.packed.." / " or "")..C.amount(v.good,q.amount),right+63,y+274,22,B.text,"bold","left",rw-249)
         u:icon("coin",right+rw-152,y+274,38)
         u:text("+"..q.pay,right+rw-10,y+274,22,B.gold,"bold","right",118)
         if chosen then B.progress(u,rc,y+310,rw,12,q.packed/q.amount,B.green) end

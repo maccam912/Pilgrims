@@ -87,7 +87,7 @@ function Q.check(s,i,mode,at)
     if mode==1 then return true end
     local cost=Q.quote(s,i,mode,at)
     local ok,k,n=C.can(s,cost,true)
-    if not ok then return false,"Short "..n.." "..D.item[k].name:lower() end
+    if not ok then return false,"Short "..C.amount(k,n) end
     for key,q in pairs(cost) do
         if D.item[key].rot and C.food(s)-q<C.consumption(s)*14 then return false,"Protecting two weeks of food" end
         if key=="tools" and s.stock.tools-q<ceil(#s.people/12) then return false,"Protecting tools" end

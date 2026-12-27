@@ -112,7 +112,7 @@ function T.ready(s,p,skill)
     if open==0 then return false,"Staff a school or college" end
     if s.ideas<2 then return false,"Need 2 knowledge" end
     local ok,id,short=C.can(s,T.trades[skill].cost)
-    if not ok then return false,"Need "..short.." more "..D.item[id].name:lower() end
+    if not ok then return false,"Need "..C.amount(id,short,true) end
     return true,"Start lessons"
 end
 function T.enrol(s,p,skill)

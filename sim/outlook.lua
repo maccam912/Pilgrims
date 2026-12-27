@@ -135,7 +135,7 @@ local function propose(s,id,note)
     end
     local ok,item,n=C.can(s,d.cost)
     if not ok then
-        local missing="A "..d.name:lower().." needs "..n.." more "..D.item[item].name:lower().."."
+        local missing="A "..d.name:lower().." needs "..C.amount(item,n,true).."."
         if item=="stone" or item=="log" or item=="ore" then return missing,find(s,item) end
         return missing,"supply:"..item,"Supply",item
     end
@@ -239,7 +239,7 @@ function O.advice(s,id)
     local recipe=b and Q.recipe(s,b)
     local input,need,keep=protected_input(s,recipe)
     if input then
-        return "You reserved "..keep.." "..D.item[input].name:lower()..". Each batch needs "..need.." free. Lower the reserve or bring in more.",
+        return "You reserved "..C.amount(input,keep)..". Each batch needs "..need.." free. Lower the reserve or bring in more.",
             "instructions:"..input,"Review reserve",input
     end
     if b and vacancy(s,b) then return staffing(b) end

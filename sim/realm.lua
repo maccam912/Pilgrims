@@ -163,7 +163,7 @@ local function muster(s,id,pack)
     if #party<R.party_size then return false,"Available volunteers   "..#party.." / "..R.party_size end
     local fare=R.fare(s,id,pack)
     local paid,key,n=C.can(s,fare)
-    if not paid then return false,"Short "..n.." "..D.item[key].name:lower() end
+    if not paid then return false,"Short "..C.amount(key,n) end
     return true,"Road open",party
 end
 function R.rescuers(s)
@@ -418,7 +418,7 @@ function R.send(s,id,key,n)
     realm.freight[#realm.freight+1]=f
     local sent=s.chapterwork.sent
     sent[key]=(sent[key] or 0)+n
-    local note=n.." "..D.item[key].name:lower().." for "..R.name(s,id)..". Arrival in "..days.." days."
+    local note=C.amount(key,n).." for "..R.name(s,id)..". Arrival in "..days.." days."
     C.log(s,note,"cart")
     s.reassign=true
     return true,note
@@ -436,7 +436,7 @@ function R.collect(s)
             if R.commercial(f) then
                 p.loads=p.loads+1;p.routes[f.from]=(p.routes[f.from] or 0)+1
             end
-            local text=R.name(s,f.from).." delivered "..f.n.." "..D.item[f.key].name:lower().." to "..s.name.."."
+            local text=R.name(s,f.from).." delivered "..C.amount(f.key,f.n).." to "..s.name.."."
             C.log(s,text,"cart",W.center)
             R.record(s,text,"cart",f.from,s.province)
             count=count+1

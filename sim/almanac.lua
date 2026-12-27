@@ -149,7 +149,7 @@ function A.can(s,plan)
     if s.day>=q.finish then return false,"Season ended" end
     if plan==1 then
         local yes,k,n=C.can(s,q.guard)
-        if not yes then return false,"Need "..n.." more "..D.item[k].name:lower() end
+        if not yes then return false,"Need "..C.amount(k,n,true) end
     elseif s.day>=q.start+24 then return false,"The commission closed after one season" end
     return true
 end

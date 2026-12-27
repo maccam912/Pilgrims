@@ -79,7 +79,7 @@ function S.trade(s,id,n,buy,automatic)
         C.adjust(s,id,-n,reason); C.adjust(s,"coin",sell*n,reason); s.purse=s.purse-sell*n
     end
     s.reassign=true
-    return true,(buy and "Bought " or "Sold ")..n.." "..D.item[id].name:lower()
+    return true,(buy and "Bought " or "Sold ")..C.amount(id,n)
 end
 function S.offers(s)
     s.purse=W.count(s,"trade")>0 and (s.chapterwork and s.chapterwork.stage>=5 and 680 or 330) or 110; s.bought={}; s.offers={}
@@ -99,11 +99,11 @@ end
 function S.fulfill(s,index,automatic)
     local r=s.offers[index]
     if not r or r.done then return false,"Already delivered" end
-    if s.stock[r.id]<r.n then return false,"Need "..r.n.." "..D.item[r.id].name:lower() end
+    if s.stock[r.id]<r.n then return false,"Need "..C.amount(r.id,r.n) end
     local reason=(automatic and "standing:" or "request:")..r.id
     C.adjust(s,r.id,-r.n,reason); C.adjust(s,"coin",r.pay,reason); C.knowledge(s,r.ideas)
     r.done=true; s.requests=s.requests+1
-    C.log(s,"Supplied "..r.n.." "..D.item[r.id].name:lower().." to the pass. +"..r.pay.." silver.","coin")
+    C.log(s,"Supplied "..C.amount(r.id,r.n).." to the pass. +"..r.pay.." silver.","coin")
     return true,"Earned "..r.pay.." silver and "..r.ideas.." knowledge"
 end
 
@@ -147,7 +147,7 @@ function S.can_travel(s,i)
     if healthy<5 then return false,"Need five healthy adults in town" end
     if not second then return false,"Wait for deliveries to finish" end
     local ok,key,missing=C.can(s,r.need)
-    if not ok then return false,"Need "..missing.." more "..D.item[key].name:lower() end
+    if not ok then return false,"Need "..C.amount(key,missing,true) end
     return true,"Ready to set out",first,second
 end
 function S.travel(s,i)
@@ -250,7 +250,7 @@ function S.permitted(s,r)
     if r.guests and #s.people+r.guests>D.population_limit then return false,"Village limit of "..D.population_limit end
     if r.guests and C.beds(s)<#s.people+r.guests then return false,"Needs "..r.guests.." free beds" end
     local ok,missing,n=C.can(s,r.cost)
-    if not ok then return false,"Short "..n.." "..D.item[missing].name:lower() end
+    if not ok then return false,"Short "..C.amount(missing,n) end
     return true
 end
 local function add_guest(s)

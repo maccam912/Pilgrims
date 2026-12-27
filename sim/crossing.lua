@@ -67,7 +67,7 @@ function H.ready(s,i)
     local n=H.invited(s,i)
     if n<t.stops then return false,n.." / "..t.stops.." towns at chapter "..t.rank end
     local ok,k,n=C.can(s,t.cost)
-    if not ok then return false,"Short "..n.." "..D.item[k].name:lower() end
+    if not ok then return false,"Short "..C.amount(k,n) end
     return true
 end
 function H.start(s,i)

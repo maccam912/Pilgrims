@@ -1,6 +1,9 @@
 -- Two patients, one herb. Let a real opening run out of medicine.
 local G,P=require("sim.game"),require("tests.play")
 local E,C,L,S=G.work,G.core,G.life,G.story
+assert(C.amount("herbs",1)=="1 herb" and C.amount("lens",1)=="1 lens")
+assert(C.amount("berries",1,true)=="1 more berry" and C.amount("canvas",1)=="1 canvas")
+assert(C.amount("glass",1)=="1 glass" and C.amount("tools",2)=="2 tools")
 local s=G.new(14,2,2)
 assert(S.trade(s,"herbs",s.stock.herbs,false))
 P.run(s,103,P.basic)

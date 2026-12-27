@@ -144,10 +144,16 @@ function C.pay(s,cost,flow)
     for id,n in pairs(cost) do C.adjust(s,id,-n,flow) end
     return true
 end
+local singular={berries="berry",lens="lens",canvas="canvas",glass="glass"}
+function C.amount(id,n,more)
+    local name=D.item[id].name:lower()
+    if n==1 then name=singular[id] or name:gsub("s$","") end
+    return string.format("%g",n)..(more and " more " or " ")..name
+end
 function C.items(items,separator)
     local a={}
     for _,id in ipairs(D.stock_order) do
-        if items[id] and items[id]>0 then a[#a+1]=string.format("%g %s",items[id],D.item[id].name:lower()) end
+        if items[id] and items[id]>0 then a[#a+1]=C.amount(id,items[id]) end
     end
     return table.concat(a,separator or ", ")
 end

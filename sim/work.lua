@@ -29,7 +29,7 @@ function E.available(s,id)
     if d.unique and countopen(s,id)>0 then return false,"Already in the village" end
     if id=="beacon" and s.relics<3 then return false,"Bring back three relics" end
     local ok,missing,n=C.can(s,d.cost)
-    if not ok then return false,"Need "..n.." more "..D.item[missing].name:lower(),missing end
+    if not ok then return false,"Need "..C.amount(missing,n,true),missing end
     return true
 end
 function E.place(s,id,k,starter)

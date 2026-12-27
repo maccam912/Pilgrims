@@ -174,7 +174,7 @@ function V.upgrade(s,b,C,W,apply)
     local n=sessions[level]
     if (b.cycle or 0)<n then return false,"Serve "..n.." seasons",cost,n end
     local ok,key,count=C.can(s,cost)
-    if not ok then return false,"Need "..count.." "..D.item[key].name:lower(),cost,n end
+    if not ok then return false,"Need "..C.amount(key,count),cost,n end
     if apply then
         C.pay(s,cost,"districts")
         b.level=level+1

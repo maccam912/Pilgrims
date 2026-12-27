@@ -205,7 +205,7 @@ function K.seal(s)
     if not ready then return false,"Both tasks must be finished" end
     local story=K.story(s,q.skill,q.path)
     local ok,key,missing=C.can(s,story.cost)
-    if not ok then return false,"Need "..missing.." more "..D.item[key].name:lower() end
+    if not ok then return false,"Need "..C.amount(key,missing,true) end
     C.pay(s,story.cost,"keepsake")
     local r={skill=q.skill,path=q.path,began=q.began,pages={},past={},count=0}
     s.keepsakes=s.keepsakes or {}

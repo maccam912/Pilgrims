@@ -149,7 +149,7 @@ function P.ready(s,n,rows)
         if not r.ok then return false,r.label.."   "..r.n.." / "..r.need end
     end
     local ok,id,num=C.can(s,t.goods)
-    if not ok then return false,"Short "..num.." "..D.item[id].name:lower() end
+    if not ok then return false,"Short "..C.amount(id,num) end
     if s.ideas<P.ideas[stage] then return false,"Need "..P.ideas[stage].." knowledge" end
     if s.stock.coin<P.grants[stage] then return false,"Need "..P.grants[stage].." silver" end
     return true,"Ready for council"

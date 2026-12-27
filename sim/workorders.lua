@@ -91,7 +91,7 @@ function O.start(s,id,n)
     local price=O.price(id,n)
     C.adjust(s,"coin",-price,"guild")
     s.workorder={id=id,amount=n,done=0,began=s.day,finish=s.day+O.term,price=price}
-    C.log(s,"The guild will prioritise "..n.." "..D.item[id].name:lower().." for "..price.." silver.",id)
+    C.log(s,"The guild will prioritise "..C.amount(id,n).." for "..price.." silver.",id)
     s.reassign=true
     return true,"Guild order started"
 end
