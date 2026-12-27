@@ -25,7 +25,7 @@ end
 function M.pause(a)
     local s=a.s
     local p=s.blueprint
-    if not p or not p.pause or not E.available(s,p.id) or not W.allowed(s,p.id,p.k) then return end
+    if not p or not p.pause or not E.available(s,p.id) or not W.allowed(s,p.id,p.k,p.recipe) then return end
     p.pause=nil
     a.before=a.speed
     a.speed=0
@@ -57,7 +57,7 @@ function M.act(a,key)
         a:dirty()
     elseif not ok and not missing then a:toast(why,true)
     elseif key=="pin_site" then
-        local valid,note=W.allowed(s,q.id,q.k)
+        local valid,note=W.allowed(s,q.id,q.k,q.recipe)
         if not valid then return a:toast(note,true) end
         local function pin()
             s.blueprint=q;a:dirty();a:toast("Site pinned to Build")
@@ -73,7 +73,7 @@ function M.act(a,key)
         a:clear();a:pick_plan(q.id)
         a.methods={[q.id]=q.crop or q.recipe}
         a.tool=q.id;a.sel=q.k;a.repeatBuild=false;a.radius=D.building[q.id].radius
-        if q.id=="bridge" and W.allowed(s,q.id,q.k) then require("view.bridge").frame(a,q.k)
+        if q.id=="bridge" and W.allowed(s,q.id,q.k,q.recipe) then require("view.bridge").frame(a,q.k)
         else F.center(a,q.k) end
     end
 end

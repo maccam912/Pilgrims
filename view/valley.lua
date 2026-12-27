@@ -319,6 +319,12 @@ local function live(a,s,u,c)
     local m=s.map
     local selected=m.build[marked]
     local woodland=radius and marked and D.building[mode] and D.building[mode].terrain=="wood" and m.tiles[marked]
+    local workTiles
+    if woodland and mode=="forester" then
+        local trees,empty=W.tree_options(s,marked,a.methods.forester)
+        workTiles={}
+        for _,key in ipairs(a.methods.forester==2 and empty or trees) do workTiles[key]=true end
+    end
     local span=selected and selected.type=="bridge"
     local drawn={}
     a.hulls=drawn
@@ -333,7 +339,7 @@ local function live(a,s,u,c)
                 local b=m.build[k]
                 local inReach=radius and marked and not t.wet and W.within(marked,k,radius)
                     and (not woodland or t.far==woodland.far)
-                local timber=woodland and inReach and t.kind=="tree" and k~=marked and not m.queue[k] and not b
+                local timber=workTiles and workTiles[k] or not workTiles and woodland and inReach and t.kind=="tree" and k~=marked and not m.queue[k] and not b
                 local faded=woodland and not timber and t.kind=="tree"
                 local id,scale=art(s,t,a.scenery or 0,snow)
                 if not b and id and t.kind~="ridge" and not t.site then
@@ -396,7 +402,7 @@ local function live(a,s,u,c)
                     u:box("tileline",sx,sy,150*z,75*z,"FFECB0")
                     u:box("tileline",sx,sy,155*z,77*z,"FFECB0",.62)
                 elseif inReach then
-                    u:box("lozenge",sx,sy,144*z,72*z,"85DC9C",timber and .56 or .21)
+                    u:box("lozenge",sx,sy,144*z,72*z,"85DC9C",timber and .56 or workTiles and .08 or .21)
                 end
                 u.daylight=grade
                 if id then
@@ -584,7 +590,7 @@ function F.draw(a)
         Bridge.preview(a,F.view,image)
     elseif a.tool and a.sel and a.tool~="mark" and a.tool~="road" and s.map.tiles[a.sel] then
         local x,y=F.view(a,W.xy(a.sel))
-        local ok=W.allowed(s,a.tool,a.sel)
+        local ok=W.allowed(s,a.tool,a.sel,a.methods[a.tool])
         local clr=ok and "93FFB1" or "FF8270"
         u:box("lozenge",x,y,144*c.z,72*c.z,clr,.41)
         if ok and a.tool=="fish" then
@@ -597,6 +603,23 @@ function F.draw(a)
     -- Roofs can hide the very rock a player needs to keep for a mine.
     local selected=a.sel and s.map.build[a.sel]
     local works=a.tool or selected and selected.type
+    a.coverage=nil
+    if (works=="market" or works=="well") and a.sel and not a.page
+            and (not a.tool or W.allowed(s,works,a.sel)) then
+        local reach=G.life.coverage(s,works,a.sel)
+        a.coverage=reach
+        local size=min(46,max(29,c.z*40))
+        for _,home in ipairs(reach.homes) do
+            local x,y=F.view(a,W.xy(home.k))
+            y=y-33*c.z
+            if x>-size and x<u.w+size and y>-size and y<u.h+size then
+                u:box("coinback",x,y,size,size,"F6D792")
+                u:box("coinback",x,y,size-4,size-4,home.other and "655442" or "265539")
+                local label=(a.tool and not home.other and "+" or "")..home.n
+                u:text(label,x,y,size*.5,"FFF2C9","bold")
+            end
+        end
+    end
     if (works=="mine" or works=="quarry") and a.sel and s.map.tiles[a.sel] then
         local size=min(50,max(28,c.z*48))
         W.outcrops(s,a.sel,works,nil,function(t)

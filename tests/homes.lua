@@ -214,3 +214,39 @@ for seed=1,20 do
     G.restore(G.pack(town));validate(town)
 end
 print("1,920 family arrivals checked across 20 maps")
+
+-- Compare marginal service previews with the same morale factors that
+-- appear in the town ledger. Keep every fifth site to test overlaps.
+do
+    local function bonus(s,id)
+        G.life.morale(s,true)
+        local key=id=="well" and "Well water" or "Market access"
+        for _,r in ipairs(s.map.morale) do if r[1]==key then return r[2] end end
+    end
+    local n,over,empty,gain=0,0,0,0
+    local function check(s,id,k)
+        local r=G.life.coverage(s,id,k)
+        local before=bonus(s,id)
+        assert(E.place(s,id,k,true))
+        local after=bonus(s,id)
+        local actual=G.life.coverage(s,id,k)
+        assert(before+r.points==after and actual.added==r.added and actual.residents==r.residents)
+        if r.added<r.residents then over=over+1 end
+        if r.residents==0 then empty=empty+1 end
+        if r.points>0 then gain=gain+1 end
+        n=n+1
+        if n%5~=0 then assert(E.remove(s,k));assert(bonus(s,id)==before) end
+    end
+    for i=1,8 do
+        local s=G.new(1093*i,(i-1)%4+1,2)
+        assert(E.place(s,"cabin",W.key(0,2),true));C.house(s)
+        for _,id in ipairs({"market","well"}) do
+            for x=-8,8,2 do for y=-5,6,3 do
+                local k=W.key(x,y)
+                if W.allowed(s,id,k) then check(s,id,k) end
+            end end
+        end
+    end
+    assert(over>0 and empty>0 and gain>0)
+    print(n,"service previews",over,"overlaps",empty,"outside reach",gain,"morale gains")
+end

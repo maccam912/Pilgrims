@@ -238,11 +238,11 @@ function W.active(s,k,id)
 end
 -- Use the same trees and planting sites for a proposed forester and its
 -- eventual crew. The building's own tile will be cleared before work starts.
-function W.tree_options(s,k)
+function W.tree_options(s,k,method)
     local trees,empty={},{}
     local m,pin=s.map,s.blueprint
     local far,b=m.tiles[k].far,m.build[k]
-    local clearcut=b and b.type=="forester" and b.recipe==3
+    local clearcut=(method or b and b.type=="forester" and b.recipe)==3
     -- Pinning or moving a bridge does not rebuild the map.
     local span=pin and pin.id=="bridge" and W.span(s,pin.k)
     local pinned=span and (far and span.far or span.near)
@@ -329,7 +329,7 @@ function W.protected(s,k,pending)
         end
     end
 end
-function W.survey(s,k,id,pending)
+function W.survey(s,k,id,pending,method)
     local d=D.building[id]
     local t=s.map.tiles[k]
     if not t then return 0,"Outside the valley" end
@@ -362,14 +362,21 @@ function W.survey(s,k,id,pending)
         return f,(n==0 and "Open water" or "Shared fishing").." · "..floor(f*100+.5).."% yield"
     end
     if id=="forester" then
-        local trees,empty=W.tree_options(s,k)
+        method=method or site and site.type==id and site.recipe or 1
+        local trees,empty=W.tree_options(s,k,method)
         local n=#trees
-        -- Tree density ranks potential sites, but it does not multiply
-        -- a forester's work rate. A bare site can still start by planting.
-        local rating=min(1.2,.24+.76*n/13)
+        -- Rank by available work, without changing the crew's work rate.
+        -- Planting fills three spots per shift. Both logging methods
+        -- prefer the same balance between mature trees and travel time.
+        local count=method==2 and #empty or n
+        local cap=method==2 and 30 or 13
+        local rating=min(1.2,.24+.76*count/cap)
         if W.service(s,k,id,2) then rating=rating*.71 end
         local note=n..(n==1 and " tree to cut" or " trees to cut")
-        if preview and n==0 then
+        if method==2 then
+            note=count==0 and "No planting space" or count..(count==1 and " planting spot" or " planting spots")
+        elseif method==3 and n==0 then note="No trees to cut"
+        elseif preview and n==0 then
             note=#empty>0 and "No free trees · Plants first" or "No trees or planting space"
         end
         return rating,note,n,#empty
@@ -392,7 +399,7 @@ function W.survey(s,k,id,pending)
     end
     return 1,""
 end
-function W.allowed(s,id,k)
+function W.allowed(s,id,k,method)
     local t=s.map.tiles[k]
     local b=D.building[id]
     if not t or abs(t.x)>=R or abs(t.y)>=R then return false,"Beyond the valley" end
@@ -420,7 +427,7 @@ function W.allowed(s,id,k)
         if t.kind then return false,"Clear this tile first" end
         return true,s.roads[k] and "Lift the path" or "Lay a path"
     end
-    local quality,note,trees,space=W.survey(s,k,id)
+    local quality,note,trees,space=W.survey(s,k,id,nil,method)
     if quality==0 then return false,note end
     if t.kind=="tree" then note=(note~="" and note.." · " or "").."Clear tree" end
     return true,note~="" and note or "Open ground",quality,trees,space
@@ -584,9 +591,10 @@ end
 -- Search backwards from all stores in one pass. Only run on request.
 -- A woodland workshop can move a few tiles to spare an established
 -- lane. A mine may have only one usable site beside its outcrop.
-local function find_workshop(s,id,wood)
+local function find_workshop(s,id,wood,method)
     local base=D.ticks*D.building[id].recipes[1].days
-    local used=id=="forester" and forage_trees(s)
+    local planting=id=="forester" and method==2
+    local used=id=="forester" and not planting and forage_trees(s)
     local m=s.map
     epoch=epoch+1
     local pass,size=epoch,0
@@ -607,10 +615,12 @@ local function find_workshop(s,id,wood)
             local wear=s.tracks[k] or 0
             local lane=s.roads[k] or wear>=W.faint_marks or wear<0
             if not (pin and pin.k==k and pin.id~=id) and not (wood and lane) then
-                local ok,_,quality,trees,space=W.allowed(s,id,k)
-                -- A forester on bare ground needs room for its first stand.
-                if ok and id=="forester" and trees==0 then
+                local ok,_,quality,trees,space=W.allowed(s,id,k,method)
+                if ok and planting then
                     ok=space>0
+                elseif ok and id=="forester" and trees==0 then
+                    -- Only Thin & plant can start logging by planting first.
+                    ok=method~=3 and space>0
                     quality=.13
                 end
                 if ok then
@@ -650,9 +660,9 @@ function W.find_rock(s,id)
     if status~="open" then return nil,status,marked end
     return find_workshop(s,id,false)
 end
-function W.find_wood(s,id)
+function W.find_wood(s,id,method)
     assert(D.building[id].terrain=="wood")
-    return find_workshop(s,id,true)
+    return find_workshop(s,id,true,method)
 end
 -- Survey costs must be at least .409, the lower bound in the heuristic.
 -- Surveys never populate the walking cache.

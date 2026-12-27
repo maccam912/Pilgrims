@@ -266,15 +266,29 @@ local function tools(a)
         if d.site and not a.sel then text="Find "..W.land.sites[d.site].name:lower()
         elseif not a.sel then
             if id=="fish" then text="Tap a bank. Keep piers over 4 tiles apart."
-            elseif id=="forester" then text="Build near unmarked trees"
+            elseif id=="forester" then
+                text=a.methods.forester==2 and "Choose open ground with room to plant" or "Build near unmarked trees"
             elseif d.terrain=="bank" then text="Tap a highlighted bank tile"
             elseif id=="bridge" then text="Tap the river to preview both landings"
             elseif d.terrain=="wood" then text="Choose a tile near trees"
             elseif d.terrain=="ore" or d.terrain=="stone" then text="Tap near a matching outcrop" end
         else
-            ok,text=W.allowed(s,id,a.sel)
+            ok,text=W.allowed(s,id,a.sel,a.methods[id])
             if ok and id=="bridge" then
                 text="Spans "..C.units(#W.span(s,a.sel).tiles,"river tile").."\nOne order for both banks"
+            elseif ok and a.coverage then
+                local r=a.coverage
+                local first=r.residents==0 and "No residents in reach" or C.units(r.residents,"resident").." in reach"
+                local gain=r.added==0 and (r.residents>0 and "All already served" or "Try near homes")
+                    or r.added.." new  ·  +"..r.points.." morale"
+                if text=="Clear tree" then first=C.units(r.residents,"resident").." · Clear tree" end
+                text=first.."\n"..gain
+            elseif ok and d.beds then
+                local market=W.service(s,a.sel,"market")
+                local well=W.service(s,a.sel,"well")
+                local access=market and well and "Well and market nearby" or well and "Well nearby"
+                    or market and "Market nearby" or "No well or market nearby"
+                text=text=="Open ground" and access or text.."\n"..access
             elseif ok and (id=="mine" or id=="quarry" or d.terrain=="wood") then
                 local _,cost=W.depot(s,a.sel)
                 text=text..string.format("\n%.1f days to storage",cost/D.ticks)
@@ -649,6 +663,14 @@ local function inspector(a)
             u:text(string.format("Depot walk   %.1f days",cost/12),x+22,base+159,21,B.sub,"regular","left",w-118)
         end
         B.button(a,"priority",x+w-53,base+159,63,62,false,"star",b.priority and "gold" or nil)
+    elseif a.coverage then
+        local r=a.coverage
+        u:figure(b.type,cx,base+25,102)
+        u:text(C.units(r.residents,"resident").." in reach",cx,base+93,24,B.text,"bold",nil,w-40)
+        local label=r.added==0 and "All also served elsewhere" or r.added.." rely on this "..d.name:lower()
+        if r.residents==0 then label="Build homes nearby" end
+        u:text(label,cx,base+130,21,B.sub,"regular",nil,w-40)
+        u:text("Morale from this "..d.name:lower().."   +"..r.points,cx,base+169,22,B.green,"bold",nil,w-40)
     elseif d.beds then
         local i=0
         local residents=b.residents or 0

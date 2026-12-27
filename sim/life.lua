@@ -155,6 +155,34 @@ local function person(s,p)
         s.reassign=true
     end
 end
+local function access_points(people,n)
+    return floor(6*people/n)
+end
+-- Compare this particular market or well with all other open services.
+-- Count the people at home addresses, as in the daily morale calculation.
+function L.coverage(s,id,k)
+    local reach={homes={},residents=0,added=0}
+    local radius=D.building[id].radius
+    local served=0
+    for _,home in ipairs(s.buildings) do
+        local n=home.residents or 0
+        if home.done and n>0 then
+            local other=false
+            for _,b in ipairs(s.map.bytype[id] or {}) do
+                if b.k~=k and W.within(home.k,b.k,radius) then other=true;break end
+            end
+            if other then served=served+n end
+            if W.within(home.k,k,radius) then
+                reach.homes[#reach.homes+1]={k=home.k,n=n,other=other}
+                reach.residents=reach.residents+n
+                if not other then reach.added=reach.added+n end
+            end
+        end
+    end
+    local n=max(1,#s.people)
+    reach.points=access_points(served+reach.added,n)-access_points(served,n)
+    return reach
+end
 local function morale(s,preview)
     local protected,localtrade=0,0
     for _,b in ipairs(s.buildings) do
@@ -167,8 +195,8 @@ local function morale(s,preview)
     local n=max(1,#s.people)
     local parts={
         {"Secure homes",floor(15*min(1,C.beds(s)/n))},
-        {"Well water",floor(6*protected/n)},
-        {"Market access",floor(6*localtrade/n)},
+        {"Well water",access_points(protected,n)},
+        {"Market access",access_points(localtrade,n)},
         {"Varied meals",min(12,3*s.variety)},
         {"Hunger", -floor(29*(1-s.fed))-floor(12*m.hungry/n)},
         {"Cold", -floor(22*(1-s.warm))-floor(14*m.freezing/n)},

@@ -37,7 +37,7 @@ function E.place(s,id,k,starter,method)
     if not starter then
         local ok,note=E.available(s,id)
         if not ok then return false,note end
-        ok,note=W.allowed(s,id,k)
+        ok,note=W.allowed(s,id,k,method)
         if not ok then return false,note end
         C.pay(s,d.cost,"build")
     end

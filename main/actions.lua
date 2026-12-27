@@ -122,7 +122,7 @@ function M.press(a,key,arg)
             k=rock_site(a,a.plan)
             if not k then return end
         elseif not k and D.building[a.plan].terrain=="wood" then
-            k=W.find_wood(s,a.plan)
+            k=W.find_wood(s,a.plan,a.methods[a.plan])
         end
         if a.plan=="hamlet" and (not k or not W.allowed(s,"hamlet",k)) then
             a:open("map");a.tab=4

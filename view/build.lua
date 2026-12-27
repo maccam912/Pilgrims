@@ -13,7 +13,7 @@ function M.build(a)
     local x,y,w,h,cx=B.start(a,"Build",1134,678,"tool_build")
     if s.blueprint then
         local p=s.blueprint
-        local ready=E.available(s,p.id) and W.allowed(s,p.id,p.k)
+        local ready=E.available(s,p.id) and W.allowed(s,p.id,p.k,p.recipe)
         B.button(a,"blueprint",x+344,y+39,248,56,ready and "Site ready" or "Pinned site","flag",ready and "green" or "gold")
     end
     local shelf=a.group>6 and 2 or 1
@@ -101,7 +101,7 @@ function M.materials(a)
     local label=same and (a.speed==0 and "PAUSED  ·  PINNED SITE" or "PINNED SITE") or "PLANNING"
     local x,y,w,h,cx=B.start(a,"Building materials",978,652,"tool_build",label)
     local valid,note=true,nil
-    if q.k then valid,note=W.allowed(s,q.id,q.k) end
+    if q.k then valid,note=W.allowed(s,q.id,q.k,q.recipe) end
     local ok,why,missing=E.available(s,q.id)
     if not ok and not missing then valid=false;note=why end
     local status=not valid and note or ok and "Materials ready" or why

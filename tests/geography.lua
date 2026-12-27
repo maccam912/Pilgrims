@@ -67,6 +67,52 @@ for region=1,4 do
     local trees,empty=W.tree_options(s,k)
     assert(#trees==0 and #empty>0)
     assert(select(2,W.allowed(s,"forester",k)):find("Plants first"))
+    assert(W.find_wood(s,"forester",1)==k)
+    assert(not W.find_wood(s,"forester",3))
+    assert(select(2,W.allowed(s,"forester",k,3))=="No trees to cut")
+    local plant=assert(W.find_wood(s,"forester",2))
+    local ok,note,_,_,space=W.allowed(s,"forester",plant,2)
+    assert(ok and space>1 and note==space.." planting spots")
+end
+
+-- Reforest a clearing instead of sending the planting crew into the
+-- mature stand preferred by loggers. Preview the same work after placing.
+do
+    local s=G.new(13562,1,2)
+    W.near(s,W.center,13,function(t)
+        if t.kind=="tree" then W.change(s,t.k,0) end
+    end)
+    local plant=assert(W.find_wood(s,"forester",2))
+    local cut=assert(W.find_wood(s,"forester",3))
+    local _,_,_,_,space=W.allowed(s,"forester",plant,2)
+    local _,_,_,trees=W.allowed(s,"forester",cut,3)
+    assert(space>0 and trees>0 and W.distance(plant,W.center)<W.distance(cut,W.center))
+    assert(E.place(s,"forester",plant,false,2))
+    assert(select(2,W.survey(s,plant,"forester"))==space.." planting spots")
+    local _,ground=W.tree_options(s,plant)
+    for _,k in ipairs(ground) do s.tracks[k]=-1 end
+    assert(select(2,W.survey(s,plant,"forester"))=="No planting space")
+    s.tracks[ground[1]]=nil
+    assert(select(2,W.survey(s,plant,"forester"))=="1 planting spot")
+    assert(E.place(s,"forester",cut,false,3))
+    assert(select(2,W.survey(s,cut,"forester"))==trees.." trees to cut")
+end
+
+-- A dense forest can be a good source of logs with no room at all for
+-- new trees. A Plant only order should still find room to start work.
+do
+    local s=G.new(13562,1,2)
+    W.near(s,W.center,13,function(t)
+        if W.allowed(s,"road",t.k) and not s.roads[t.k] then W.change(s,t.k,-1) end
+    end)
+    local woods=assert(W.find_wood(s,"forester"))
+    assert(select(2,W.allowed(s,"forester",woods,2)):find("No planting space"))
+    local k=assert(W.find_wood(s,"forester",2))
+    assert(k~=woods and E.place(s,"forester",k,false,2))
+    Play.run(s,16)
+    local planted=0
+    W.near(s,k,4,function(t) if t.kind=="sapling" then planted=planted+1 end end)
+    assert(planted>0)
 end
 
 -- A narrow channel separates woodland ranges but not the fishing water.
@@ -166,8 +212,10 @@ do
     -- cycle on the landing. A clear-cut can still harvest it.
     W.change(s,span.far,-1)
     local b=s.map.build[k]
+    local _,_,before=W.survey(s,k,"forester",nil,3)
     assert(E.cycle(s,b) and b.recipe==3)
     assert(contains(W.tree_options(s,k),span.far))
+    assert(select(3,W.survey(s,k,"forester"))==before)
     assert(E.cycle(s,b) and b.recipe==1)
     assert(not contains(W.tree_options(s,k),span.far))
 end
