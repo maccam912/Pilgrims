@@ -205,11 +205,14 @@ local function tools(a)
         if d.site and not a.sel then text="Find "..W.land.sites[d.site].name:lower()
         elseif not a.sel then
             if d.terrain=="bank" then text="Tap a highlighted bank tile"
-            elseif id=="bridge" then text="Tap a river tile"
+            elseif id=="bridge" then text="Tap the river to preview both landings"
             elseif d.terrain=="wood" then text="Choose a tile near trees"
             elseif d.terrain=="ore" or d.terrain=="stone" then text="Tap near a matching outcrop" end
         else
             ok,text=W.allowed(s,id,a.sel)
+            if ok and id=="bridge" then
+                text="Spans "..C.units(#W.span(s,a.sel).tiles,"river tile").."\nOne order for both banks"
+            end
             if ok then local can,why=E.available(s,id);if not can then ok=false;text=why end end
         end
         u:text(d.name,x+166,y-20,29,B.light,"serif","left",235)
@@ -257,10 +260,15 @@ local function inspector(a)
         local info=msgs[t.kind] or {t.bank and "Riverbank" or "Meadow","Open land. Tap Build to choose a structure for this spot."}
         local protected=not s.map.queue[k] and W.protected(s,k)
         if protected then info[2]="The last outcrop for a "..D.building[protected.type].name:lower()..". Its workers will keep gathering here." end
-        u:icon(ids[t.kind] or "leaf",x+58,y+53,68)
+        u:icon(ids[t.kind] or "leaf",x+58,y+53,68,not ids[t.kind] and B.green or nil)
         u:text(info[1],x+107,y+44,30,B.text,"serif","left",w-164)
-        u:text("Fertility "..math.floor(W.survey(s,k,"field")*100).." %",x+108,y+78,18,B.gold,"bold","left")
+        local detail=t.wet and C.units(#W.span(s,k).tiles,"tile").." across" or select(2,W.survey(s,k,"field"))
+        u:text(detail,x+108,y+78,18,B.gold,"bold","left")
         u:wrap(info[2],x+23,y+127,w-46,22,B.sub,"regular","left",4,28)
+        if t.wet then
+            B.button(a,"build_here",cx,y+h-52,w-40,67,"Plan bridge","bridge","gold")
+            return
+        end
         local can=t.kind=="tree" or t.kind=="stone" or t.kind=="ore" or t.kind=="ruin" or s.map.queue[k]
         if t.kind=="ridge" and not can then
             B.button(a,s.roads[k] and "road" or "survey_to",cx,y+h-52,w-40,67,
@@ -282,15 +290,25 @@ local function inspector(a)
     u:text(outpost and G.hamlets.name(s,b) or d.name,x+130,y+52,31,B.text,"serif","left",w-186)
     local state=not b.done and "Construction" or b.wait or (d.jobs>0 and (b.staff>0 and "Working" or "Needs workers") or d.beds and (b.residents or 0).." / "..d.beds.." beds filled" or "In service")
     if outpost then state=G.hamlets.status(s,b) end
+    local span=b.type=="bridge" and W.span(s,b.k)
+    local desc=d.desc
+    if span then
+        state=(b.done and "Open" or "Building").."   ·   "..C.units(#span.tiles,"river tile")
+        desc=b.done and "People and freight can cross here. A path to the far bank can speed up deliveries."
+            or "Builders work from the home bank. The crossing opens when the last planks are in place."
+    end
     u:text(state,x+131,y+91,21,(b.wait and B.gold or B.green),"bold","left",w-158)
     B.line(u,cx,y+128,w-39)
-    u:wrap(d.desc,x+23,y+158,w-46,21,B.sub,"regular","left",3,25)
+    u:wrap(desc,x+23,y+158,w-46,21,B.sub,"regular","left",3,25)
     local base=y+245
     if not b.done then
         u:text(b.staff>0 and C.units(b.staff,"builder").." assigned" or "Waiting for builders",cx,base+12,24,b.staff>0 and B.text or B.gold,"bold")
         B.progress(u,cx,base+52,w-70,18,1-b.remaining/b.work)
         u:text(C.units(ceil(b.remaining),"worker-day").." left",cx,base+87,21,B.sub)
         B.button(a,"priority",cx,base+160,w-48,61,b.priority and "Urgent" or "Make urgent","star",b.priority and "select" or nil)
+    elseif span then
+        B.button(a,"look:"..span.far,cx,base+33,w-48,64,"View far bank","target")
+        B.button(a,"survey_to",cx,base+126,w-48,64,"Plan path from hall","path","green",span.far)
     elseif outpost then
         u:figure(G.hamlets.figure(b),cx,base+77,151)
         u:text(C.units(G.hamlets.houses(s,b),"resident").."    ·    "..C.units(b.sales[1]+b.sales[2],"delivery","deliveries"),cx,base+174,21,B.text,"bold")

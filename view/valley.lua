@@ -4,6 +4,7 @@ local sprites=Draw.sprites
 local masks=require("view.shapes")
 local V=require("sim.wards")
 local Survey=require("view.survey")
+local Bridge=require("view.bridge")
 local ridge=require("view.ridges")
 local Wildlife=require("view.wildlife")
 local Light=require("view.light")
@@ -79,7 +80,12 @@ function F.update(a,dt)
     if c.goal then
         local k=1-math.exp(-12.5*dt)
         c.x=blend(c.x,c.goal[1],k);c.y=blend(c.y,c.goal[2],k)
-        if abs(c.x-c.goal[1])+abs(c.y-c.goal[2])<.4 then c.goal=nil end
+        local dz=0
+        if c.goal[3] then
+            c.z=blend(c.z,c.goal[3],k)
+            dz=abs(c.z-c.goal[3])*500
+        end
+        if abs(c.x-c.goal[1])+abs(c.y-c.goal[2])+dz<.4 then c.goal=nil end
     elseif not a.touch then
         c.x=c.x+c.dx*dt;c.y=c.y+c.dy*dt
         c.dx=c.dx*math.exp(-8.4*dt);c.dy=c.dy*math.exp(-8.4*dt)
@@ -125,7 +131,7 @@ local function art(s,t,anim,snow)
     local id,scale
     if b then
         id=visual(s,b,anim);scale=1
-        if b.type=="bridge" and not b.done and b.k~=t.k then return end
+        if b.type=="bridge" and not b.done then id=Bridge.section(s,b,t.k) end
     elseif t.site then id,scale=t.site,1.08
     elseif t.kind=="tree" or t.kind=="sapling" then
         local index=t.alt<.54 and floor(t.flavor*23)%3+1 or (t.flavor>.237 and 4 or 5)
@@ -269,6 +275,8 @@ local function live(a,s,u,c)
     local objects,rows={},{}
     local hilites={}
     local m=s.map
+    local selected=m.build[marked]
+    local span=selected and selected.type=="bridge"
     local drawn={}
     a.hulls=drawn
     for i=low,high do
@@ -284,7 +292,9 @@ local function live(a,s,u,c)
                 if not b and id and t.kind~="ridge" and not t.site then
                     sx=sx+z*(t.flavor-.5)*28;sy=sy+z*(t.alt-.5)*17
                 end
-                if b and not t.wet then
+                if b and b.type=="bridge" then
+                    Bridge.apron(u,s,k,sx,sy,z,snow)
+                elseif b and not t.wet then
                     if street then
                         u:box("lozenge",sx,sy,138*z,68*z,b.done and "284139" or "964C2F",.87)
                     else
@@ -320,7 +330,7 @@ local function live(a,s,u,c)
                     end
                     u:box("tileline",sx,sy,144*z,72*z,clr,ok and .64 or .145)
                 end
-                if k==marked or mode and mode=="mark" and m.queue[k] then
+                if (k==marked and mode~="bridge") or span and b==selected or mode=="mark" and m.queue[k] then
                     u:box("lozenge",sx,sy,146*z,73*z,"FFDA79",.59)
                     u:box("tileline",sx,sy,150*z,75*z,"FFECB0")
                     u:box("tileline",sx,sy,155*z,77*z,"FFECB0",.62)
@@ -345,7 +355,7 @@ local function live(a,s,u,c)
                     local alpha=1
                     if not b and (mode and mode~="mark" or a.thin) and t.kind=="tree" then alpha=.39 end
                     if street then
-                        if b or t.site then
+                        if b and b.type~="bridge" or t.site then
                             local dim=sprites[id]
                             sz=sz*min(83/dim[1],63/dim[2])
                             sx=sx-dim[3]*sz;sy=sy-dim[4]*sz-4*z
@@ -390,7 +400,10 @@ local function live(a,s,u,c)
                     if not street and D.building[b.type].jobs>0 and b.staff==0 and (b.wait=="Paused" or not b.wait or b.wait:find("Needs") or b.wait=="Rock exhausted") then
                         hilites[#hilites+1]={x,y+top*sz-6,0,b.wait=="Paused" and "pause" or (b.wait and "alert" or "people")}
                     end
-                elseif b and not street then hilites[#hilites+1]={x,y+top*sz-10,1,1-b.remaining/b.work}
+                elseif b and not street then
+                    if b.type~="bridge" or id=="bridgeworks" or id=="bridgeworks_snow" then
+                        hilites[#hilites+1]={x,y+top*sz-10,1,1-b.remaining/b.work}
+                    end
                 elseif m.queue[k] then hilites[#hilites+1]={x,y-24*sz,0,"axe"}
                 elseif t.kind=="ruin" then hilites[#hilites+1]={x,y+top*sz-3,0,"compass"}
                 elseif t.site then hilites[#hilites+1]={x,y+top*sz-11,0,W.land.sites[t.site].icon} end
@@ -454,6 +467,8 @@ function F.draw(a)
     live(a,s,u,c)
     if a.tool=="survey" then
         Survey.overlay(a,F.view)
+    elseif a.tool=="bridge" and a.sel and W.allowed(s,"bridge",a.sel) then
+        Bridge.preview(a,F.view,image)
     elseif a.tool and a.sel and a.tool~="mark" and a.tool~="road" and s.map.tiles[a.sel] then
         local x,y=F.view(a,W.xy(a.sel))
         local ok=W.allowed(s,a.tool,a.sel)

@@ -29,6 +29,8 @@ images { image: "/assets/sprites/brickworks.png" }
 images { image: "/assets/sprites/brickworks_snow.png" }
 images { image: "/assets/sprites/bridge.png" }
 images { image: "/assets/sprites/bridge_snow.png" }
+images { image: "/assets/sprites/bridgeworks.png" }
+images { image: "/assets/sprites/bridgeworks_snow.png" }
 images { image: "/assets/sprites/brine.png" }
 images { image: "/assets/sprites/brine_snow.png" }
 images { image: "/assets/sprites/bush.png" }
@@ -459,6 +461,8 @@ images { image: "/assets/sprites/tavern.png" }
 images { image: "/assets/sprites/tavern_snow.png" }
 images { image: "/assets/sprites/trade.png" }
 images { image: "/assets/sprites/trade_snow.png" }
+images { image: "/assets/sprites/trestle.png" }
+images { image: "/assets/sprites/trestle_snow.png" }
 images { image: "/assets/sprites/vaultedspring.png" }
 images { image: "/assets/sprites/vaultedspring_snow.png" }
 images { image: "/assets/sprites/wagon00.png" }

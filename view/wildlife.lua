@@ -109,7 +109,7 @@ local function afloat(a,project,rows,y,offset,id,scale,width,time)
     x=x+offset*bank
     local fade=1
     for i=floor(y-1),math.ceil(y+1) do
-        if s.map.bridges[W.key(floor(W.river(s,i)+.5),i)] then
+        if s.map.build[W.key(floor(W.river(s,i)+.5),i)] then
             fade=min(fade,max(0,(abs(y-i)-.579)*1.912))
         end
     end

@@ -65,6 +65,10 @@ function M.press(a,key,arg)
     elseif key=="build" or key=="build_here" then
         a.anchor=key=="build_here" and a.sel or nil
         a:open("build")
+        if a.anchor then
+            if s.map.tiles[a.anchor].wet then a:pick_plan("bridge")
+            elseif not W.allowed(s,a.plan,a.anchor) then a:pick_plan("cabin") end
+        end
     elseif action=="group" or action=="shelf" then
         a.group=action=="shelf" and (n==1 and 1 or 7) or n
         a.plan=D.build_groups[a.group].ids[1]
@@ -84,6 +88,7 @@ function M.press(a,key,arg)
             Valley.center(a,k)
         end
         a:clear();a.tool=a.plan;a.sel=k;a.radius=D.building[a.tool].radius
+        if k and a.tool=="bridge" then require("view.bridge").frame(a,k) end
         a.repeatBuild=false
     elseif key=="repeat" then a.repeatBuild=not a.repeatBuild
     elseif key=="place" then
@@ -100,7 +105,7 @@ function M.press(a,key,arg)
         end
     elseif key=="mark" or key=="road" then a:clear();a.tool=key
     elseif key=="survey" or key=="survey_to" then
-        local dest=key=="survey_to" and a.sel
+        local dest=key=="survey_to" and (arg or a.sel)
         a:clear();a.tool="survey";a.origin=W.center
         if dest then a:plan_path(dest);Valley.center(a,dest) end
     elseif key=="survey_start" then

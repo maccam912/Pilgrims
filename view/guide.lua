@@ -30,7 +30,7 @@ local topics={
         "Visitors need spare beds. Healthy households can raise children when morale and supplies allow. At twelve, children can join the workforce.",
         "Tap the heart to see what affects morale. Despair drives people away. Adjust meals, warmth and shifts or invest in baths, markets and a tavern."}},
     {"Beyond","camp","Beyond the river",{
-        "Saw planks on the bank. Choose a bridge and tap any river tile to span the channel. The new crossing serves both workers and settlers.",
+        "Make planks at a sawmill. Choose a bridge and tap the river to see both landings. One order spans the channel. Tap the finished bridge to plan a path across.",
         "A trail camp sends two healthy adults out of the valley. Take care not to send the last farmers at harvest. Returning parties bring silver, goods and discoveries.",
         "Follow the charter to raise a beacon on the far bank. The valley continues after the beacon is lit. Keep a balance of homes, food and newcomers."}},
     {"Deposits","crystal","Find the right ground",{

@@ -44,6 +44,25 @@ function W.river(s,y)
     end
     return center,width
 end
+-- One timber crossing per river row. The rounded river centre is the
+-- persistent key used by jobs and saves, even on an even-width crossing.
+-- The first dry tile on each side remains available for other buildings.
+function W.span(s,k,byRow)
+    local m=s.map
+    local t=m.tiles[k]
+    if not t or not (t.wet or byRow) then return end
+    local y=t.y
+    if m.spans[y] then return m.spans[y] end
+    local center=W.key(floor(W.river(s,y)+.5),y)
+    local near,far=center-1,center+1
+    while m.tiles[near].wet do near=near-1 end
+    while m.tiles[far].wet do far=far+1 end
+    local tiles={}
+    for q=near+1,far-1 do tiles[#tiles+1]=q end
+    local span={center=center,near=near,far=far,tiles=tiles}
+    m.spans[y]=span
+    return span
+end
 local function tile(s,x,y,region)
     local k=W.key(x,y)
     local center,width=W.river(s,y)
@@ -102,13 +121,9 @@ function W.index(s)
         m.build[b.k]=b
         local d=D.building[b.type]
         if b.type=="bridge" then
-            local t=m.tiles[b.k]
-            for x=1-R,R-1 do
-                local k=W.key(x,t.y)
-                if m.tiles[k].wet then
-                    m.build[k]=b
-                    if b.done then m.bridges[k]=true end
-                end
+            for _,k in ipairs(W.span(s,b.k).tiles) do
+                m.build[k]=b
+                if b.done then m.bridges[k]=true end
             end
             if b.done then m.far=true end
         end
@@ -128,7 +143,7 @@ function W.restore(s)
     local region=D.climates[s.region]
     s.phase=region.phase+(s.seed%71)*.081
     s.width=(s.region==4 and 1.515 or 1.056)
-    s.map={tiles={},revision=0,frame={},effects={},build={}}
+    s.map={tiles={},spans={},revision=0,frame={},effects={},build={}}
     Land.profile(s,W)
     for y=-R,R do for x=-R,R do
         local t=tile(s,x,y,region)
@@ -281,9 +296,10 @@ local marks,dist,prior,heap,score={},{},{},{},{}
 for i=1,N*N do marks[i]=0;dist[i]=0;prior[i]=0 end
 local epoch=0
 local function search(s,from,to,survey)
-    if from==to then return {},0 end
     local m=s.map
     local tiles,bridges,build,roads=m.tiles,m.bridges,m.build,s.roads
+    if not tiles[to] or tiles[to].wet and not bridges[to] then return nil,1e6 end
+    if from==to then return {},0 end
     local tx,ty=W.xy(to)
     local pace=s.tech.roads and .409 or .55
     epoch=epoch+1
@@ -321,7 +337,7 @@ local function search(s,from,to,survey)
                 local mark=marks[q]
                 if mark~=-pass then
                     local t=tiles[q]
-                    if t and abs(t.x)<R and abs(t.y)<R and (not t.wet or bridges[q] or q==to) then
+                    if t and abs(t.x)<R and abs(t.y)<R and (not t.wet or bridges[q]) then
                         local kind=t.kind
                         local step
                         if survey then

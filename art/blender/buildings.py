@@ -391,7 +391,30 @@ def bridge():
             box(x,y,1.17-.025*x*x,.26,.26,.136,SNOW if winter() else 'CD995E')
             if i<4:
                 beam((x,y,1.05-.025*x*x),(x+1.48,y,1.05-.025*(x+1.48)**2),.13,SNOW if winter() else 'A0713F')
-BUILDINGS.update({f.__name__:f for f in [shed,cutter,barn,gather,forester,hunt,fish,quarry,mine,well,site,bridge]})
+def trestle():
+    # Pairs of driven piles and a rope handrail mark the entire work line.
+    for x in (-2.24,2.24):
+        for y in (-1.17,1.17):
+            cyl(x,y,.11,.176,1.58,TIMBER)
+            cyl(x,y,.93,.18,.06,SNOW if winter() else 'E9BD7C')
+            for h in (.49,.60):cyl(x,y,h,.195,.078,'C89A5B')
+        box(x,0,.08,.31,2.98,.27,choice(WOOD))
+    for y in (-1.17,1.17):
+        beam((-3,y,.05),(3,y,.05),.21,choice(WOOD))
+        for a,b in [(-2.24,0),(0,2.24)]:
+            pole((a,y,.36 if a==0 else .58),(b,y,.36 if b==0 else .58),.052,'F3BA6D')
+    for x in (-2.54,-2.07):
+        box(x,0,.27,.44,2.63,.17,SNOW if winter() else 'CD995E')
+
+def bridgeworks():
+    trestle()
+    for i in range(6):
+        box(-1.62+.45*i,0,.28,.43,2.65,.16,choice(WOOD))
+    for i in range(4):
+        box(-1.06,-.69,.45+i*.18,2.96,.67,.165,SNOW if winter() and i==3 else choice(THATCH))
+    crate(-1.06,.46,.38,.84)
+    flag(-2.22,1.17,.93,1.41,'E64921')
+BUILDINGS.update({f.__name__:f for f in [shed,cutter,barn,gather,forester,hunt,fish,quarry,mine,well,site,bridge,trestle,bridgeworks]})
 
 def fence(w=5,d=5,h=.86,gap=True):
     for angle in [0,pi/2,pi,-pi/2]:

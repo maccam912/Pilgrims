@@ -519,6 +519,76 @@ for _,size in ipairs({{2400,1080},{1024,768},{1648,720},{1365,768}}) do
     tap("hamlet_map");tap("hamlet:"..k)
     tap("local_make:1");assert(a.tool=="claypit" and a.sel==k)
 end
+-- Tap the opposite edges of a wide channel. The preview and the construction
+-- site must cover exactly the same four tiles, including in winter.
+do
+    local v=G.new(7346,4)
+    local span=assert(W.span(v,W.key(5,-2)))
+    assert(#span.tiles==4)
+    v.stock.plank=5
+    local u=a.ui
+    local box=u.box
+    local decks={}
+    function u:box(id,x,y,...)
+        if self.underlay and (id=="bridge" or id=="bridge_snow") then decks[#decks+1]={x,y} end
+        return box(self,id,x,y,...)
+    end
+    local function touch(k)
+        local x,y=F.view(a,W.xy(k))
+        assert(F.tile(a,x,y)==k)
+        local t={x=x*u.sx,y=720-y*u.sy,id=1,pressed=true}
+        on_input(self,"touches",{touch={t}})
+        t.pressed=nil;t.released=true
+        on_input(self,"touches",{touch={t}})
+    end
+    for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
+        ww,hh=unpack(size)
+        a:start(v,1,nil,20);draw()
+        a:inspect(span.tiles[1]);draw();tap("build_here");assert(a.plan=="bridge")
+        tap("prepare")
+        for _,i in ipairs({1,4}) do
+            local k=span.tiles[i]
+            local x,y=W.xy(k)
+            a.camera={x=(x-y)*72,y=(x+y)*36,z=2.38,dx=0,dy=0}
+            v.snowpack=i==1 and 1 or 0
+            draw();touch(k)
+            for _=1,10 do a:update(.1) end
+            decks={};draw()
+            assert(#decks==4 and a.sel==k)
+            for j,p in ipairs(decks) do
+                local sx,sy=F.view(a,W.xy(span.tiles[j]))
+                local dim=require("view.sprites")[i==1 and "bridge_snow" or "bridge"]
+                assert(math.abs(p[1]-sx-dim[3]*a.camera.z)+math.abs(p[2]-sy-dim[4]*a.camera.z)<.01)
+            end
+            for _,key in ipairs({span.near,span.far}) do
+                local xx,yy=F.view(a,W.xy(key))
+                assert(xx>u.pad+80 and xx<u.w-u.pad-40 and yy>u.top+95 and yy<u.h-u.bottom-120)
+            end
+        end
+    end
+    u.box=nil
+    tap("place")
+    local b=assert(v.map.build[span.center])
+    local function sections()
+        local result={}
+        for _,hit in ipairs(a.hulls) do if hit.k==b.k then result[#result+1]=hit.mask end end
+        assert(#result==#span.tiles)
+        return unpack(result)
+    end
+    local mask=require("view.shapes")
+    local first,second=sections()
+    assert(first==mask.bridgeworks and second==mask.trestle)
+    b.remaining=b.work*.49;v.snowpack=1;draw()
+    local i,j,k,l=sections()
+    assert(i==mask.bridge_snow and j==i and k==mask.bridgeworks_snow and l==mask.trestle_snow)
+    b.done=true;b.remaining=0;W.index(v);draw()
+    touch(span.tiles[4]);draw();assert(a.sel==span.center)
+    tap("look:"..span.far);assert(a.sel==span.far)
+    tap("build_here");assert(a.plan=="cabin");tap("back")
+    a:inspect(span.center);draw();tap("survey_to")
+    assert(a.tool=="survey" and a.survey.to==span.far and a.survey.from==W.center)
+    for _,key in ipairs(span.tiles) do assert(a.survey.marks[key]=="reuse") end
+end
 s=before;a:start(s,1,nil,20)
 -- Extreme city scenes at a wide phone aspect. Keep an eye on retained nodes
 -- as the camera crosses dense scenery, open terrain and modal interfaces.

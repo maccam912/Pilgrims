@@ -42,7 +42,11 @@ function E.place(s,id,k,starter)
         C.pay(s,d.cost,"build")
     end
     local t=s.map.tiles[k]
-    if id=="bridge" then k=W.key(floor(W.river(s,t.y)+.5),t.y); t=s.map.tiles[k] end
+    if id=="bridge" then
+        -- Starter layouts may specify the row by a bank tile.
+        k=W.span(s,k,starter).center
+        t=s.map.tiles[k]
+    end
     local b={type=id,k=k,staff=0,want=min(1,d.jobs),priority=false,recipe=1,done=starter or false,
         remaining=d.labor,work=d.labor,since=s.day,delivered=0,produced={},cycle=0}
     if id=="smith" then b.recipe=3 end
@@ -594,13 +598,7 @@ function E.tick(s)
                 local b=s.map.build[p.job]
                 if not b then s.reassign=true
                 else
-                    local dest=b.k
-                    if b.type=="bridge" then
-                        local t=s.map.tiles[b.k]
-                        local left=t.x
-                        while s.map.tiles[W.key(left,t.y)].wet do left=left-1 end
-                        dest=W.key(left,t.y)
-                    end
+                    local dest=b.type=="bridge" and W.span(s,b.k).near or b.k
                     if W.walk(s,p,dest) then
                         local work=E.rate(s,b,p)/12
                         if not b.done then

@@ -156,6 +156,7 @@ function App:mapTap(x,y)
     elseif self.tool=="road" then self:result(E.road(s,k,not s.roads[k]));self:changed()
     elseif self.tool then
         self.sel=k
+        if self.tool=="bridge" then require("view.bridge").frame(self,k) end
     elseif self.sel then
         if self.sel==k or not s.map.build[k] then self:clear()
         else self:inspect(k) end
