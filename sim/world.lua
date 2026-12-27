@@ -192,6 +192,36 @@ function W.active(s,k,id)
     end
     return false
 end
+-- Use the same trees and planting sites for a proposed forester and its
+-- eventual crew. The building's own tile will be cleared before work starts.
+function W.tree_options(s,k)
+    local trees,empty={},{}
+    local far=s.map.tiles[k].far
+    W.near(s,k,D.building.forester.radius,function(q)
+        if q.k~=k and q.far==far and not q.wet and not q.site
+                and not s.map.build[q.k] and not s.map.queue[q.k] and not s.roads[q.k] then
+            if q.kind=="tree" then trees[#trees+1]=q.k
+            elseif not q.kind then
+                -- Leave worn lanes and ground marked Keep clear open.
+                local marks=s.tracks[q.k] or 0
+                if marks>=0 and marks<W.faint_marks then empty[#empty+1]=q.k end
+            end
+        end
+    end)
+    return trees,empty
+end
+-- A placement forecast includes other orders. Working sites still use
+-- only finished neighbours, and only fishing lets a paused rival opt out.
+local function competitors(s,k,id,preview)
+    local sites=preview and s.buildings or s.map.bytype[id] or {}
+    local n=0
+    for _,b in ipairs(sites) do
+        if b.type==id and b.k~=k and (id~="fish" or b.want>0) and W.within(k,b.k,4) then
+            n=n+1
+        end
+    end
+    return n
+end
 local function rock(kind,id)
     return id=="quarry" and (kind=="stone" or kind=="ridge") or id=="mine" and kind=="ore"
 end
@@ -234,19 +264,31 @@ function W.survey(s,k,id,pending)
         if W.service(s,k,"hives",4) then f=f*1.18 end
         return f/100,"Fertility "..floor(f+.5).."%"
     end
+    local site=s.map.build[k]
+    local preview=not site or not site.done
     if id=="fish" then
-        local n=0
-        for _,pier in ipairs(s.map.bytype.fish or {}) do
-            if k~=pier.k and pier.want>0 and W.within(k,pier.k,4) then n=n+1 end
-        end
+        local n=competitors(s,k,id,preview)
         local f=(s.region==4 and 1.22 or 1)/math.min(3.3,1+n*.56)
         return f,(n==0 and "Open water" or "Shared fishing").." · "..floor(f*100+.5).."% yield"
+    end
+    if id=="forester" then
+        local trees,empty=W.tree_options(s,k)
+        local n=#trees
+        -- Tree density ranks potential sites, but it does not multiply
+        -- a forester's work rate. A bare site can still start by planting.
+        local rating=min(1.2,.24+.76*n/13)
+        if W.service(s,k,id,2) then rating=rating*.71 end
+        local note=n..(n==1 and " tree to cut" or " trees to cut")
+        if preview and n==0 then
+            note=#empty>0 and "No free trees · Plants first" or "No trees or planting space"
+        end
+        return rating,note
     end
     if d.terrain=="wood" or id=="mine" or id=="quarry" then
         local n,q=0,0
         W.near(s,k,d.radius,function(a)
             if a.k~=k and a.far==t.far and not s.map.build[a.k] then
-                if a.kind=="tree" then n=n+1 end
+                if a.kind=="tree" and not (preview and s.map.queue[a.k]) then n=n+1 end
                 if rock(a.kind,id) and not s.map.queue[a.k] and not (pending and pending[a.k]==1) then q=q+1 end
             end
         end)
@@ -255,8 +297,8 @@ function W.survey(s,k,id,pending)
         end
         local cap=id=="hunt" and 21 or 13
         local rating=min(1.2,.24+.76*n/cap)
-        if W.service(s,k,id,id=="forester" and 2 or 4) then rating=rating*.71 end
-        return rating,n.." trees · "..floor(rating*100+.5).."% yield"
+        if competitors(s,k,id,preview)>0 then rating=rating*.71 end
+        return rating,n..(n==1 and " tree" or " trees").." · "..floor(rating*100+.5).."% yield"
     end
     return 1,""
 end

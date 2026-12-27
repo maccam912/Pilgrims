@@ -257,11 +257,13 @@ local function tools(a)
     else
         local d=D.building[id]
         u:figure(id,x+114,y,79)
-        local missing
+        local missing,shortfall
         local ok,text=false,"Tap a clear tile"
         if d.site and not a.sel then text="Find "..W.land.sites[d.site].name:lower()
         elseif not a.sel then
-            if d.terrain=="bank" then text="Tap a highlighted bank tile"
+            if id=="fish" then text="Tap a bank. Keep piers over 4 tiles apart."
+            elseif id=="forester" then text="Build near unmarked trees"
+            elseif d.terrain=="bank" then text="Tap a highlighted bank tile"
             elseif id=="bridge" then text="Tap the river to preview both landings"
             elseif d.terrain=="wood" then text="Choose a tile near trees"
             elseif d.terrain=="ore" or d.terrain=="stone" then text="Tap near a matching outcrop" end
@@ -274,14 +276,23 @@ local function tools(a)
                 local can,why,item=E.available(s,id)
                 if not can then
                     ok=false;missing=item
-                    text=item and text~="Open ground" and text:match("[^\n]+").."\n"..why or why
+                    if item and text~="Open ground" then shortfall=why else text=why end
                 end
             end
         end
-        u:text(d.name,x+166,y-20,29,B.light,"serif","left",235)
-        B.cost(u,d.cost,x+166,y+19,236,31,s)
-        u:rect(x+418,y,1.5,70,B.edge,.81)
-        u:wrap(text,x+438,y-12,w-733,22,(ok and B.green or a.sel and B.red or B.sub),"bold","left",2,26)
+        -- Leave room for both the site forecast and a material shortage.
+        local costWidth=min(236,max(154,w-794))
+        local left,width=x+202+costWidth,w-497-costWidth
+        local lead=text:match("^(.-) · ")
+        if lead and Draw.width(lead,22,"bold")<=width and Draw.width(text,22,"bold")>width then
+            text=text:gsub(" · ","\n",1)
+        end
+        u:text(d.name,x+166,y-20,29,B.light,"serif","left",costWidth)
+        B.cost(u,d.cost,x+166,y+19,costWidth,31,s)
+        u:rect(left-20,y,1.5,70,B.edge,.81)
+        local color=ok and B.green or shortfall and B.text or a.sel and B.red or B.sub
+        u:wrap(text,left,y-(shortfall and 25 or 12),width,22,color,"bold","left",2,25)
+        if shortfall then u:text(shortfall,left,y+25,20,B.red,"bold","left",width) end
         if id=="hamlet" then B.button(a,"hamlet_map",x+w-236,y,60,66,false,"tool_map","select")
         elseif d.site then B.button(a,"next_site",x+w-236,y,60,66,false,"compass","select")
         else B.button(a,"repeat",x+w-236,y,60,66,false,"loop",a.repeatBuild and "select" or "plain") end

@@ -2,6 +2,79 @@
 -- once from the hall and once across a bridge, independent of the A* walker.
 local G=require("sim.game")
 local W,E=G.world,G.work
+local Play=require("tests.play")
+
+-- Repeat-build can stake both piers while the clock is paused. Show the
+-- eventual rate, without slowing an open pier before its neighbour opens.
+for _,region in ipairs({1,4}) do
+    local s=G.new(855864,region)
+    local function bank(y) return W.span(s,W.key(0,y),true).near end
+    local a,b,c=bank(0),bank(-1),bank(-4)
+    local base=region==4 and 1.22 or 1
+    local ok,open=W.allowed(s,"fish",a)
+    assert(ok and open:find("Open water") and W.survey(s,a,"fish")==base)
+    assert(E.place(s,"fish",a))
+    local valid,shared=W.allowed(s,"fish",b)
+    assert(valid and shared:find("Shared fishing") and W.survey(s,b,"fish")==base/1.56)
+    assert(select(2,W.allowed(s,"fish",c))==shared) -- exactly four tiles
+    assert(select(2,W.allowed(s,"fish",bank(5)))==open)
+    Play.run(s,4)
+    local first=s.map.build[a]
+    assert(first.done and E.staff(s,first,-1))
+    assert(select(2,W.allowed(s,"fish",b))==open)
+    assert(E.staff(s,first,1) and E.place(s,"fish",b))
+    s=G.restore(G.pack(s))
+    assert(s.map.build[a].quality==base and W.survey(s,c,"fish")==base/2.12)
+    assert(E.remove(s,b) and select(2,W.allowed(s,"fish",c))==shared)
+    assert(E.place(s,"fish",b))
+    Play.run(s,4)
+    assert(s.map.build[b].done and select(2,W.survey(s,b,"fish"))==shared)
+    assert(s.map.build[a].quality==base/1.56)
+end
+
+-- A forester can plant on bare ground even if every tree is already
+-- promised to gathering crews. Its own site is never part of either count.
+do
+    local s=G.new(855864)
+    local k=W.key(-2,-2)
+    W.change(s,k,-1)
+    local trees,ground=W.tree_options(s,k)
+    assert(#trees>1 and #ground>0)
+    for _,key in ipairs(trees) do assert(key~=k and E.mark(s,key,true)) end
+    local ok,note=W.allowed(s,"forester",k)
+    assert(ok and note:find("Plants first") and note:find("Clear tree"))
+    for _,key in ipairs(ground) do s.tracks[key]=-1 end
+    assert(select(2,W.allowed(s,"forester",k)):find("No trees or planting space"))
+    assert(E.mark(s,trees[1],false))
+    assert(select(2,W.allowed(s,"forester",k)):find("1 tree to cut"))
+    assert(E.place(s,"forester",k))
+    local free,empty=G.supply.tree_options(s,s.map.build[k])
+    assert(#free==1 and free[1]==trees[1] and #empty==0)
+end
+
+-- Hunters still benefit from marked trees until they are felled. A new
+-- lodge forecasts the cleared forest and any competing lodge under way.
+do
+    local s=G.new(855864)
+    local a,b=W.key(2,1),W.key(2,2)
+    local before=W.survey(s,b,"hunt")
+    assert(E.place(s,"hunt",a) and W.survey(s,b,"hunt")==before*.71)
+    Play.run(s,4)
+    assert(E.staff(s,s.map.build[a],-1) and W.survey(s,b,"hunt")==before*.71)
+    assert(E.staff(s,s.map.build[a],1))
+    local active=W.survey(s,a,"hunt")
+    local tree
+    W.near(s,a,5,function(t)
+        if t.kind=="tree" and not t.far and W.within(b,t.k,5) then tree=t.k end
+    end)
+    assert(tree and E.mark(s,tree,true))
+    local after=W.survey(s,b,"hunt")
+    assert(after<before*.71 and W.survey(s,a,"hunt")==active)
+    Play.run(s,5)
+    assert(W.survey(s,b,"hunt")==after and W.survey(s,a,"hunt")<active)
+end
+print("Placement forecasts matched pending piers, planting space and woodland clearances")
+
 local function reachable(s,start)
     local reached,queue={[start]=true},{start}
     local i=1
