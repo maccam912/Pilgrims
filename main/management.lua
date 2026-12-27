@@ -122,6 +122,10 @@ function M.act(a,key,arg,x,y)
         a.tab=(a.tab+n-1)%#G.supply.sources[a.item]+1;a.topic=nil;a.index=1
     elseif action=="use_method" then
         if a:result(G.supply.use(s,n,a.item,a.tab)) then a:changed();a.index=1 end
+    elseif action=="surplus" then
+        local rule=G.projects.sale(s,a.topic.n,val)
+        if not rule then a:toast("Review your stock instructions first",true);return end
+        a:open("instructions");a.item=val;a.rule=rule
     elseif action=="instructions" then a:open("instructions");a.item=val;a.rule=G.orders.read(s,val)
     elseif action=="keep" or action=="threshold" then
         local k=action=="keep" and "keep" or "line"

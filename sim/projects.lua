@@ -5,6 +5,8 @@ local R=require("sim.realm")
 local V=require("sim.wards")
 local Q=require("sim.commons")
 local T=require("sim.training")
+local Orders=require("sim.orderbook")
+local Story=require("sim.story")
 local P={stories=require("sim.chronicles")}
 P.years={2,8,22,48,82,120}
 P.grants={85,370,1460,3900,8140,14500}
@@ -118,6 +120,24 @@ function P.conditions(s,stage)
     if n==4 then out[#out+1]=goal(s,{"build",D.monuments[s.province],1}) end
     for _,g in ipairs(t.goals) do out[#out+1]=goal(s,g) end
     return out
+end
+-- A full store can pause local production years before a chapter's
+-- lifetime total is met. Draft a sale only for the current grant and
+-- never replace an existing trade instruction or manual target.
+function P.sale(s,n,id)
+    if n~=s.chapterwork.stage+1 or not Orders.open(s) or s.limits[id] then return end
+    local t=P.chapter(s,n)
+    if not t then return end
+    local r=Orders.read(s,id)
+    if r.mode~=1 or Orders.surplus(s,id)<1 then return end
+    r.line=math.max(r.keep,t.goods[id] or 0,math.ceil(C.target(s,id)/2))
+    if s.stock[id]<r.line+1 then return end
+    for _,k in ipairs(Story.wares(s)) do
+        if k==id then
+            r.mode=3;r.volume=4
+            return r
+        end
+    end
 end
 function P.ready(s,n,rows)
     local t,stage=P.chapter(s,n)

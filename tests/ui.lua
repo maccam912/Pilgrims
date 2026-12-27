@@ -536,6 +536,26 @@ do
     tap("cargo:log");assert(a.freightQty==175)
     tap("load:1");tap("adjust_load:-1");assert(a.freightQty==1)
 end
+-- A stalled production goal drafts a seasonal sale. Preserve the grant
+-- and any stricter reserve, and honour existing instructions on return.
+do
+    local v=G.new(7346,1,2,11)
+    v.chapterwork.stage=5;v.stock.bread=860
+    assert(E.place(v,"bakery",W.key(1,0),true))
+    assert(E.place(v,"trade",W.key(2,0),true))
+    a:start(v,1,nil,20)
+    page("projects",6);tap("objective:3");tap("surplus:bread")
+    assert(a.page=="instructions" and a.rule.mode==3 and a.rule.line==450 and not v.rules)
+    tap("back");assert(a.page=="objective" and not v.rules)
+    v.limits.bread=50;draw();tap("stock:bread");tap("cap:auto");tap("back")
+    assert(G.orders.set(v,"bread",{keep=525,mode=1,line=0,volume=2,requests=true}))
+    draw();tap("surplus:bread")
+    assert(a.rule.line==525 and a.rule.keep==525 and a.rule.requests)
+    tap("threshold:100");tap("save_order")
+    assert(a.page=="objective" and v.rules.bread.line==625 and not G.projects.sale(v,6,"bread"))
+    tap("instructions:bread");assert(a.rule.line==625)
+    tap("back");tap("guild:bread");assert(a.topic==G.workorders.max)
+end
 -- The partner goal measures the receiving town. Review a different town's
 -- wagon without spending anything, then follow the delivery back home.
 do

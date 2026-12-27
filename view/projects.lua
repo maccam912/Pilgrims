@@ -139,6 +139,31 @@ local function link(row,s)
     end
     return links[row.kind] or {"work","People","people"}
 end
+local function production(s,row,n)
+    if row.ok then return nil,row.info end
+    local k=row.key
+    local status,working=G.supply.status(s,k,E)
+    if status~="Stock target met" and status~="Food storage full" then
+        return status,row.info,nil,working
+    end
+    local stored=floor(s.stock[k]).." stored   ·   Target "..C.target(s,k)
+    local rule=s.rules and s.rules[k]
+    local sale=P.sale(s,n,k)
+    if sale then
+        local note="Sell surplus above "..sale.line.." each season to make room for new batches. Review the order before saving."
+        return status.."   ·   "..stored,note,{"surplus:"..k,"Sell surplus","coin"}
+    elseif status=="Food storage full" then
+        return status,"Expand the pantry or ship food to another town so local crews can deliver again.",{"browse:barn","Granary","barn"}
+    elseif rule and rule.mode==3 and not s.limits[k] then
+        return status.."   ·   "..stored,"Your order offers goods above "..rule.line.." at the start of each season. Sales depend on reserves and the merchant’s purse.",{"instructions:"..k,"Orders","scroll"}
+    elseif s.limits[k] then
+        return "Manual target met   ·   "..stored,"Raise the target or choose Auto. A guild order cannot override a manual limit.",{"stock:"..k,"Target","tool_stores"}
+    elseif C.target(s,k)>=C.limit(s,k) then
+        return "Storage full   ·   "..stored,"Add storage or use some of this stock so the next batch has room.",{"browse:shed","Storehouse","shed"}
+    else
+        return status.."   ·   "..stored,"Raise the production target or issue a guild order to make more. Imports do not count.",{"stock:"..k,"Target","tool_stores"}
+    end
+end
 function M.objective(a)
     local u,s=a.ui,a.s
     local item=a.topic
@@ -161,12 +186,16 @@ function M.objective(a)
             note=made.." made last year   ·   About "..duration.." at that pace"
         end
         u:text(note,cx,y+344,24,row.ok and B.green or B.gold,"bold","center",w-96)
-        u:wrap(row.info,cx,y+407,w-136,22,B.text,"regular","center",4,26)
-        local step=(w-55)/3
+        local status,info,action,working=production(s,row,item.n)
+        if status then u:text(status,cx,y+402,22,working and B.green or B.gold,"bold","center",w-78) end
+        u:wrap(info,cx,y+(status and 452 or 407),w-110,22,B.text,"regular","center",status and 3 or 4,26)
+        local step=(w-55)/(action and 4 or 3)
         local by=y+h-62
-        B.button(a,"accounts:"..row.key,cx-step,by,step-9,69,"History","book")
-        B.button(a,"supply:"..row.key,cx,by,step-9,69,"Supply",row.key,"green")
-        B.button(a,"guild:"..row.key,cx+step,by,step-9,69,s.workorder and "Open order" or "Guild order","cart","gold",left>0 and left or nil)
+        local first=x+27.5+step*.5
+        B.button(a,"accounts:"..row.key,first,by,step-9,69,"History","book")
+        B.button(a,"supply:"..row.key,first+step,by,step-9,69,"Supply",row.key,"green")
+        if action then B.button(a,action[1],first+2*step,by,step-9,69,action[2],action[3],"green") end
+        B.button(a,"guild:"..row.key,x+w-27.5-step*.5,by,step-9,69,s.workorder and "Open order" or "Guild order","cart","gold",left>0 and left or nil)
         B.done(a)
         return
     end

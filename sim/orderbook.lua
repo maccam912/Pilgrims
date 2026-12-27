@@ -55,7 +55,7 @@ function O.active(s)
     end
     return out
 end
-local function surplus(s,id)
+function O.surplus(s,id)
     local amt=C.spare(s,id)
     local plan=s.map.workorder
     if plan and plan.hold[id] then amt=amt-plan.hold[id] end
@@ -75,7 +75,7 @@ function O.season(s,S)
     end
     for index,row in ipairs(s.offers) do
         local r=rule(s,row.id)
-        if r and r.requests and not row.done and surplus(s,row.id)>=row.n and S.fulfill(s,index,true) then
+        if r and r.requests and not row.done and O.surplus(s,row.id)>=row.n and S.fulfill(s,index,true) then
             record(row.id,-row.n,row.pay,true)
         end
     end
@@ -92,7 +92,7 @@ function O.season(s,S)
                 local qty=O.quantities[r.volume]
                 if qty==0 then qty=1e8 end
                 if pass==1 then
-                    local n=min(qty,floor(s.stock[id]-r.line),surplus(s,id),floor(s.purse/sell))
+                    local n=min(qty,floor(s.stock[id]-r.line),O.surplus(s,id),floor(s.purse/sell))
                     if n>0 and S.trade(s,id,n,false,true) then record(id,-n,n*sell,false) end
                 else
                     local room=C.limit(s,id)-s.stock[id]
