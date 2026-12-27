@@ -31,7 +31,12 @@ assert(T.withdraw(s,q))
 assert(not T.withdraw(s,q) and s.stock.coin==coins-48)
 assert(T.enrol(s,q,"Wood"))
 assert(#T.roster(s,"Care",2)==2)
+-- School and college have different ceilings. A later lesson must
+-- never erase the skills a child has already learned elsewhere.
+s.people[11].practice=74.5
+s.people[12].practice=79
 P.run(s,7)
+assert(s.people[11].practice==75 and s.people[12].practice==79)
 local start=T.level(p,"Food")
 assert(p.course and p.course.lessons>0 and start>=4)
 assert(E.remove(s,school.k));E.assign(s)
@@ -41,7 +46,9 @@ P.run(s,6)
 assert(p.course and T.level(p,"Food")==start)
 s=G.restore(G.pack(s));p=C.getperson(s,p.id)
 local college=place("college")
+s.people[12].practice=98
 P.run(s,55)
+assert(s.people[11].practice==96 and s.people[12].practice==98)
 assert(not p.course and T.skilled(p,"Food"))
 assert(not q.course and T.skilled(q,"Wood"))
 assert(T.count(s,"Food")>0 and p.certificates.Food.town==s.name)

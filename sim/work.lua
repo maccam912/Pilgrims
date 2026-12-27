@@ -493,14 +493,14 @@ local function process(s,p,b)
         C.knowledge(s,1.65);C.fx(s,b.k,"book",1)
         for _,q in ipairs(s.people) do
             if C.adult(s,q) then q.practice=min(100,q.practice+1.1)
-            else q.practice=min(96,q.practice+4) end
+            elseif q.practice<96 then q.practice=min(96,q.practice+4) end
         end
         T.teach(s,b,p)
     elseif d.service=="study" then
         C.knowledge(s,.19)
         C.fx(s,b.k,"book",1)
         for _,q in ipairs(s.people) do
-            if not C.adult(s,q) then q.practice=min(75,q.practice+1.2) end
+            if q.practice<75 and not C.adult(s,q) then q.practice=min(75,q.practice+1.2) end
         end
         T.teach(s,b,p)
     elseif d.service=="ale" then
