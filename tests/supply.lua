@@ -45,6 +45,22 @@ for i=1,4 do
 end
 assert(count==48*4)
 print(count/4,"goods",routes/4,"methods per season")
+-- A field farther down the list can already be committed to flax.
+do
+    local v=G.new()
+    local k=W.key(2,0)
+    assert(E.place(v,"field",W.key(1,0),true))
+    assert(E.place(v,"field",k,true))
+    for _,b in ipairs(v.map.bytype.field) do b.sown=1;b.growth=.5 end
+    assert(Q.status(v,"flax",E)=="Change recipe")
+    assert(Q.use(v,k,"flax",1))
+    v=G.restore(G.pack(v))
+    local info=Q.details(v,"flax")
+    assert(info.sites[1].k==k and info.matching==0 and info.scheduled==1)
+    assert(Q.status(v,"flax",E)=="Next spring")
+    assert(Q.use(v,k,"grain",1))
+    assert(Q.status(v,"flax",E)=="Change recipe")
+end
 local fold=build("fold",2,0)
 assert(Q.consumers(s,"grain")[1].site==fold)
 assert(Q.details(s,"wool").inputs[1].id=="grain")

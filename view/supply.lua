@@ -91,7 +91,9 @@ local function works(a,f,x,y,w)
     u:text(f.building.name,x+114,y+117,29,B.text,"serif","left",w-133)
     local caption=C.units(f.staff,"worker").." here    ·    "..C.units(f.want,"post")
     if #sites>1 then caption=C.units(#sites,"site").."    ·    "..f.staff.." / "..f.want.." posts filled" end
-    if #sites>0 and f.matching==0 then
+    if f.matching==0 and f.scheduled>0 then
+        caption=C.units(f.scheduled,"field").." planned for next spring"
+    elseif #sites>0 and f.matching==0 then
         caption=#sites==1 and "Using another method" or "All "..#sites.." sites use other methods"
     elseif f.matching<#sites then
         caption=f.matching.." / "..#sites.." sites    ·    "..f.staff.." / "..f.want.." posts filled"

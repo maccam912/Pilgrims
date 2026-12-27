@@ -219,16 +219,21 @@ function Q.details(s,id,index,site)
                 cargo=s.map.cargo[key] or 0}
         end
     end
-    -- A second pass puts alternates below the currently matching works. Stable
-    -- spatial order keeps the +/- buttons under the same finger during edits.
-    for i=1,2 do
+    -- Existing supply first, then scheduled fields, then alternatives.
+    -- Keep spatial order within each group so staffing controls stay put.
+    info.scheduled=0
+    local groups=r.kind=="field" and 3 or 2
+    for i=1,groups do
         for _,v in ipairs(s.map.bytype[r.kind] or {}) do
-            if Q.matches(v,r)==(i==1) then
+            local group=Q.matches(v,r) and 1 or (groups==3 and v.next_crop==id and 2 or groups)
+            if group==i then
                 info.sites[#info.sites+1]=v
                 if i==1 then
                     info.matching=info.matching+1
                     info.staff=info.staff+v.staff
                     info.want=info.want+v.want
+                elseif i==2 and groups==3 then
+                    info.scheduled=info.scheduled+1
                 end
             end
         end
@@ -269,7 +274,11 @@ function Q.status(s,id,work)
     end
     -- A forester set to Plant only can still report when the trees mature.
     if not Q.matches(b,r) and b.type~="forester" then
-        if b.type=="field" and b.next_crop==id then return "Next spring" end
+        if b.type=="field" then
+            for _,field in ipairs(s.map.bytype.field) do
+                if field.next_crop==id then return "Next spring" end
+            end
+        end
         return "Change recipe"
     end
     local reason=work.block(s,b,id)
