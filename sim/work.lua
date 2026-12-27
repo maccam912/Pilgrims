@@ -299,13 +299,34 @@ function E.rate(s,b,p)
     if s.weather==9 and not s.map.count.sundial then speed=speed*.86 end
     return speed*(s.policy.shift==1 and .84 or s.policy.shift==3 and 1.19 or 1)
 end
+-- A load can be on the road while the next batch is already underway.
+-- Rebuild the walking and supply indexes without changing that shift.
+local function index_shift(s,resume)
+    local m=s.map
+    Keepsakes.index(s)
+    m.cargo={}
+    for _,p in ipairs(s.people) do
+        if p.load then
+            for key,n in pairs(p.load) do m.cargo[key]=(m.cargo[key] or 0)+n end
+        end
+    end
+    H.refresh(s,resume)
+end
+function E.resume(s)
+    -- A newly finished building may already have requested a new crew.
+    -- Leave it for the same next tick as in an uninterrupted game.
+    if s.reassign==nil then return E.assign(s) end
+    for _,p in ipairs(s.people) do
+        if (p.progress or 0)>0 then return E.assign(s) end
+    end
+    index_shift(s,true)
+    Guild.prepare(s,true)
+end
 function E.assign(s)
     local free={}
     local m=s.map
-    Keepsakes.index(s)
     local promise=s.promise
     if promise and promise.ticks>=Keepsakes.books[promise.skill].days*D.ticks then promise=nil end
-    m.cargo={}
     for _,p in ipairs(s.people) do
         -- Bring unfinished work in earlier saves to the worker's site once.
         if (p.progress or 0)>0 then
@@ -315,9 +336,6 @@ function E.assign(s)
                 b.batch=(b.batch or 0)+p.progress*(r and r.days or 1.65)
             end
             p.progress=0
-        end
-        if p.load then
-            for key,n in pairs(p.load) do m.cargo[key]=(m.cargo[key] or 0)+n end
         end
         if not p.away and C.adult(s,p) then free[#free+1]=p end
     end
@@ -347,7 +365,7 @@ function E.assign(s)
         p.job=job
         return true
     end
-    if #m.hamlets>0 then H.refresh(s) end
+    index_shift(s)
     local plan=Guild.prepare(s)
     local sites,priority,regular={},{},{}
     for _,b in ipairs(s.buildings) do

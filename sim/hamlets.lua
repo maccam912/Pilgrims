@@ -160,11 +160,14 @@ function H.sign(s,b,n)
 end
 -- Each job remains part of normal work assignment. A signed patron creates
 -- extra demand only at the exact pair of suppliers, never across the town.
-function H.refresh(s)
+function H.refresh(s,resume)
     local m=s.map
-    if #m.hamlets==0 then return end
+    if #m.hamlets==0 then s.patronFood=nil;return end
     m.patrons={};m.ordersDue={}
-    local safe=C.days(s)>=H.minimum
+    -- A delivery can cross the food threshold in the middle of a shift.
+    -- Orders open at assignment, and collection still checks live stocks.
+    if not resume or s.patronFood==nil then s.patronFood=C.days(s)>=H.minimum end
+    local safe=s.patronFood
     for _,b in ipairs(m.hamlets) do
         if b.patron and H.ready(s,b) then
             local q=H.offer(s,b)

@@ -165,6 +165,12 @@ s.limits.ale=0
 s.stock.firewood=30;s.stock.flour=4
 E.assign(s)
 assert(bakery.wait=="Home fuel reserved")
+local flour=s.map.workorder.targets.flour
+assert(flour and flour>0)
+s.stock.flour=flour+5
+assert(not O.plan(s,"bread",26).targets.flour)
+s=G.restore(G.pack(s))
+assert(s.map.workorder.targets.flour==flour and s.map.workorder.hold.grain==4)
 s.stock.flour=0;s.stock.firewood=45
 s=G.restore(G.pack(s))
 assert(s.workorder.amount==26 and s.map.workorder.hold.grain==4)

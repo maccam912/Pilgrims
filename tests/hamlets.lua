@@ -115,6 +115,8 @@ for _,id in ipairs(D.food) do s.stock[id]=0 end
 E.assign(s)
 assert(not H.demand(s,src.k,"roots") and not H.demand(s,maker.k,"bread"))
 s.stock.roots=500;s.rules={roots={keep=498}}
+s=G.restore(G.pack(s))
+assert(not H.demand(s,src.k,"roots") and not H.demand(s,maker.k,"bread"))
 E.assign(s)
 assert(H.demand(s,src.k,"roots"))
 local left=H.collect(s,src.k,{roots=5})

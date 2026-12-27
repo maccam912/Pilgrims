@@ -181,7 +181,45 @@ app:load(3)
 assert(app.s.stock.coin==153 and app.s.archives[2].tick_part==.8125)
 assert(app.flash>0 and app.message:find("matching backup"))
 assert(G.core.research_progress(app.s,app.part)==progress)
+
+-- A smith has spent the last ore but the shift hasn't ended. An early
+-- reassignment here used to change the town's first winter after a reload.
+do
+    local function run(t,n)
+        for i=1,n do
+            if t.event then assert(G.story.choose(t,0)) end
+            assert(G.step(t))
+        end
+    end
+    local function same(a,b)
+        if type(a)~="table" then assert(a==b);return end
+        for k,v in pairs(a) do same(v,b[k]) end
+        for k in pairs(b) do assert(a[k]~=nil) end
+    end
+    local town=G.new(25,1,2)
+    for _,order in ipairs({{"cabin",1,0},{"fish",6,0},{"smith",0,1}}) do
+        assert(G.work.place(town,order[1],G.world.key(order[2],order[3])))
+        G.work.assign(town)
+    end
+    run(town,92)
+    local smith=town.map.bytype.smith[1]
+    assert(not town.reassign and smith.staff==1 and G.work.block(town,smith))
+    town.archives[2]=G.localstate(G.new(6001,2,2,2))
+    town.realm.founded=2
+    assert(M.save(2,town,cam))
+    local loaded=assert(M.load(2))
+    local visited=assert(M.load(2))
+    assert(R.visit(visited,2));assert(R.visit(visited,1))
+    for _,v in ipairs({loaded,visited}) do same(G.localstate(town),G.localstate(v)) end
+    run(town,832)
+    assert(#town.people==12 and town.deaths==0)
+    for _,v in ipairs({loaded,visited}) do
+        run(v,832)
+        same(G.localstate(town),G.localstate(v))
+    end
+end
 for f in pairs(created) do os.remove(f);os.remove(f..".tmp") end
 os.remove(prefix)
 print("13 towns · mirror repair, interrupted writes, legacy recovery and separate study clocks passed")
 print("Resume follows the last write across three journals and a clock change")
+print("Day 77 matches after saving and returning mid-shift")

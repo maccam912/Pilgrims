@@ -102,7 +102,7 @@ local function close(s,result)
     local message=title.." order "..label.."  ·  "..q.done.." / "..q.amount
     C.log(s,message,q.id)
     if result~="cancelled" then C.announce(s,message,q.id) end
-    q.result=result;q.closed=s.day
+    q.result=result;q.closed=s.day;q.shift=nil
     s.lastorder=q;s.workorder=nil
     s.map.workorder=nil;s.reassign=true
     return true,message
@@ -111,12 +111,19 @@ function O.cancel(s)
     if not s.workorder then return false,"No order in progress" end
     return close(s,"cancelled")
 end
-function O.prepare(s)
+function O.prepare(s,resume)
     local q=s.workorder
     s.map.workorder=nil
     if not q then return end
     if s.day>=q.finish then close(s,"expired");return end
     local plan=O.plan(s,q.id,q.amount-q.done)
+    -- Production uses the limits set when workers took their posts.
+    -- Goods may have moved in the meantime. Never save building references.
+    if resume and q.shift then
+        plan.actors,plan.hold,plan.targets=q.shift.actors,q.shift.hold,q.shift.targets
+    else
+        q.shift={actors=plan.actors,hold=plan.hold,targets=plan.targets}
+    end
     s.map.workorder=plan
     return plan
 end

@@ -151,7 +151,7 @@ function M.mood(a)
     local x,y,w,h,cx=B.start(a,"Village morale",997,628,"heart")
     u:text(floor(s.mood).." %",cx,y+133,43,B.gold,"serif")
     B.progress(u,cx,y+188,w*.609,16,s.mood/100,s.mood<35 and B.red or B.green)
-    u:text("Moving toward "..floor(s.moodtarget).."%   ·   Base morale 38",cx,y+227,21,B.sub)
+    u:text("Moving toward "..floor(s.map.moodtarget).."%   ·   Base morale 38",cx,y+227,21,B.sub)
     local factors={}
     for _,v in ipairs(s.map.morale or {}) do if v[2]~=0 then factors[#factors+1]=v end end
     local first,last=B.pages(a,#factors,10,cx,y+h-54,277)

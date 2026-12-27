@@ -84,8 +84,13 @@ function G.restore(s)
     Realm.init(s);G.commons.init(s)
     G.outlook.init(s)
     if not s.snowpack then s.snowpack=C.snowcover(s) end
-    W.restore(s);G.almanac.init(s); C.house(s)
-    G.keepsakes.reconcile(s);E.assign(s);L.morale(s,true)
+    -- Rebuilding an existing season's effects is not a change in weather.
+    -- Keep a pending reassignment, but never create one just by loading.
+    local pending=s.reassign
+    s.moodtarget=nil -- Calculated alongside the list of morale factors.
+    W.restore(s);G.almanac.init(s)
+    s.reassign=pending
+    C.house(s);G.keepsakes.reconcile(s);E.resume(s);L.morale(s,true)
     -- Older towns could fall at the thaw before the year's subtotal
     -- was settled. Close it while the town is still marked lost. This
     -- also covers towns first restored when a relief party arrives.
