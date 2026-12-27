@@ -5,6 +5,7 @@ local Storage=require("main.storage")
 local Valley=require("view.valley")
 local Draw=require("view.draw")
 local V=require("sim.wards")
+local Brush=require("sim.brush")
 local App={}
 App.__index=App
 function App.new()
@@ -48,7 +49,10 @@ function App:open(name,replace)
 end
 function App:clear(keep)
     self.page=nil; self.stack={}; self.maxpage=1; self.tracking=nil; self.follow=nil
-    if not keep then self.sel=nil; self.radius=nil; self.tool=nil; self.anchor=nil; self.survey=nil; self.origin=nil end
+    if not keep then
+        self.sel=nil;self.radius=nil;self.tool=nil;self.anchor=nil;self.survey=nil;self.origin=nil
+        self.strokes=nil
+    end
 end
 function App:back()
     if self.page=="event" or self.page=="over" then return end
@@ -154,7 +158,7 @@ function App:mapTap(x,y)
     if k==0 then return end
     if self.tool=="survey" then self:plan_path(k)
     elseif self.tool=="mark" then self:result(E.mark(s,k));self:changed()
-    elseif self.tool=="road" then self:result(E.road(s,k,not s.roads[k]));self:changed()
+    elseif self.tool=="road" then self:paint(Brush.visit(s,nil,k))
     elseif self.tool then
         self.sel=k
         if self.tool=="bridge" then require("view.bridge").frame(self,k) end
@@ -163,18 +167,23 @@ function App:mapTap(x,y)
         else self:inspect(k) end
     else self:inspect(k) end
 end
+function App:paint(preview)
+    local ok,note,stroke=Brush.apply(self.s,preview)
+    if self:result(ok,note) then
+        local undo=self.strokes or {}
+        if #undo>=16 then table.remove(undo,1) end
+        undo[#undo+1]=stroke;self.strokes=undo
+        self:changed()
+    end
+end
 function App:brush(k)
     if not self.tool or k==0 or not self.touch then return end
     local t=self.touch
-    if t.draw==nil then
-        t.draw=not (self.tool=="road" and self.s.roads[k] or self.tool=="mark" and self.s.map.queue[k])
-    end
+    if self.tool=="road" then t.stroke=Brush.visit(self.s,t.stroke,k);return end
+    if t.draw==nil then t.draw=not self.s.map.queue[k] end
     if t.brushed==k then return end
     t.brushed=k
-    local ok
-    if self.tool=="road" then ok=E.road(self.s,k,t.draw)
-    elseif self.tool=="mark" then ok=E.mark(self.s,k,t.draw) end
-    if ok then self:dirty() end
+    if self.tool=="mark" and E.mark(self.s,k,t.draw) then self:dirty() end
 end
 function App:timeAction(key)
     if not self.s or self.page then return end

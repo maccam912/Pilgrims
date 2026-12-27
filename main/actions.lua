@@ -133,6 +133,10 @@ function M.press(a,key,arg)
             a:clear();a.tool="road";a:changed()
             if chart then Valley.center(a,k) end
         elseif preview then a.survey=preview end
+    elseif key=="brush_undo" and a.strokes then
+        local stroke=table.remove(a.strokes)
+        if #a.strokes==0 then a.strokes=nil end
+        if a:result(require("sim.brush").undo(s,stroke)) then a:changed() end
     elseif key=="survey_undo" then
         a:ask("Lift the last path?", "This removes its new path tiles and cancels unfinished clearances. Earlier orders stay. Gathered resources and tools used on finished steps cannot be restored.","Lift path","path",function()
             a:result(G.paths.undo(s));a:back();a:changed()

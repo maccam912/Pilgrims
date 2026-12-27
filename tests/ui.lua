@@ -519,6 +519,39 @@ for _,size in ipairs({{2400,1080},{1024,768},{1648,720},{1365,768}}) do
     tap("hamlet_map");tap("hamlet:"..k)
     tap("local_make:1");assert(a.tool=="claypit" and a.sel==k)
 end
+-- Same horizontal swipe in both directions. Crossing four diamond corners
+-- must connect the endpoints on foot. A second finger cancels the preview.
+do
+    local v=G.new(7355)
+    local left,right=W.key(-10,1),W.key(-6,-3)
+    local function point(k,pressed,released)
+        local x,y=F.view(a,W.xy(k))
+        on_input(self,"touches",{touch={{x=x*a.ui.sx,y=720-y*a.ui.sy,id=1,pressed=pressed,released=released}}})
+    end
+    local function count()
+        local n=0
+        for x=-10,-6 do for y=-3,1 do if v.roads[W.key(x,y)] then n=n+1 end end end
+        return n
+    end
+    for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
+        ww,hh=unpack(size)
+        a:start(v,1,{x=-7*72,y=-9*36,z=1.25,dx=0,dy=0},20);draw();tap("road")
+        point(left,true);point(right);draw()
+        assert(a.touch.stroke.count==9 and count()==0)
+        pinch(1);pinch(1,true);draw()
+        assert(count()==0 and not a.touch and not a.strokes)
+        point(left,true);point(right,false,true);draw()
+        local _,cost=W.path(v,left,right)
+        assert(count()==9 and math.abs(cost-8*W.road_cost(v))<1e-6)
+        point(right,true);point(left,false,true);draw()
+        assert(count()==0)
+        tap("brush_undo");assert(count()==9)
+        tap("brush_undo");assert(count()==0 and not next(v.tracks))
+        point(left,true);point(left,false,true);draw()
+        assert(count()==1);tap("brush_undo");assert(count()==0)
+        tap("finish")
+    end
+end
 -- Tap the same lane as it develops, then lift it and allow it again.
 do
     local v=G.new()

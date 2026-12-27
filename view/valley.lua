@@ -344,7 +344,12 @@ local function live(a,s,u,c)
                 if mode and mode~="mark" and sy>0 and sy<u.h+36*z and sx>0 and sx<u.w+72*z then
                     local ok=valid(s,mode,t)
                     local clr=ok and "FFF5C7" or "A35638"
-                    if ok and (mode=="bridge" or mode=="fish" or mode=="sawyer" or mode=="mine" or mode=="quarry" or mode=="hamlet" or t.site) then
+                    local stroke=mode=="road" and a.touch and a.touch.stroke
+                    local change=stroke and stroke.cells[k]
+                    if change then
+                        clr=change==1 and "70FFC4" or change==-1 and "FF9F86" or "BA544B"
+                        u:box("lozenge",sx,sy,142*z,71*z,clr,change==0 and .22 or .6)
+                    elseif ok and (mode=="bridge" or mode=="fish" or mode=="sawyer" or mode=="mine" or mode=="quarry" or mode=="hamlet" or t.site) then
                         u:box("lozenge",sx,sy,141*z,70*z,"5AFFBC",.47)
                     end
                     u:box("tileline",sx,sy,144*z,72*z,clr,ok and .64 or .145)

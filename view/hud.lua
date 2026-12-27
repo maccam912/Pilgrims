@@ -197,10 +197,13 @@ local function tools(a)
             u:text("Tap or brush trees, rocks and ruins. Tap again to unmark.",x+172,y+19,21,B.sub,"regular","left",w-415)
             u:text(n.." marked",x+w-259,y-18,22,B.gold,"bold","right")
         else
-            local undo=s.lastPath and next(s.lastPath)
-            u:text("Draw on land. Drag from a path to erase.",x+172,y+19,21,B.sub,"regular","left",w-(undo and 730 or 605))
+            local undo=a.strokes or s.lastPath and next(s.lastPath)
+            local t=a.touch and a.touch.stroke
+            local note=t and ((t.lay and "Lay " or "Lift ")..C.units(t.count,"tile").." on release")
+                or "Draw on land. Drag from a path to erase."
+            u:text(note,x+172,y+19,21,B.sub,"regular","left",w-(undo and 730 or 605))
             B.button(a,"survey",x+w-321,y,186,69,"Connect","target","green")
-            if undo then B.button(a,"survey_undo",x+w-485,y,115,69,"Undo") end
+            if undo then B.button(a,a.strokes and "brush_undo" or "survey_undo",x+w-485,y,115,69,"Undo") end
         end
         u:stamp("tool_sign",x+w-111,y,B.down(a,"finish") and 75 or 89)
         u:hit("finish",x+w-111,y,174,88)

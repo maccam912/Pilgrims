@@ -55,6 +55,7 @@ local function finish(a,x,y)
         if a.page and a.maxpage and a.maxpage>1 and max(abs(x-t.x),abs(y-t.y))>60 then
             local diff=abs(x-t.x)>abs(y-t.y) and x-t.x or y-t.y
             a:action(diff<0 and "next" or "prev")
+        elseif t.stroke and a.tool=="road" and not a.page then a:paint(t.stroke)
         elseif t.draw~=nil then a:changed() end
         return
     end
