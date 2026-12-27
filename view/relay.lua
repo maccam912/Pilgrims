@@ -254,7 +254,7 @@ function M.relay_result(a)
     u:text("A light in every window",cx,y+340,36,B.light,"serif","center",w-94)
     u:text(#q.legs.." towns   ·   "..q.days.." days   ·   "..q.meals.." rations left   ·   "..q.fuel.." fuel left",cx,y+403,22,B.text,"bold",nil,w-100)
     u:wrap(t.merit,cx,y+458,w-133,22,B.green,"regular","center",2,26)
-    B.button(a,"back",cx,y+h-58,407,69,"High council","scroll","gold")
+    B.button(a,"high",cx,y+h-58,407,69,"High council","scroll","gold")
     B.done(a)
 end
 function M.homecoming(a)

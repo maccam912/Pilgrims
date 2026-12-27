@@ -3,10 +3,8 @@ local C,H=G.core,G.crossing
 local Audio=require("main.audio")
 local M={}
 local function point(a)
-    local q=a.s.realm.journey
     a.stopId=H.suggest(a.s)
     a.pace=1
-    a.placeId=q.at
 end
 local function result(a,ok,why)
     if not ok then a:toast(why,true);return false end
@@ -17,7 +15,9 @@ function M.press(a,key,action,val,n)
     local s=a.s
     if action=="seat" then a.placeId=n
     elseif key=="high" then
-        a:open("roads");a.tab=4;a.placeId=s.province
+        if a.page=="relay_result" then a:back() end
+        if a.page~="roads" then a:open("roads") end
+        a.tab=4;a.index=1;a.placeId=s.province
     elseif action=="journey" then
         a.circuit=n;a:open("journey")
     elseif key=="relay_help" then a:open("relay_help")
@@ -36,7 +36,7 @@ function M.press(a,key,action,val,n)
         end)
         a.confirm.positive=true
     elseif key=="resume_relay" then
-        if not a.page then a:open("roads");a.tab=4 end
+        if not a.page then a:open("roads");a.tab=4;a.placeId=s.province end
         point(a);a:open("relay",a.page=="journey")
     elseif action=="stop" then a.stopId=n
     elseif action=="pace" then a.pace=n
