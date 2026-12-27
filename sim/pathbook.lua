@@ -50,8 +50,14 @@ local function routes(s,need)
     return list
 end
 
+function M.queued(s)
+    local n=0
+    for _,o in ipairs(s.orders) do if o.pave then n=n+1 end end
+    return n
+end
+
 function M.report(s)
-    local r={laid=0,queued=0,tracks={},formed={}}
+    local r={laid=0,queued=M.queued(s),tracks={},formed={}}
     for k in pairs(s.roads) do
         r.laid=r.laid+1
         local day=W.formed(s,k)
@@ -61,7 +67,6 @@ function M.report(s)
         if a.day~=b.day then return a.day>b.day end
         return a.k<b.k
     end)
-    for _,o in ipairs(s.orders) do if o.pave then r.queued=r.queued+1 end end
     for k,n in pairs(s.tracks) do
         if (n<0 or n>=W.faint_marks) and W.allowed(s,"road",k) then
             r.tracks[#r.tracks+1]={k=k,n=n}

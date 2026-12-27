@@ -1152,6 +1152,17 @@ for _,size in ipairs({{2400,1080},{1024,768},{1365,768}}) do
     tap("pathbook");tap("survey_route");assert(not a.survey and a.origin==W.center)
     tap("back");tap("tab:2");tap("look:"..k);assert(not a.page and a.sel==k)
     tap("toggle_track");assert(v.tracks[k]==-1)
+    -- Once paths are the first outstanding condition, open the book
+    -- directly from the chapter. Keep the other chapters separate.
+    v.chapterwork.years=130;v.chapterwork.sent.canvas=200
+    for i=1,5 do
+        assert(E.place(v,i==1 and D.monuments[7] or "market",W.key(-i,-7),true))
+    end
+    page("projects",4);tap("pathbook")
+    assert(a.topic.need==156)
+    tap("back");assert(a.page=="projects" and a.tab==4)
+    tap("tab:5")
+    for _,hit in ipairs(a.ui.hits) do assert(hit.key~="pathbook") end
 end
 -- Tap the same lane as it develops, then lift it and allow it again.
 do

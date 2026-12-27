@@ -44,7 +44,7 @@ function M.projects(a)
     local prev=s.chapterwork.stage
     local done=prev>=n
     local rows=P.conditions(s,n)
-    local ok,why=P.ready(s,n,rows)
+    local ok,why,goal=P.ready(s,n,rows)
     local tabs={}
     for i=1,6 do tabs[i]=i<=prev and "Met  "..i or (i==prev+1 and "Now  "..i or "Ch.  "..i) end
     B.tabs(a,tabs,"tab",n,cx,y+111,w-56,62)
@@ -66,8 +66,15 @@ function M.projects(a)
     u:wrap(P.reward[n],right,y+527,rw,21,done and B.green or B.gold,"regular","left",2,24)
     local by=y+h-59
     B.button(a,"landmark",left+wide*.232,by,wide*.457,69,"Landmark",D.monuments[s.province],prev>=3 and "green" or nil)
-    B.button(a,"roads",left+wide*.741,by,wide*.497,69,"Roads","chart")
-    if done and n==6 then
+    B.button(a,"roads",left+wide*.741,by,wide*.497,69,"Lantern Roads","chart")
+    if goal and rows[goal].kind=="roads" then
+        local row=rows[goal]
+        local leftToPlan=row.need-row.n-require("sim.pathbook").queued(s)
+        local status=leftToPlan>0 and C.units(leftToPlan,"tile").." to plan" or "Work ordered"
+        B.button(a,"pathbook",right+rw*.5,by,rw,70,"Path book  ·  "..status,"tool_road","gold")
+    elseif goal then
+        B.button(a,"objective:"..goal,right+rw*.5,by,rw,70,why,"next","green")
+    elseif done and n==6 then
         B.button(a,"high",right+rw*.5,by,rw,70,"High council","lantern","gold")
     elseif done and n<6 then
         B.button(a,"tab:"..(n+1),right+rw*.5,by,rw,70,"Next chapter","next","gold")

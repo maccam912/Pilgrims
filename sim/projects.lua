@@ -145,8 +145,8 @@ function P.ready(s,n,rows)
     if s.over then return false,"Reopen the town first" end
     if stage<=s.chapterwork.stage then return false,"Chapter complete" end
     if stage>s.chapterwork.stage+1 then return false,"Finish chapter "..(s.chapterwork.stage+1) end
-    for _,r in ipairs(rows or P.conditions(s,stage)) do
-        if not r.ok then return false,r.label.."   "..r.n.." / "..r.need end
+    for i,r in ipairs(rows or P.conditions(s,stage)) do
+        if not r.ok then return false,r.label.."   "..r.n.." / "..r.need,i end
     end
     local ok,id,num=C.can(s,t.goods)
     if not ok then return false,"Short "..C.amount(id,num) end
