@@ -37,7 +37,6 @@ function M.act(a,key,arg,x,y)
         a:open("work")
         a.topic={vacancy=arg,jump=true}
     elseif screens[key] then
-        if key=="knowledge" then a.focus=nil end
         if key=="trails" and s.trip then a.route=s.trip.id end
         if key=="journal" then a.lastnotice=s.notice end
         if a.stack[#a.stack] and a.stack[#a.stack].page==key then a:back() else a:open(key) end

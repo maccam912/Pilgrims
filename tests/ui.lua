@@ -345,6 +345,72 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     end
     for _,b in ipairs(s.buildings) do a:inspect(b.k);draw() end
 end
+-- Following a research grant used to erase the selected Treasury period,
+-- crashing on Back. Exercise two real grants, a second page and nested Back.
+do
+    local v=G.new(7346)
+    v.tech.smelting=true;v.winters=1;v.ideas=20;v.stock.coin=1000
+    v.totals.firewood=120;v.totals.clay=42
+    for i=5,8 do
+        v.day=i*D.season_length;v.tick_count=v.day*D.ticks
+        C.finish_research(v)
+        G.life.close_season(v)
+        if i==7 then assert(C.learn(v,"earth")) end
+    end
+    assert(C.learn(v,"glaze"))
+    for _,source in ipairs({"build","guild","projects","trails","visitors"}) do
+        C.adjust(v,"coin",-100,source)
+    end
+    a:start(G.restore(G.pack(v)),1,nil,20)
+    page("stores");tap("accounts:coin")
+    for _,period in ipairs({0,-1,1}) do
+        tap(period==0 and "period:1" or period<0 and "period:2" or "earlier")
+        if period==0 then tap("next") end
+        assert(a.focus==period)
+        tap(period==0 and "source_line:6" or "source_line:1")
+        assert(a.page=="knowledge" and not a.focus)
+        tap("tab:4");tap("examine:glaze");assert(a.focus=="glaze")
+        tap("back");assert(a.page=="knowledge" and a.tab==4)
+        tap("back");assert(a.page=="accounts" and a.item=="coin")
+        assert(a.focus==period and a.book.offset==period and a.index==(period==0 and 2 or 1))
+    end
+    tap("back");assert(a.page=="stores")
+end
+-- Expense links lead to a working control for an existing site, including
+-- unique services, districts and recipes with more than one producer.
+do
+    local v=G.new(7346)
+    local college,hall,furnace=W.key(1,0),W.key(2,0),W.key(2,1)
+    assert(E.place(v,"college",college,true))
+    assert(E.place(v,"lyceum",hall,true))
+    assert(E.place(v,"smith",W.key(2,2),true))
+    assert(E.place(v,"steelworks",furnace,true))
+    assert(E.cycle(v,v.map.build[furnace]))
+    v.stock.folio=12;v.stock.plank=2
+    C.adjust(v,"folio",-4,"works:college")
+    C.adjust(v,"folio",-2,"works:lyceum")
+    C.adjust(v,"plank",-1,"works:steelworks")
+    v.stock.herbs=12
+    C.adjust(v,"herbs",-5,"training")
+    C.adjust(v,"herbs",-3,"request:herbs")
+    C.adjust(v,"herbs",-1,"treatment")
+    a:start(v,1,nil,20)
+    page("stores",2);tap("stock:folio");tap("accounts:folio")
+    tap("source_line:1");assert(a.page=="work" and a.topic.vacancy==college)
+    tap("minus:"..college);assert(v.map.build[college].want==0)
+    tap("back");assert(a.page=="accounts" and a.item=="folio" and a.focus==0)
+    tap("source_line:2");assert(a.page=="ward" and a.wardId==hall)
+    tap("back");assert(a.page=="accounts" and a.item=="folio")
+    tap("back");tap("back");tap("tab:1");tap("stock:plank");tap("accounts:plank")
+    tap("source_line:1");assert(a.page=="supply" and a.item=="tools" and a.topic.site==furnace)
+    assert(G.supply.sources.tools[a.tab].kind=="steelworks")
+    tap("back");assert(a.page=="accounts" and a.item=="plank")
+    tap("back");tap("back");tap("stock:herbs");tap("accounts:herbs")
+    tap("source_line:1");assert(a.page=="work" and a.tab==5 and a.classFilter==2)
+    tap("back");tap("source_line:2");assert(a.page=="trade" and a.tab==2)
+    tap("back");tap("source_line:3");assert(a.page=="care")
+    tap("back");assert(a.page=="accounts" and a.item=="herbs")
+end
 -- Start from a missing prerequisite, inspect the live study, then return
 -- to town and finish it with the clock running at 8x.
 for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do

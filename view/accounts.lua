@@ -16,19 +16,19 @@ local function signed(n)
 end
 local names={
     heat={"Home fires","heat","food"},meals={"Meals","food","food"},clothing={"Coats issued","coat","outlook:4"},
-    wear={"Tool wear","tools","outlook:3"},treatment={"Treatment","herbs","work"},spoiled={"Spoilage","barn","food"},
+    wear={"Tool wear","tools","outlook:3"},treatment={"Treatment","herbs","care"},spoiled={"Spoilage","barn","food"},
     found={"Settlers","people","roads"},export={"Sent by freight","cart","roads"},import={"Freight received","cart","roads"},
     relay={"Lantern relay","lantern","roads"},salvage={"Salvage & returns","build"},build={"Building","tool_build","build"},
     guard={"Preparations","sun","almanac:1"},commission={"Commission","scroll","almanac:1"},
     projects={"Civic grant","scroll","projects"},districts={"Districts","hearthcourt","districts"},
     trails={"Expeditions","compass","trails"},visitors={"Visitors","people","journal"},
-    research={"Discoveries","book","knowledge"},training={"Apprentices","school","work"},
+    research={"Discoveries","book","knowledge"},training={"Apprentices","school","class_list"},
     charter={"Charter","scroll","charter"},paths={"Carved steps","path"},fire={"Lost to fire","heat","journal"},
     patron={"Hamlet trade","hamlet","hamlet_map"},refund={"Returned cargo","cart","hamlet_map"},
     keepsake={"Family keepsakes","chest","keepsakes"},
     guild={"Guild fees","gearworks","stores"},prior={"Earlier records","book"},other={"Other","book"}
 }
-local function describe(id,line)
+local function describe(s,id,line)
     local key,k=line.source,line.detail
     if key=="production" then return "Made here",id,"supply:"..id end
     if key=="office" then
@@ -36,20 +36,31 @@ local function describe(id,line)
         return q.name,q.icon,"office:"..k
     end
     if key=="works" then
-        local b=D.building[k]
-        for _,r in ipairs(b.recipes or {}) do
-            if r.need and r.need[id] then
-                for _,output in ipairs(D.stock_order) do
-                    if r.out[output] then return b.name,k,"supply:"..output end
-                end
+        local d,sites=D.building[k],s.map.bytype[k] or {}
+        -- Accounts group costs by building type. Prefer a live recipe that
+        -- uses this ingredient, including seasonal feed and automatic methods.
+        if d.ward and sites[1] then
+            return d.name,k,#sites==1 and "ward:"..sites[1].k or "districts"
+        end
+        for _,b in ipairs(sites) do
+            local r=G.work.recipe(s,b)
+            if r and r.need[id] then
+                return d.name,k,"supply:"..G.work.product(s,b),b.k
             end
         end
-        return b.name,k,"browse:"..k
+        -- Services, changed recipes and replacements under construction
+        -- belong on Worksites. Offer to rebuild only after the last site goes.
+        if sites[1] then return d.name,k,"work",sites[1].k end
+        for _,b in ipairs(s.buildings) do
+            if b.type==k then return d.name,k,"work",b.k end
+        end
+        return d.name,k,"browse:"..k
     end
     if key=="auto" or key=="standing" or key=="request" or key=="market" then
         local titles={auto="Standing order",standing="Auto request",request="Request",market="Market"}
         local label=titles[key]
         if id=="coin" then label=label.."  ·  "..D.item[k].name end
+        if key=="request" then return label,k,"requests" end
         return label,k,(key=="auto" or key=="standing") and "instructions:"..k or "trade"
     end
     return unpack(names[key] or names.other)
@@ -107,7 +118,7 @@ local function records(a,q,x,y,w)
     local first,last=B.pages(a,#q.rows,5,cx,y+559,280)
     for i=first,last do
         local line=q.rows[i]
-        local title,icon,action=describe(a.item,line)
+        local title,icon,action,arg=describe(a.s,a.item,line)
         local yy=y+235+64*(i-first)
         local key="source_line:"..i
         u:rect(cx,yy,w,58,B.down(a,key) and B.mid or B.base,.84,7)
@@ -116,7 +127,7 @@ local function records(a,q,x,y,w)
         u:text((line.credit and "+" or "-")..amount(line.n),x+w-36,yy,23,line.credit and B.green or B.red,"bold","right",105)
         if action then
             u:icon("next",x+w-17,yy,16,B.dull)
-            u:hit(key,cx,yy,w,64,action)
+            u:hit(key,cx,yy,w,64,action,arg)
         end
     end
     if #q.rows==0 then

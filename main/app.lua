@@ -45,7 +45,8 @@ function App:open(name,replace)
             plan=self.plan,item=self.item,person=self.person,topic=self.topic,focus=self.focus,anchor=self.anchor}
     end
     if name=="event" then self.preparation=1 end
-    if name=="work" then self.focus=nil end
+    -- The previous page may use focus for its selected account period.
+    if name=="work" or name=="knowledge" then self.focus=nil end
     self.page=name;self.index=1;self.tab=1;self.maxpage=1;self.openTime=0
     self.camera.dx=0;self.camera.dy=0
 end
