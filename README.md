@@ -34,6 +34,8 @@ Tap the food basket and open [Store forecast](docs/forecast.png). Tap a bar to s
 
 The [meal forecast](docs/kingswood-food.png) accounts for spoilage and marks the first day of short rations without cooking or deliveries. If food crews are short of workers, Review jobs highlights the [vacant worksite](docs/worksite-vacancy.png). Tap its star or reduce posts elsewhere. Home heating includes coat wear and replacements from stores. In cold weather, baths and district halls leave your home fuel reserve alone.
 
+When supplies run low, follow the hunger warning and choose [Plan next meal](docs/next-meal.png). Compare the rations and see how far a caravan purchase would go. Choose a ration to set it until you change it again. The price buttons ask before spending silver. Add workers below to keep food coming in.
+
 The [farm book](docs/farm-book.png) is under Food & heat and on individual plots. Follow a [harvest notice](docs/harvest.png) to check all the fields it covers. Learn Crop rotation to set a [three-year plan](docs/planting-plan.png). Stagger the pattern across your fields to keep flour, roots and cloth coming each season. Planted crops stay put.
 
 ## Keep a workshop moving
@@ -53,6 +55,8 @@ Tap the silver in Stores or open Ledger → [Treasury](docs/treasury.png). Tap a
 Pick a season and crew. Hire uses silver alone. Local draws on your own materials and spare workers, and pays a lower wage. Use this crew all year copies that choice across a row. Save the plan to start next season. Benefits start one season after the work, so schedule roof repairs in autumn for warmer homes in winter.
 
 ## The people in the valley
+
+Open People → Residents → [Health](docs/village-health.png) or follow a sickness alert. Tap a portrait for details. At dawn, a sick resident takes a tonic or uses herbs from stores. Herbs are saved when the illness will end that morning anyway. Several days of full meals and heating may be needed to recover from hunger or exposure.
 
 Tap a home or open People to meet a resident. [Households](docs/household.png) stay put as neighbours come and go. Children can learn a trade at home. The [family record](docs/family.png) follows a parent, grandparents, children, siblings and grandchildren across valleys. Choose Keep this home to fix the current address, move the household together, or allow automatic upgrades. When a new home opens, separated children can rejoin a parent before other households move to warmer quarters.
 
@@ -125,6 +129,8 @@ luajit tests/footpaths.lua 128
 luajit tests/pathbook.lua 52
 luajit tests/brush.lua 128
 luajit tests/forecast.lua 128
+luajit tests/meals.lua 5
+luajit tests/care.lua
 luajit tests/supply.lua
 luajit tests/orders.lua
 luajit tests/crops.lua
