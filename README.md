@@ -37,6 +37,8 @@ The [meal forecast](docs/kingswood-food.png) accounts for spoilage and marks the
 
 When supplies run low, follow the hunger warning and choose [Plan next meal](docs/next-meal.png). Compare the rations and see how far a caravan purchase would go. Choose a ration to set it until you change it again. The price buttons ask before spending silver. Add workers below to keep food coming in.
 
+Choose [roots, grain or flax](docs/choose-crop.png) before ordering a field. A pinned field remembers your choice. Finish sowing by Summer 12. Once sowing starts, changing the crop affects next spring.
+
 The [farm book](docs/farm-book.png) is under Food & heat and on individual plots. Follow a [harvest notice](docs/harvest.png) to check all the fields it covers. Learn Crop rotation to set a [three-year plan](docs/planting-plan.png). Stagger the pattern across your fields to keep flour, roots and cloth coming each season. Planted crops stay put.
 
 ## Keep a workshop moving
@@ -44,6 +46,8 @@ The [farm book](docs/farm-book.png) is under Food & heat and on individual plots
 Open Stores, select a good, then choose [Supply](docs/supply.png). Each material shows what is free and what a batch needs. Follow the links to an ingredient or to a workshop that uses it. Compare production methods with the arrows, then switch a workshop to that method. See what happened when the [ink house was missing honey](docs/ink.png) and the surveyors [finished their charts](docs/soundings.png).
 
 Tap a [workshop sign](docs/ore-sign.png) and follow the missing ingredient to its source. A [full granary](docs/pier-stores.png) can stop every pier even if you have very little fish. Out of tools and short of ore? Check [Store forecast → Tools](docs/tools-rescue.png). Tap a marked resource to check the [worker and progress](docs/gather-order.png). If no one can take the order, review job priorities or reserve more hands for work crews. A blast furnace can turn two steel and a plank into seven tools.
+
+Try [Find site](docs/lodge-site.png) for a hunting lodge, gathering hut, herbalist or forester. Compare the nearby trees and the walk to storage before you build. When a forester runs out of trees, tap the building to see [when the saplings will mature](docs/forest-regrowth.png).
 
 For mines and quarries, [Find site](docs/mine-site.png) suggests ground near an outcrop with a short walk to storage. Gold markers show which deposits support that spot. Tap another tile to compare. The site is only a preview until you choose Build. If you pin it, path surveys spare its last outcrop. You can still [gather the rock yourself](docs/pinned-ore.png) and choose another site.
 
