@@ -25,7 +25,7 @@ function M.members(a)
         u:icon(H.portrait(s,p),xx+52,yy,80)
         u:text(p.name,xx+106,yy-15,25,B.text,"bold","left",step-157)
         local status=not C.adult(s,p) and "Child" or p.away and "Exploring" or p.calling or p.skill
-        u:text(C.age(s,p).." yr   ·   "..status.."   ·   "..(p.cold>.12 and "Cold" or "Warm"),xx+106,yy+18,21,p.cold>.12 and B.red or B.green,"regular","left",step-157)
+        u:text(C.age(s,p).." yr   ·   "..status.."   ·   "..(p.cold>0 and "Cold" or "Warm"),xx+106,yy+18,21,p.cold>0 and B.red or B.green,"regular","left",step-157)
         u:icon("next",xx+step-37,yy,24,B.gold)
         u:hit(id,xx+step/2,yy,step-12,92)
         j=j+1
@@ -38,6 +38,20 @@ function M.members(a)
     u:text(services(s,b),cx+24,y+559,21,B.sub,"regular",nil,w-588)
     B.button(a,"look:"..b.k,x+w-151,y+558,234,68,"Find home","target","green")
     B.done(a)
+end
+local function lesson(s,p,status,parent)
+    if status=="complete" then return "Home lessons end at "..T.family_limit.." practice." end
+    if status=="missing" then return "Home lessons stopped. This child’s parent no longer lives here." end
+    local nextLesson=s.day+D.season_length-s.day%D.season_length
+    if C.comes_of_age(p)<=nextLesson then
+        return "This child will be 12 by the next lesson. Home lessons are over."
+    end
+    if status=="caught_up" then return "Lessons paused. "..parent.name.." needs more practice." end
+    if status=="unhoused" then return "Lessons paused. The family needs beds in one home." end
+    if status=="apart" then return "Lessons paused. Choose a home to live with "..parent.name.."." end
+    if status=="away" then return "Lessons paused until "..parent.name.." returns from the trail." end
+    if status=="sick" then return "Lessons paused while "..parent.name.." recovers." end
+    return parent.name.." can teach up to "..T.family_gain.." each season."
 end
 function M.family(a)
     local u,s=a.ui,a.s
@@ -54,12 +68,16 @@ function M.family(a)
     u:text("Generation "..(p.generation or 1).."   ·   "..C.age(s,p).." yr",lc,y+363,25,B.light,"serif","center",width)
     u:text(p.from and "From "..p.from or s.name,lc,y+399,21,B.sub,"regular","center",width)
     local skill=p.family_skill
-    local note
-    if skill and not C.adult(s,p) then
-        note="Learning "..skill.." at home   ·   "..floor(T.level(p,skill)).." practice. Lessons continue while a parent is well and shares this house."
-    elseif skill then note="Family trade   ·   "..skill..". Children can gain up to 48 practice at home."
-    else note="A child can learn a parent’s trade each season they share a home." end
-    u:wrap(note,lc,y+449,width,21,B.paper,"regular","center",4,25)
+    local status,n,_,parent=T.family_status(s,p)
+    if status then
+        local amount=string.format("%.1f",n):gsub("%.0$","")
+        u:text(skill.."   ·   "..amount.." practice",lc,y+449,22,B.gold,"bold","center",width)
+        u:wrap(lesson(s,p,status,parent),lc,y+482,width,21,B.paper,"regular","center",3,25)
+    else
+        local note=skill and ("Family trade   ·   "..skill..". Children can gain up to "..T.family_limit.." practice at home.")
+            or "A child can learn a parent’s trade each season they share a home."
+        u:wrap(note,lc,y+449,width,21,B.paper,"regular","center",4,25)
+    end
     B.button(a,"move_home",lc,y+h-63,width,70,"Choose home","home","gold")
     local list=a.focus
     B.small(u,right,y+122,"FAMILY RECORD")

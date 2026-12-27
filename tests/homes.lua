@@ -159,6 +159,42 @@ for _,scenario in ipairs({"move","pinned","no room","reunite"}) do
     validate(town)
 end
 print("Newborns, family reunions, fixed homes and colder fallback beds passed")
+-- On the first birth day every eligible parent lives in a full cabin.
+-- An unpinned family moves together. A pinned parent keeps the old address.
+for _,pin in ipairs({false,true}) do
+    local town=G.new(7346)
+    for i=1,8 do C.add_person(town,24) end
+    for i=1,5 do build(town,"cabin") end
+    local old={}
+    for _,resident in ipairs(town.people) do
+        old[resident.lineage]=resident.home
+        assert(town.map.build[resident.home].residents==4)
+        if pin then assert(H.pin(town,resident,true)) end
+    end
+    town.stock.bread=280
+    P.run(town,5)
+    assert(town.births==1)
+    local child=town.people[#town.people]
+    local parent=H.relatives(town,child)[1].p
+    assert(child.home~=old[child.parent] and child.home>0)
+    assert(parent.home==(pin and old[child.parent] or child.home))
+    local record
+    for _,row in ipairs(town.journal) do if row.person==child.id then record=row end end
+    assert(record and record.k==child.home and record.text:find(child.name,1,true))
+    assert(T.family_status(town,child)==(pin and "apart" or "ready"))
+    if pin then
+        local dest
+        for _,choice in ipairs(H.addresses(town,child)) do
+            if choice.home.k~=record.k then dest=choice.home.k;break end
+        end
+        assert(dest and H.move(town,child,dest) and child.home==dest)
+        assert(T.family_status(town,child)=="ready")
+    end
+    town=G.restore(G.pack(town))
+    assert(C.getperson(town,record.person).home==parent.home)
+    validate(town)
+end
+print("Birth notices follow the newborn after settling together or apart")
 -- Displace and settle irregular households in a saturated neighbourhood.
 for seed=1,20 do
     local town=G.new(seed*125)

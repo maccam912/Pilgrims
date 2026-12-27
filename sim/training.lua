@@ -4,7 +4,7 @@ local D=require("sim.data")
 local W=require("sim.world")
 local C=require("sim.core")
 local min,max,floor=math.min,math.max,math.floor
-local T={master=67}
+local T={master=67,family_limit=48,family_gain=1.5}
 T.trades={
     Wood={icon="log",cost={coin=24,plank=6},jobs="Foresters, sawyers and woodcutters"},
     Soil={icon="grain",cost={coin=24,grain=12},jobs="Farmers, shepherds and beekeepers"},
@@ -182,20 +182,38 @@ function T.work(s,p,skill,work)
         if p.course and p.practice>=T.master then graduate(s,p) end
     end
 end
+-- The family record and the seasonal lesson use the same teacher and limits.
+-- Only the seasonal pass needs an index of the whole town.
+function T.family_status(s,p,parents)
+    local skill=p.family_skill
+    if not skill or C.adult(s,p) then return end
+    local parent
+    if parents then parent=parents[p.parent]
+    elseif p.parent then
+        for _,q in ipairs(s.people) do
+            if q.lineage==p.parent then parent=q;break end
+        end
+    end
+    local n=T.level(p,skill)
+    local cap=parent and min(T.family_limit,T.level(parent,skill)) or 0
+    local status
+    if n>=T.family_limit then status="complete"
+    elseif not parent then status="missing"
+    elseif n>=cap then status="caught_up"
+    elseif p.home==0 or parent.home==0 then status="unhoused"
+    elseif p.home~=parent.home then status="apart"
+    elseif parent.away then status="away"
+    elseif parent.sick>0 then status="sick"
+    else status="ready" end
+    return status,n,cap,parent
+end
 -- A child can learn a family trade alongside their ordinary schooling.
 function T.family(s)
     local parents={}
     for _,p in ipairs(s.people) do if p.lineage then parents[p.lineage]=p end end
     for _,p in ipairs(s.people) do
-        if p.parent and not C.adult(s,p) and p.home>0 and p.family_skill then
-            local parent=parents[p.parent]
-            local skill=p.family_skill
-            if parent and not parent.away and parent.sick==0 and parent.home==p.home then
-                local n=T.level(p,skill)
-                local cap=math.min(48,T.level(parent,skill))
-                if n<cap then set(p,skill,math.min(cap,n+1.5)) end
-            end
-        end
+        local status,n,cap=T.family_status(s,p,parents)
+        if status=="ready" then set(p,p.family_skill,min(cap,n+T.family_gain)) end
     end
 end
 function T.roster(s,skill,filter)

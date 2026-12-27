@@ -189,8 +189,9 @@ local function grow(s)
         local parent=parents[W.rand(s,#parents)]
         local child=C.add_person(s,0,parent.kin)
         H.child(s,child,parent)
-        C.log(s,"A cradle for "..child.name..". The village welcomes a child.","people",parent.home)
         s.births=s.births+1; s.cheer=min(19,s.cheer+4); C.house(s)
+        -- Settling a newborn can move the family or leave them in separate homes.
+        C.log(s,"A cradle for "..child.name..". The village welcomes a child.","people",child.home).person=child.id
     end
 end
 function L.summary(s)

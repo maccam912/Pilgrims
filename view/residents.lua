@@ -121,7 +121,7 @@ function M.person(a)
     B.line(u,cx,y+365,w-70)
     local infos={{"Health",Care.percent(p),Care.condition(p)},
         {"Clothes",p.coat>0 and "Coat" or "No coat",p.coat>0 and C.units(p.coat,"day").." left" or "Needs a tailor"},
-        {"Home",p.home==0 and "No bed" or D.building[s.map.build[p.home].type].name,p.cold>.12 and "Cold" or "Warm"}}
+        {"Home",p.home==0 and "No bed" or D.building[s.map.build[p.home].type].name,p.cold>0 and "Cold" or "Warm"}}
     for i,v in ipairs(infos) do
         local xx=x+(i-.5)*w/3
         u:text(v[1],xx,y+397,19,B.dull,"bold")

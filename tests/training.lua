@@ -62,6 +62,39 @@ q.practice=96;q.skill="Wild"
 assert(T.mentor(s,"Wild",p))
 assert(T.prefer(s,p,nil))
 print("Tuition, jobs, time away, school loss, college, mentors and career changes passed",s.graduates)
+-- Each status shown in the family record must match the next lesson.
+do
+    local town=G.new(7346)
+    local parent,child=town.people[2],town.people[12]
+    local skill,home=child.family_skill,child.home
+    local function lesson(expected,gain)
+        local status,n,cap,teacher=T.family_status(town,child)
+        assert(status==expected and n==T.level(child,skill),expected)
+        if teacher then
+            assert(teacher==parent and cap==math.min(48,T.level(parent,skill)))
+        else assert(status=="missing") end
+        T.family(town)
+        assert(T.level(child,skill)==n+gain,expected)
+    end
+    parent.practice=2
+    lesson("ready",1.5)
+    parent.sick=1;lesson("sick",0);parent.sick=0
+    parent.away=true;lesson("away",0);parent.away=nil
+    child.home=0;lesson("unhoused",0)
+    child.home=W.center;lesson("apart",0);child.home=home
+    local lineage=child.parent
+    child.parent="former resident";lesson("missing",0);child.parent=lineage
+    lesson("ready",.5)
+    lesson("caught_up",0)
+    parent.practice=90
+    for i=1,30 do lesson("ready",1.5) end
+    lesson("ready",1)
+    lesson("complete",0)
+    assert(T.level(child,skill)==48)
+    town.day=C.comes_of_age(child)
+    assert(not T.family_status(town,child))
+end
+print("Family practice limits, seasonal progress and reasons for missed lessons passed")
 -- A Care preference used to pull an apprentice into the only teaching
 -- post. Keep the seat useful even when the apprentice was the teacher.
 do
