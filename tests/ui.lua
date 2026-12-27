@@ -234,6 +234,34 @@ assert(a.page=="guild" and a.item=="chart" and a.topic==96)
 a:clear();a.speed=8
 for i=1,100 do update(self,.125); if s.event then break end end
 assert(s.event);tap("choice:0");assert(not s.event and not a.page);a.speed=0
+-- Preview a real visitor and reopen that decision before admitting her.
+-- Journal links must still reach the correct resident after a save.
+do
+    local v=G.new(607844,1)
+    local P=require("tests.play")
+    for _,id in ipairs({"cabin","house"}) do assert(E.place(v,id,P.site(v,id),true)) end
+    C.house(v)
+    v.day=9*96+61;v.policy.arrivals=true
+    S.day(v)
+    local rng=v.rng
+    a:start(v,1,nil,22);draw()
+    local expected=a.gate[5].people[5]
+    for i=1,5 do tap("visitor:"..i) end
+    assert(a.gate[1].people[1].name==expected.name and rng==v.rng)
+    v=G.restore(G.pack(v));a:start(v,1,nil,23);draw()
+    assert(a.gate[1].people[1].name==expected.name)
+    tap("choice:2");assert(not v.event and not a.page and not a.gate)
+    local p=v.people[#v.people]
+    assert(p.face==expected.face and p.name==expected.name)
+    v=G.restore(G.pack(v));a:start(v,1,nil,24);draw()
+    tap("council");tap("journal");tap("person:"..p.id)
+    assert(a.page=="person" and a.person==p.id)
+    v.day=v.day+96;v.mood=25;S.day(v)
+    a:start(v,1,nil,25);draw()
+    assert(a.gate[1] and not a.gate[2])
+    tap("choice:3")
+    a:start(s,1,nil,26);draw()
+end
 for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     ww,hh=unpack(size)
     for _,id in ipairs({"guide","menu","settings","credits","charter","policy","work","stores","map","calendar","mood","food","warnings","journal","trails","trade","ledger","council","slots"}) do

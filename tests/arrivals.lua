@@ -54,3 +54,41 @@ assert(not S.choose(ask,1) and ask.event and S.choose(ask,2))
 same(gate("safe",nil,nil,extra),ask)
 same(gate("safe",nil,nil,extra+1),gate(false,nil,nil,extra+1))
 print("Auto reserves after arrivals, single guests, declined groups, full homes and manual choices passed")
+-- All five previews must match those people after admission. Repeatedly
+-- changing the selection cannot create people or advance the random stream.
+for i=1,5 do
+    local s=gate(false)
+    s.policy.arrivals=true;s.day=9*96+61
+    S.day(s)
+    local count=s.event.choices[1].guests
+    local rng,number,high,nextid=s.rng,#s.people,s.high,s.next_person
+    assert(count==5)
+    local group=S.gate(s,count)
+    local q=S.gate(s,1,i)
+    local guest=group.people[i]
+    assert(guest.name==q.people[1].name and guest.face==q.people[1].face)
+    assert(rng==s.rng and number==#s.people and high==s.high and nextid==s.next_person)
+    s.event.pick=i
+    s=G.restore(G.pack(s))
+    assert(S.choose(s,2))
+    assert(#s.people==number+1 and s.high==number+1 and s.next_person==nextid+1)
+    local p=s.people[#s.people]
+    for _,k in ipairs({"name","face","skill","trait","born","practice","outfit"}) do
+        assert(p[k]==guest[k],k)
+    end
+    assert(p.id==nextid and p.home==q.people[1].home and p.home>0)
+    assert(q.food==C.days(s) and q.fuel==C.forecast(s,16) and q.beds==C.beds(s)-#s.people)
+    assert(s.journal[2].person==p.id)
+end
+-- A decision knows about the local bridge, without renaming the next
+-- valley's copy. The event contribution to morale can only reach 26.
+for _,span in ipairs({true,false}) do
+    local s=G.new()
+    if span then assert(E.place(s,"bridge",S.charter.first_span(s),true)) end
+    s.day=12;S.day(s);s.cheer=25.4
+    assert(s.event.choices[3].label==(span and "Show the bridge" or "Show the ford"))
+    local note,impact=S.effects(s,s.event.choices[1])
+    assert(note=="19 fish" and impact==0)
+    assert(S.choose(s,1) and s.journal[1].text:find("19 fish",1,true))
+end
+print("All guest selections, forecasts, identities, capped morale and local crossing labels passed")

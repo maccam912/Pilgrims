@@ -208,8 +208,13 @@ function M.press(a,key,arg)
             end)
         else E.staff(s,b,key=="less" and -1 or 1) end
         a:changed()
+    elseif action=="visitor" and a.gate and s.event==a.gate.event then
+        if n>=1 and n<=s.event.choices[1].guests and n~=(s.event.pick or 1) then
+            s.event.pick=n;a:dirty()
+            a.gate[1]=S.gate(s,1,n)
+        end
     elseif action=="choice" then
-        if a:result(S.choose(s,n)) then a.page=nil;a:changed() end
+        if a:result(S.choose(s,n)) then a.page=nil;a.gate=nil;a:changed() end
     else return false end
     return true
 end

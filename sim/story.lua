@@ -253,11 +253,33 @@ function S.permitted(s,r)
     if not ok then return false,"Short "..C.amount(missing,n) end
     return true
 end
-local function add_guest(s)
-    return C.add_person(s,17+W.rand(s,18))
+local function add_guest(s,pick,faces)
+    if not pick or pick==1 then
+        local p=C.add_person(s,17+W.rand(s,18))
+        -- Prefer different portraits within a party. All four variants
+        -- use the same outfit and this consumes no random draws.
+        local face=p.face
+        for i=1,4 do
+            if not faces[face] then p.face=face;break end
+            face=face%2==1 and face+1 or (face+11)%24
+        end
+        faces[p.face]=true
+        return p
+    end
+    -- Reproduce the selected member of the party without booking the
+    -- others as residents, even briefly, or counting them toward the peak.
+    local party=setmetatable({people={}},{__index=s})
+    for i,p in ipairs(s.people) do party.people[i]=p end
+    local p
+    for i=1,pick do p=add_guest(party,nil,faces) end
+    p.id=s.next_person
+    s.rng=party.rng
+    s.next_person=p.id+1
+    s.people[#s.people+1]=p
+    s.high=max(s.high,#s.people)
+    return p
 end
-local function can_welcome(s,choice)
-    if not S.permitted(s,choice) then return false end
+function S.gate(s,count,pick)
     -- Predict the same guests and beds as a manual welcome. Only the preview
     -- advances its random stream, assigns addresses and counts residents.
     local map=setmetatable({build={},bytype={}},{__index=s.map})
@@ -271,27 +293,51 @@ local function can_welcome(s,choice)
         end
         map.bytype[id]=homes
     end
-    for i=1,choice.guests do add_guest(town) end
-    C.house(town)
-    return C.days(town)>=21 and s.stock.firewood>=C.forecast(town,16)
+    local guests,faces={},{}
+    for i=1,count do guests[i]=add_guest(town,count==1 and pick or nil,faces) end
+    if count>0 then C.house(town) end
+    return {people=guests,beds=C.beds(town)-#town.people,food=C.days(town),fuel=C.forecast(town,16)}
+end
+local function can_welcome(s,choice)
+    if not S.permitted(s,choice) then return false end
+    local after=S.gate(s,choice.guests)
+    return after.food>=21 and s.stock.firewood>=after.fuel
+end
+-- Morale moves toward a target. A choice changes the temporary events
+-- part of that target, which is capped and rounded to whole points.
+function S.effects(s,r)
+    local items=C.items(r.reward)
+    local out=items~="" and {items} or {}
+    if r.guests then out[#out+1]="+"..C.units(r.guests,"adult") end
+    if r.ideas>0 then out[#out+1]="+"..r.ideas.." knowledge" end
+    local impact=math.ceil(C.clamp(s.cheer+r.cheer,-26,26))-math.ceil(s.cheer)
+    if impact~=0 then out[#out+1]=string.format("%+d morale",impact) end
+    return table.concat(out," · "),impact
 end
 function S.choose(s,i)
     if not s.event then return false end
     if s.event.almanac then return Almanac.choose(s,i) end
     local r=i==0 and option("Let it pass") or s.event.choices[i]
     if not r then return false end
+    local pick=i==2 and s.event.pick or nil
+    if pick and (r.guests~=1 or pick~=floor(pick) or pick<1 or pick>s.event.choices[1].guests) then return false,"Choose a visitor" end
     local ok,msg=S.permitted(s,r)
     if not ok then return false,msg end
+    local effect=S.effects(s,r)
     C.pay(s,r.cost,"visitors"); C.give(s,r.reward,"visitors"); C.knowledge(s,r.ideas)
     s.cheer=C.clamp(s.cheer+r.cheer,-26,26)
-    for _=1,r.guests or 0 do
-        local p=add_guest(s)
-        C.log(s,p.name.." has settled here.","people",W.center)
+    if r.guests then
+        local faces={}
+        for _=1,r.guests do
+            local p=add_guest(s,pick,faces)
+            C.log(s,p.name.." has settled here.","people",W.center).person=p.id
+        end
+        C.house(s)
     end
-    if r.guests then C.house(s) end
-    C.log(s,s.event.name.." · "..r.label..".","scroll")
+    local result=effect~="" and " · "..effect or "."
+    C.log(s,s.event.name.." · "..r.label..result,s.event.icon or "scroll")
     s.event=nil; s.reassign=true
-    return true,r.label
+    return true,effect~="" and effect or r.label
 end
 local function threat(s)
     local risk={}
@@ -318,7 +364,13 @@ function S.day(s)
     if s.day%24==0 then S.open_season(s) end
     if s.trip and s.day>=s.trip.due then S.home(s) end
     if d==42 and s.day>96 then threat(s) end
-    if s.day==12 then s.event=next_tale(s,1,1)
+    if s.day==12 then
+        s.event=next_tale(s,1,1)
+        if s.event and s.map.far then
+            -- Each tale template is shared across valleys.
+            s.event=event(tales[1].name,tales[1].text,tales[1].icon,{
+                tales[1].choices[1],tales[1].choices[2],offer("Show the bridge",nil,nil,1)})
+        end
     elseif d==28 or d==61 then
         if s.policy.arrivals and #s.people<min(D.population_limit,C.beds(s)) then
             s.event=visitors(s)
