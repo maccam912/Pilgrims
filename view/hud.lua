@@ -436,7 +436,7 @@ local function inspector(a)
     local outpost=b.type=="hamlet"
     u:figure(outpost and G.hamlets.figure(b) or b.type,x+67,y+70,99)
     u:text(outpost and G.hamlets.name(s,b) or d.name,x+130,y+52,31,B.text,"serif","left",w-186)
-    local wait,missing=E.block(s,b)
+    local wait,missing,reserved,need=E.block(s,b)
     local state=not b.done and "Construction" or wait or (d.jobs>0 and (b.staff>0 and "Working" or "Needs workers") or d.beds and (b.residents or 0).." / "..d.beds.." beds filled" or "In service")
     if outpost then state=G.hamlets.status(s,b) end
     if d.ward then state=V.status(s,b,C) end
@@ -448,6 +448,10 @@ local function inspector(a)
     if campus then
         desc=b.type=="school" and "A school adds two seats. Teachers earn knowledge and help children practise a trade."
             or "A college adds four seats. Each seminar uses one folio and gives students 10 practice."
+    end
+    if reserved then
+        desc=floor(s.stock[reserved]).." in store. Lower the reserve from "..C.reserve(s,reserved).." to "..
+            floor(s.stock[reserved]-need).." to free "..C.amount(reserved,need).."."
     end
     if delivery then
         desc=stopped and "The cart will resume its trip when the path reopens. Check for unfinished work or a missing link."
@@ -463,11 +467,14 @@ local function inspector(a)
         desc=b.done and "People and freight can cross here. A path to the far bank can speed up deliveries."
             or "Builders work from the home bank. The crossing opens when the last planks are in place."
     end
-    local serving=d.ward and V.active(s,b)
+    local service=E.services[b.type]
+    local serving=(d.ward or service) and V.active(s,b)
     local waiting=stopped or not serving and (wait or (not b.done or d.jobs>0) and b.staff==0)
     local product=b.done and E.product(s,b)
     local action,icon
-    if missing and G.supply.sources[missing] then
+    if reserved then
+        action,icon="instructions:"..reserved,reserved
+    elseif missing and G.supply.sources[missing] then
         action,icon="supply:"..missing,missing
     elseif wait=="Food storage full" then
         action,icon="food","food"
@@ -513,9 +520,9 @@ local function inspector(a)
         B.button(a,"more",x+w-54,base+19,65,61,false,"plus")
         local assignment=b.want.." / "..d.jobs.." assigned"
         local working=wait and b.staff>0 and C.units(b.staff,"worker").." on shift" or b.staff.." working"
-        if d.ward then
+        if d.ward or service then
             assignment=b.want==0 and "Renewal off" or "Renewal on"
-            working=serving and "Steward released" or b.staff>0 and "Steward working" or "No steward on duty"
+            working=serving and d.role.." released" or b.staff>0 and d.role.." working" or "No "..d.role:lower().." on duty"
         end
         u:text(assignment,cx,base+6,24,B.text,"bold",nil,w-184)
         u:text(working,cx,base+34,19,B.sub)
@@ -524,6 +531,9 @@ local function inspector(a)
         if d.ward then
             local _,why=V.survey(s,k,b.type,W)
             u:text(why,cx,base+78,21,B.gold,"bold",nil,w-39)
+        elseif service then
+            local cost=C.amount(service.good,1).." every "..C.units(service.days,"day")
+            u:text(cost,cx,base+87,21,B.text,"bold",nil,w-39)
         elseif r then
             if next(r.need) then
                 B.cost(u,r.need,cx-100,base+91,159,34,s,true)
@@ -555,6 +565,10 @@ local function inspector(a)
         local change=b.type=="field" or d.recipes and #d.recipes>1
         if d.ward then
             B.button(a,"ward:"..k,cx-36,base+159,w-118,62,"Services · Lv "..V.level(b),"scroll","green")
+        elseif service then
+            local id=service.good
+            local label=D.item[id].name.."   ·   "..floor(C.spare(s,id)).." free"
+            B.button(a,"supply:"..id,cx-36,base+159,w-118,62,label,id,"green")
         elseif campus then
             local n,seats=G.training.class(s)
             B.button(a,n>0 and "class_list" or "training:Wood",cx-36,base+159,w-118,62,

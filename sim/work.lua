@@ -175,6 +175,14 @@ local function outputfull(s,id)
     return false
 end
 E.field_status=Supply.field_status
+-- A stock instruction can block work with a full depot. Report which
+-- reserve could be changed and how much must remain free for one opening.
+local function shortage(s,id,need)
+    if s.stock[id]>=need then
+        return D.item[id].name.." reserved",nil,id,need
+    end
+    return "Needs "..D.item[id].name:lower(),id
+end
 -- A joint recipe can keep its crew busy while one particular output is full.
 -- The supply book asks about that output. Assignment asks about the whole job.
 -- Return the missing item separately so signs can lead to its supply page.
@@ -183,13 +191,17 @@ function E.block(s,b,output)
     local id=b.type
     local d=D.building[id]
     if d.jobs==0 then return end
+    -- A paid term survives the pause. The crew is only needed to renew it.
+    if (d.ward or E.services[id]) and V.active(s,b) then
+        return "Active for "..C.units(b.until_day-s.day,"day")
+    end
     if b.want==0 then return "Paused" end
     if d.ward then
-        if V.active(s,b) then return "Active for "..C.units(b.until_day-s.day,"day") end
         if (b.quality or 0)<1 then return "Needs neighbours" end
-        local ok,key=C.can(s,V.program(b,true).cost,true)
-        if key=="firewood" and C.home_reserve(s)>C.reserve(s,key) then return "Home fuel reserved" end
-        if not ok then return "Needs "..D.item[key].name:lower(),key end
+        local cost=V.program(b,true).cost
+        local ok,key=C.can(s,cost,true)
+        if key=="firewood" and C.fuel_reserved(s,cost.firewood) then return "Home fuel reserved" end
+        if not ok then return shortage(s,key,cost[key]) end
         return
     end
     if id=="field" or id=="orchard" then
@@ -206,22 +218,21 @@ function E.block(s,b,output)
     if wait then return wait end
     if E.services[id] then
         local f=E.services[id]
-        if (b.until_day or 0)>s.day then return "Active for "..C.units(b.until_day-s.day,"day") end
-        if C.spare(s,f.good)<1 then return "Needs "..D.item[f.good].name:lower(),f.good end
+        if C.spare(s,f.good)<1 then return shortage(s,f.good,1) end
     end
     if id=="college" then
         if (b.until_day or 0)>s.day then return "In session" end
-        if C.spare(s,"folio")<1 then return "Needs books","folio" end
+        if C.spare(s,"folio")<1 then return shortage(s,"folio",1) end
     end
     if id=="bath" or id=="tavern" then
         local need=id=="bath" and "firewood" or "ale"
         if s.buff[id]>3 then return "Serving the village" end
         if id=="bath" and C.fuel_reserved(s,2) then return "Home fuel reserved" end
-        if C.spare(s,need)<2 then return "Needs "..D.item[need].name:lower(),need end
+        if C.spare(s,need)<2 then return shortage(s,need,2) end
     end
     if id=="clinic" then
         if s.buff.clinic>3 then return "Patients resting" end
-        if C.spare(s,"herbs")<1 then return "Needs herbs","herbs" end
+        if C.spare(s,"herbs")<1 then return shortage(s,"herbs",1) end
     end
     if d.terrain=="ore" or d.terrain=="stone" then
         if b.quality==0 then return "Rock exhausted" end
@@ -249,11 +260,7 @@ function E.block(s,b,output)
     end
     if Supply.fuel_reserved(s,r) then return "Home fuel reserved" end
     local ok,missing=C.can(s,r.need,true)
-    if not ok then
-        local label=D.item[missing].name
-        if s.stock[missing]>=r.need[missing] then return label.." reserved" end
-        return "Needs "..label:lower(),missing
-    end
+    if not ok then return shortage(s,missing,r.need[missing]) end
     if r.need.ore and id~="smith" and s.stock.ore-r.need.ore<6 and
        s.stock.tools<min(C.target(s,"tools"),max(4,ceil(#s.people/6))) then
         for _,smith in ipairs(s.map.bytype.smith or {}) do
@@ -337,6 +344,16 @@ function E.resume(s)
     end
     index_shift(s,true)
     Guild.prepare(s,true)
+    -- Older saves cached "Paused" for paid terms and "Needs" for protected
+    -- stock. Refresh those labels for Jobs without starting a new shift.
+    for _,b in ipairs(s.buildings) do
+        if b.wait and b.staff==0 and (b.wait=="Paused" or b.wait:find("^Needs ")) then
+            local wait,_,reserved=E.block(s,b)
+            if reserved or (E.services[b.type] or D.building[b.type].ward) and V.active(s,b) then
+                b.wait=wait
+            end
+        end
+    end
 end
 function E.assign(s)
     local free={}

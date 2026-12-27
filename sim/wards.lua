@@ -72,10 +72,12 @@ function V.shortfall(s,p,C)
     local name=D.item[id].name
     local keep=C.work_reserve(s,id)
     local free=math.max(0,math.floor(s.stock[id]-keep))
-    local home=keep>C.reserve(s,id)
-    local label=home and " for homes" or " reserved"
+    local home=id=="firewood" and C.fuel_reserved(s,p.cost[id])
+    local label=home and keep==C.home_reserve(s) and " for homes" or " reserved"
     local details=keep>0 and name.." · "..free.." free · "..keep..label or nil
-    return name.." · "..n.." short",details,home
+    -- Offer a reserve adjustment only when that alone can free this input.
+    local reserved=not home and s.stock[id]>=p.cost[id] and id or nil
+    return name.." · "..n.." short",details,home,reserved
 end
 function V.status(s,b,C)
     if not b.done then return "Building" end
@@ -87,7 +89,9 @@ function V.status(s,b,C)
     end
     if b.want==0 then return "Service paused" end
     if b.quality and b.quality<1 then return "Needs neighbours" end
-    local short=V.shortfall(s,V.program(b,true),C)
+    local short,_,home,reserved=V.shortfall(s,V.program(b,true),C)
+    if home then return "Home fuel reserved" end
+    if reserved then return D.item[reserved].name.." reserved" end
     if short then return short end
     return b.staff==0 and "Needs a steward" or "Opening"
 end

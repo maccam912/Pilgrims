@@ -52,9 +52,13 @@ local function guidance(s,b,active,rating)
             "Resume service to call a steward. Each opening pays for 24 days."
     end
     if rating<1 then return "Meet the local requirements before the steward can open another term." end
-    local short,reserve,home=V.shortfall(s,V.program(b,true),C)
+    local p=V.program(b,true)
+    local short,_,home,reserved=V.shortfall(s,p,C)
     if home then return "Village policies protect fuel for homes below 9°C. Split more logs or choose another service." end
-    if reserve then return "Only supplies above the reserve are available. Adjust Orders in Stores or select another service." end
+    if reserved then
+        local limit=math.floor(s.stock[reserved]-p.cost[reserved])
+        return "Lower the reserve to "..limit.." to free "..C.amount(reserved,p.cost[reserved])..".",reserved
+    end
     if short then return "Restock the supplies in red or choose another service before the next opening." end
     if not active and b.staff==0 then
         if b.priority then return "This hall already has priority. Free a worker at another site to open the service." end
@@ -117,7 +121,13 @@ function M.ward(a)
     local toggle=pause and (active and "Pause renewal" or "Pause service") or "Resume service"
     B.button(a,(pause and "minus:" or "plus:")..b.k,mx-lw*.24,footer,lw*.51,65,toggle,nil,not pause and "green" or nil)
     B.button(a,"star:"..b.k,mx+lw*.268,footer,lw*.46,65,b.priority and "High priority" or "Normal priority","star",b.priority and "gold" or nil)
-    u:wrap(guidance(s,b,active,rating),rx+3,footer-17,rw-6,20,B.sub,"regular","left",3,24)
+    local tip,reserved=guidance(s,b,active,rating)
+    if reserved then
+        u:text(tip,center,footer-37,20,B.sub,"regular",nil,rw-6)
+        B.button(a,"instructions:"..reserved,center,footer+15,rw-6,61,"Edit reserve",reserved,"green")
+    else
+        u:wrap(tip,rx+3,footer-17,rw-6,20,B.sub,"regular","left",3,24)
+    end
     B.done(a)
 end
 return M

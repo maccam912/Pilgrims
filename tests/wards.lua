@@ -19,6 +19,56 @@ local function work(s,ticks)
     E.assign(s)
     for i=1,ticks do E.tick(s) end
 end
+-- An order can protect every unit even after the production target is met.
+-- Only offer to change that order if it can pay for a whole cycle.
+for _,row in ipairs({{"port","boat",1},{"lamp","lantern",1},{"station","cart",1},
+        {"college","folio",1},{"clinic","herbs",1},{"tavern","ale",2},{"bath","firewood",2}}) do
+    local kind,id,n=unpack(row)
+    local town,b=base(kind)
+    town.temp=12
+    town.stock[id]=64
+    local rule=G.orders.read(town,id)
+    rule.keep=64
+    assert(G.orders.set(town,id,rule))
+    work(town,60)
+    local label,missing,reserved,need=E.block(town,b)
+    assert(label==D.item[id].name.." reserved" and not missing and reserved==id and need==n,kind)
+    assert(b.cycle==0 and b.staff==0 and town.stock[id]==64)
+    town.stock[id]=n-1
+    local _,source,held=E.block(town,b)
+    assert(source==id and not held)
+    town.stock[id]=64
+    b.wait="Needs "..D.item[id].name:lower()
+    town=G.restore(G.pack(town))
+    assert(b.wait==label and not town.reassign)
+    rule.keep=64-n
+    assert(G.orders.set(town,id,rule))
+    work(town,96)
+    assert(b.cycle==1 and town.stock[id]==64-n,kind)
+    local f=E.services[kind]
+    if f then
+        -- A pause cancels renewal, never the benefits of a paid term.
+        assert(b.until_day==town.day+f.days and E.staff(town,b,-1))
+        town.day=town.day+1
+        work(town,24)
+        b.wait="Paused"
+        town=G.restore(G.pack(town))
+        assert(b.wait=="Active for "..C.units(f.days-1,"day") and b.staff==0)
+        assert(W.active(town,nil,kind))
+        local fish={type="fish",done=true,k=W.center}
+        local rate=E.rate(town,fish)
+        S.offers(town)
+        local purse=town.purse
+        town.day=b.until_day
+        work(town,96)
+        assert(b.wait=="Paused" and not W.active(town,nil,kind) and b.cycle==1 and town.stock[id]==64-n)
+        if kind=="port" then
+            S.offers(town)
+            assert(purse-town.purse==420 and math.abs(rate/E.rate(town,fish)-1.3)<1e-6)
+        end
+    end
+end
+print("Service reserves, paid terms, fishing bonuses and caravan purses passed")
 for _,kind in ipairs({"bath","hearthcourt"}) do
     local town,b=base(kind)
     local cost=kind=="bath" and 2 or 6
@@ -47,9 +97,14 @@ do
     rule.keep=169
     assert(G.orders.set(town,"plank",rule))
     work(town,60)
-    local missing,detail=V.shortfall(town,V.program(hall,true),C)
+    local missing,detail,_,held=V.shortfall(town,V.program(hall,true),C)
+    assert(held=="plank" and select(3,E.block(town,hall))=="plank")
     assert(missing=="Planks · 1 short" and detail:find("1 free") and detail:find("169"))
-    assert(V.status(town,hall,C)==missing and hall.cycle==0 and hall.staff==0)
+    assert(V.status(town,hall,C)=="Planks reserved" and hall.cycle==0 and hall.staff==0)
+    town.stock.plank=1
+    assert(not select(4,V.shortfall(town,V.program(hall,true),C)))
+    assert(V.status(town,hall,C)=="Planks · 2 short")
+    town.stock.plank=170
     rule.keep=0
     assert(G.orders.set(town,"plank",rule))
     assert(V.status(town,hall,C)=="Needs a steward")
