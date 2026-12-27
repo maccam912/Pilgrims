@@ -31,23 +31,39 @@ function C.fx(s,k,id,n)
     local a=s.map.effects
     if #a<12 then a[#a+1]={k=k,id=id,n=n} end
 end
-function C.food(s)
+function C.food(s,stock)
     local n=0
-    for _,id in ipairs(D.food) do n=n+s.stock[id] end
+    stock=stock or s.stock
+    for _,id in ipairs(D.food) do n=n+stock[id] end
+    return n
+end
+function C.variety(s)
+    local n=0
+    for _,id in ipairs(D.food) do if s.stock[id]>=1 then n=n+1 end end
     return n
 end
 function C.age(s,p) return floor((s.day-p.born)/96) end
 function C.comes_of_age(p) return p.born+12*D.year_length end
 function C.adult(s,p) return s.day>=C.comes_of_age(p) end
-function C.needs(s,p)
-    local a=C.adult(s,p) and .693 or (s.tech.midwives and .326 or .407)
-    return a*(s.map.era and s.map.era.meals or 1)*(p.trait==4 and .85 or 1)*(s.policy.ration==1 and .8 or s.policy.ration==3 and 1.19 or 1)*D.modes[s.mode].needs
+local function modifier(s,key,day)
+    if not day then return s.map.era and s.map.era[key] or 1 end
+    local q=s.almanac and s.almanac.front
+    local base=s.map.baseline and s.map.baseline[key] or 1
+    return base*(q and day>=q.start and day<q.finish and q[key] or 1)
+end
+-- Scouts eat and dress at home from the dawn after their return.
+function C.at_home(s,p,day)
+    return not p.away or day and s.trip and day>s.trip.due
+end
+function C.needs(s,p,day)
+    local a=(day or s.day)>=C.comes_of_age(p) and .693 or (s.tech.midwives and .326 or .407)
+    return a*modifier(s,"meals",day)*(p.trait==4 and .85 or 1)*(s.policy.ration==1 and .8 or s.policy.ration==3 and 1.19 or 1)*D.modes[s.mode].needs
         *(1-.12*(s.benefits and s.benefits.meal or 0))
         *(W.neighbour(s,p,"Soil") and .87 or 1)
 end
-function C.consumption(s)
+function C.consumption(s,day)
     local n=0
-    for _,p in ipairs(s.people) do if not p.away then n=n+C.needs(s,p) end end
+    for _,p in ipairs(s.people) do if C.at_home(s,p,day) then n=n+C.needs(s,p,day) end end
     return n
 end
 function C.days(s) return C.food(s)/max(.1,C.consumption(s)) end
@@ -135,14 +151,20 @@ function C.items(items,separator)
     end
     return table.concat(a,separator or ", ")
 end
-function C.eat(s,need,flow)
+-- Forecasts pass a private pantry. Only actual meals and losses post to the ledger.
+local function take(s,id,n,flow,pantry)
+    if pantry then pantry[id]=max(0,pantry[id]-n)
+    else C.adjust(s,id,-n,flow) end
+end
+function C.eat(s,need,flow,pantry)
     -- Use perishables first. Empty reserved supplies before anyone goes hungry.
-    local fed=0
+    local fed,stock=0,pantry or s.stock
     for pass=1,s.rules and 2 or 1 do
         for _,id in ipairs(D.food) do
-            local amount=pass==1 and s.rules and C.spare(s,id) or s.stock[id]
+            local amount=stock[id]
+            if pass==1 and s.rules then amount=max(0,amount-C.reserve(s,id)) end
             local amt=min(amount,need-fed)
-            if amt>0 then C.adjust(s,id,-amt,flow or "meals"); fed=fed+amt end
+            if amt>0 then take(s,id,amt,flow or "meals",pantry); fed=fed+amt end
             if fed>=need-.00001 then return fed end
         end
     end
@@ -252,9 +274,24 @@ function C.sheltered(s,temp,day)
     if q and q.plan==1 and day>=q.start and day<q.finish then return temp+q.temp-q.climate end
     return temp
 end
--- Scouts eat and dress at home from the dawn after their return.
-function C.at_home(s,p,day)
-    return not p.away or s.trip and day>s.trip.due
+function C.preserve(s,day,pantry)
+    local stock=pantry or s.stock
+    local temp=C.sheltered(s,day and C.weather(s,day) or s.temp,day or s.day)
+    local keep=1
+    local barn=W.count(s,"barn")
+    if barn>0 then keep=1-.66*min(1,450*barn/max(1,C.food(s,stock))) end
+    if s.tech.icehouse then keep=keep*.5 end
+    local rot=keep*modifier(s,"rot",day)*(s.boons.salt and .75 or 1)*(temp>23 and 1.51 or temp<2 and .26 or 1)
+    if s.map.count.waxhall then rot=rot*.5
+    elseif s.province==5 and floor((day or s.day)/D.season_length)%4==1 then rot=rot*2 end
+    local total=0
+    for _,id in ipairs(D.food) do
+        local lost=stock[id]*D.item[id].rot*rot
+        take(s,id,lost,"spoiled",pantry)
+        if not pantry then s.spoiled=s.spoiled+lost end
+        total=total+lost
+    end
+    return total
 end
 function C.dress(coat,spares)
     if coat>0 then coat=coat-1 end
@@ -269,11 +306,7 @@ function C.heat(s,p,temp,day,coat)
     local home=not h and 1.67 or h.type=="rowhouse" and .38 or h.type=="house" and .54 or h.type=="hall" and 1.12 or 1
     local m=s.map.count
     local district=m.boiler and .68 or m.windwall and .82 or m.sundial and .6 or s.province==11 and 1.3 or 1
-    local fuel=s.map.era and s.map.era.heat or 1
-    if day then
-        local q=s.almanac and s.almanac.front
-        fuel=(s.map.baseheat or 1)*(q and day>=q.start and day<q.finish and q.heat or 1)
-    end
+    local fuel=modifier(s,"heat",day)
     return fuel*.611*cold*home*((coat or p.coat)>0 and .71 or 1)*(p.trait==2 and .75 or 1)*(1-V.power(s,p.home,"hearthcourt",1))
         *(s.tech.stoves and .8 or 1)*(s.policy.heat==1 and .8 or s.policy.heat==3 and 1.16 or 1)
         *D.modes[s.mode].needs*district*(1-.22*(s.benefits and s.benefits.hearth or 0))

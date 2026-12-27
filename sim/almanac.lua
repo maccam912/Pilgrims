@@ -66,12 +66,15 @@ function A.refresh(s)
         local v=A.customs[customs[k]]
         apply(v[5],v[6])
     end
-    s.map.baseheat=effects.heat
+    -- Store the permanent modifiers separately so forecasts can look
+    -- across the start or end of the known front.
+    s.map.baseline={heat=effects.heat,meals=effects.meals,rot=effects.rot}
     if q then
-        q.heat=1;q.temp=0;q.climate=0;q.good=Y.byid[q.id].good
+        q.heat=1;q.meals=1;q.rot=1;q.temp=0;q.climate=0;q.good=Y.byid[q.id].good
         for _,row in ipairs(A.values(s)) do
             if row[1]=="temperature" then q.temp=row[2];q.climate=row[2]*(q.plan==1 and 4 or 1) end
-            if row[1]=="heat" then q.heat=1+row[2]*.01 end
+            local key=row[1]
+            if key=="heat" or key=="meals" or key=="rot" then q[key]=q[key]*max(.1,1+row[2]*.01) end
         end
     end
     if q and s.day>=q.start then

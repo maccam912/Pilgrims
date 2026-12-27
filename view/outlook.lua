@@ -4,7 +4,7 @@ local C,O=G.core,G.outlook
 local M={}
 local floor,min,max=math.floor,math.min,math.max
 local assumptions={
-    "Today’s meals, before spoilage and cooking.",
+    "At current rations, without cooking.",
     "Home heating accounts for weather, coat wear and spare coats.",
     "Breakage at the recent pace of work. At zero, all jobs slow by 39%.",
     "Unclothed people and coats wearing out in the coming season."
@@ -39,7 +39,12 @@ local function plot(a,t,x,y,w)
     u:text("Today",x+151,y+484,20,B.sub,"bold","left")
     u:box("coinback",x+256,y+484,17,17,"677D3B")
     u:text("If deliveries stop",x+275,y+484,20,B.sub,"bold","left",w-278)
-    u:wrap(assumptions[a.tab],x+5,y+536,w-10,21,B.sub,"regular","left",3,26)
+    local note=assumptions[a.tab]
+    if t.spoiled then
+        note=O.loss_note(t).." "..note
+        if t.short then note=note.." Meals run short on "..C.date({day=a.s.day+t.short}).."." end
+    end
+    u:wrap(note,x+5,y+536,w-10,21,B.sub,"regular","left",3,26)
     if t.days>0 then
         local diff=floor(t.delta+.5)
         u:text("Last "..C.units(t.days,"day").."     "..(diff>0 and "+" or "")..diff,x+6,y+616,21,diff>=0 and B.green or B.red,"bold","left")

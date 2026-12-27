@@ -10,23 +10,8 @@ local Almanac=require("sim.almanac")
 local Training=require("sim.training")
 local Outlook=require("sim.outlook")
 local floor,min,max=math.floor,math.min,math.max
-local function preserve(s)
-    local storage_temp=C.sheltered(s,s.temp,s.day)
-    local keep=1
-    local barn=W.count(s,"barn")
-    if barn>0 then keep=1-.66*min(1,450*barn/max(1,C.food(s))) end
-    if s.tech.icehouse then keep=keep*.5 end
-    local rot=keep*(s.map.era and s.map.era.rot or 1)*(s.boons.salt and .75 or 1)*(storage_temp>23 and 1.51 or storage_temp<2 and .26 or 1)
-    if s.map.count.waxhall then rot=rot*.5
-    elseif s.province==5 and C.season(s)==2 then rot=rot*2 end
-    for _,id in ipairs(D.food) do
-        local lost=s.stock[id]*D.item[id].rot*rot
-        C.adjust(s,id,-lost,"spoiled"); s.spoiled=s.spoiled+lost
-    end
-end
 local function supply(s)
-    local need,heat,variety=0,0,0
-    for _,id in ipairs(D.food) do if s.stock[id]>=1 then variety=variety+1 end end
+    local need,heat,variety=0,0,C.variety(s)
     for _,p in ipairs(s.people) do
         if not p.away then
             local coat,took=C.dress(p.coat,s.stock.coat)
@@ -48,7 +33,7 @@ local function supply(s)
         C.log(s,"Hearths have gone cold. Send logs to a woodcutter.","cold")
         s.last_frost=s.day
     end
-    preserve(s)
+    C.preserve(s)
     local before=s.wear
     local life=Outlook.life(s)
     while s.wear>=life and s.stock.tools>=1 do

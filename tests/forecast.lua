@@ -78,3 +78,48 @@ do
         assert(math.abs(s.stock.firewood-heat.series[heat.days+1+day])<1e-7)
     end
 end
+-- Leave stores untouched by deliveries or cooking, then compare the entire
+-- projected line to the next 24 dawns, including the first partial meal.
+local function check(s)
+    local food,spoiled,seed=C.food(s),s.spoiled,s.rng
+    local chart=O.report(s,"food")
+    assert(C.food(s)==food and spoiled==s.spoiled and seed==s.rng)
+    local shortage
+    for day=1,24 do
+        P.run(s,1)
+        assert(not s.over and math.abs(chart.series[chart.days+1+day]-C.food(s))<1e-6,
+            s.name.." on day "..day)
+        if s.fed<.999999 and not shortage then shortage=day end
+    end
+    assert(shortage==chart.short and (chart.gap>0)==(shortage~=nil))
+    return chart
+end
+for region=1,4 do
+    for _,start in ipairs({24,72}) do
+        for _,items in ipairs({{"fish","meat"},{"fish","berries","meat","apple","roots"},{"honey","smoked"},{"honey"}}) do
+            local s=pantry(region,start)
+            local n=math.ceil(C.consumption(s)*24)+2
+            for _,id in ipairs(items) do s.stock[id]=n/#items end
+            assert(C.variety(s)==#items)
+            local chart=check(s)
+            if #items==2 and items[1]=="fish" and start==24 then assert(chart.short<=22) end
+            if items[1]=="honey" then assert(chart.gap==0) end
+        end
+    end
+end
+for _,ending in ipairs({false,true}) do
+    local s=pantry(3,24)
+    local a=G.almanac
+    assert(a.forecast(s,"tide"))
+    local q=s.almanac.front
+    if ending then q.start=10;q.finish=s.day+9 else q.start=s.day+9 end
+    s.almanac.kept.pantry=true
+    a.refresh(s)
+    s.rules={fish={keep=80}}
+    s.stock.fish=100;s.stock.honey=110
+    s.people[#s.people].born=s.day-12*96+6
+    assert(E.place(s,"barn",G.world.key(2,1),true))
+    s.tech.icehouse=ending
+    check(s)
+end
+print("Food forecasts matched 816 dawns across fresh, mixed and durable stores, reserves and weather changes")

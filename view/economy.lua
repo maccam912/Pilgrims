@@ -92,11 +92,16 @@ function M.food(a)
     local use=C.consumption(s);local fuel={}
     C.forecast(s,48,fuel)
     local forecast=fuel[24]
+    local r=G.outlook.report(s,"food")
+    local lasts=r.short==1 and "Short at the next meal"
+        or r.short and C.units(r.short-1,"full day").." of meals"
+        or "At least 24 days of meals"
+    local warmth=forecast>0 and "Next 24 days need about "..ceil(forecast) or "No home heating for 24 days"
     local left=x+31;local right=cx+26
     local width=half-46
     u:rect(cx,y+342,1.6,463,B.edge)
-    for i,entry in ipairs({{"food",floor(food).." food","About "..C.units(floor(food/max(use,.1)),"day").." on hand",food/C.foodcap(s)},
-        {"firewood",floor(heat).." firewood","Next 24 days need about "..ceil(forecast),heat/max(1,forecast)}}) do
+    for i,entry in ipairs({{"food",floor(food).." food",lasts,food/C.foodcap(s)},
+        {"firewood",floor(heat).." firewood",warmth,forecast==0 and 1 or heat/forecast}}) do
         local xx=i==1 and left or right
         u:icon(entry[1],xx+46,y+157,80)
         u:text(entry[2],xx+109,y+135,30,B.text,"serif","left",width-106)
@@ -104,13 +109,13 @@ function M.food(a)
         B.progress(u,xx+width/2,y+223,width,15,entry[4],i==1 and B.green or "E0A463")
     end
     local m=C.summary(s)
-    for i,r in ipairs({{"Daily meals",string.format("%.1f",use)},{"Food storage",floor(food).." / "..C.foodcap(s)},{"Foods on hand",s.variety},{"Spoiled this season",amt(s.spoiled)},{"Going hungry",m.hungry}}) do
+    for i,r in ipairs({{"Daily meals",string.format("%.1f",use)},{"Food storage",floor(food).." / "..C.foodcap(s)},{"Foods on hand",C.variety(s)},{"Spoiled this season",amt(s.spoiled)},{"Going hungry",m.hungry}}) do
         B.choices(u,left,y+264+42*(i-1),r[1],r[2],width)
     end
     for i,r in ipairs({{"Daily household fuel",string.format("%.1f",s.fuel)},{"Next 48 days",ceil(fuel[48])},{"Spare coats",floor(s.stock.coat)},{"Wearing coats",m.clothed.." / "..#s.people},{"Cold settlers",m.freezing}}) do
         B.choices(u,right,y+264+42*(i-1),r[1],r[2],width)
     end
-    u:wrap("Estimates use current meals, without new deliveries or spoilage. Smoke fish and meat for winter.",left,y+478,width,20,B.sub,"regular","left",3,23)
+    u:wrap(G.outlook.loss_note(r).." Assumes current rations, no cooking and no new deliveries.",left,y+478,width,20,B.sub,"regular","left",3,23)
     u:wrap("Home heating includes coat wear and replacements from stores. Workshops use extra fuel.",right,y+478,width,20,B.sub,"regular","left",3,23)
     local step=(w-44)/4
     B.button(a,"stores",cx-1.5*step,y+h-54,step-10,64,"Stores","tool_stores")

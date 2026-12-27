@@ -56,6 +56,10 @@ function O.low(s)
     local declining=change< -daily*.25 and food<daily*22 and food< -change*42
     return low and days or nil,declining
 end
+function O.loss_note(t)
+    if t.spoiled<.5 then return "Little or no spoilage expected." end
+    return "About "..floor(t.spoiled+.5).." lost to spoilage in 24 days."
+end
 function O.report(s,id)
     local rows=s.outlook or {}
     local span=max(0,#rows-1)
@@ -68,14 +72,26 @@ function O.report(s,id)
     end
     t.series[#t.series+1]=now
     t.delta=now-t.series[1]
-    local daily=C.consumption(s)
+    local pantry
+    if id=="food" then
+        pantry={}
+        for _,k in ipairs(D.food) do pantry[k]=s.stock[k] end
+        t.spoiled=0
+    end
     local wear=tool_rate(s)
     local life=O.life(s)
     local used=0
     local heat={}
     if id=="firewood" then C.forecast(s,24,heat) end
     for i=1,24 do
-        if id=="food" then used=daily*i
+        if id=="food" then
+            local day=s.day+i
+            local need=C.consumption(s,day)
+            local fed=C.eat(s,need,nil,pantry)
+            if not t.short and fed<need-1e-6 then t.short=i end
+            local lost=C.preserve(s,day,pantry)
+            t.spoiled=t.spoiled+lost
+            used=used+need+lost
         elseif id=="firewood" then used=heat[i]
         elseif id=="coat" then
             used=0
@@ -88,8 +104,9 @@ function O.report(s,id)
         t.series[#t.series+1]=max(0,now-used)
     end
     -- A workshop still needs a tool in hand after the last break.
-    t.demand=ceil(used)+(id=="tools" and wear>0 and 1 or 0)
-    t.gap=max(0,ceil(t.demand-now))
+    if id=="tools" and wear>0 then used=used+1 end
+    t.demand=ceil(used)
+    t.gap=max(0,ceil(used-now-1e-6))
     t.unknown=id=="tools" and wear<.01
     return t
 end
