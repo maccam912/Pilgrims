@@ -74,8 +74,8 @@ local function site(s,id)
         if not b.done and b.type==id then return b end
     end
 end
-function M.housing(s)
-    local missing=#s.people-C.beds(s)
+function M.housing(s,spare)
+    local missing=#s.people+(spare or 0)-C.beds(s)
     local first
     for _,b in ipairs(s.buildings) do
         local n=D.building[b.type].beds
@@ -87,6 +87,54 @@ function M.housing(s)
     if missing<=0 then return first end
 end
 
+-- Both the founding charter and the later civic goals use this crossing.
+function M.crossing(s)
+    if not s.map.far then
+        local b=site(s,"bridge")
+        if b then return "look:"..b.k,"View site",b end
+        return "browse:bridge",D.building.bridge.name
+    end
+    for _,b in ipairs(s.buildings) do
+        if not b.done and s.map.tiles[b.k].far then return "look:"..b.k,"View site",b end
+    end
+    return "far_bank","Build across"
+end
+function M.first_span(s)
+    local pin=s.blueprint
+    if pin and pin.id=="bridge" and W.allowed(s,"bridge",pin.k) then return pin.k end
+    -- Sawmills and piers often occupy the bank opposite the hall. Prefer
+    -- nearby open banks so that the two ends are visible in the preview.
+    local best,score
+    for y=-8,8 do
+        local span=W.span(s,W.key(0,y),true)
+        if W.allowed(s,"bridge",span.center) then
+            local distance=W.distance(W.center,span.near)+#span.tiles
+            local blocked=s.map.build[span.near] or s.map.build[span.far]
+            local cost=distance+(blocked and 20 or 0)
+            if not score or cost<score then best,score=span.center,cost end
+        end
+    end
+    return best
+end
+function M.far_site(s)
+    -- Keep the landing open. Suggest a nearby clearing, never a path or
+    -- a tile that would need tree removal. The player can move the preview.
+    local best,shortest
+    local landings={}
+    local bridges=s.map.bytype.bridge or {}
+    for _,b in ipairs(bridges) do landings[W.span(s,b.k).far]=true end
+    for _,b in ipairs(bridges) do
+        local span=W.span(s,b.k)
+        W.near(s,span.far,8,function(t,d)
+            if not landings[t.k] and t.far and not t.kind and not s.roads[t.k] and not s.tracks[t.k]
+              and (not shortest or d<shortest) and W.allowed(s,"shed",t.k) then
+                best,shortest=t.k,d
+            end
+        end)
+    end
+    return best
+end
+
 local function link(s,g)
     local function build(id,b)
         b=b or site(s,id)
@@ -94,18 +142,12 @@ local function link(s,g)
         return "browse:"..id,D.building[id].name
     end
     if g==beds or g.read==population and C.beds(s)<=#s.people then
-        local b=M.housing(s)
+        local b=M.housing(s,g.read==population and 1 or 0)
         if b then return build(b.type,b) end
         return "browse:cabin","Log cabin"
     end
     if g.site then return build(g.site) end
-    if g==crossing then
-        if not s.map.far then return build("bridge") end
-        for _,b in ipairs(s.buildings) do
-            if not b.done and s.map.tiles[b.k].far then return build(b.type,b) end
-        end
-        return "browse:shed","Storehouse"
-    end
+    if g==crossing then return M.crossing(s) end
     if g==beacon then
         if s.relics<3 then return "trails","Expeditions" end
         if not s.tech.beacons then return "examine:beacons","Signal fires" end

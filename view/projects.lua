@@ -1,5 +1,6 @@
 local G=require("sim.game")
 local B=require("view.widgets")
+local V=require("sim.wards")
 local D,C,W,E,P=G.data,G.core,G.world,G.work,G.projects
 local min,max,floor=math.min,math.max,math.floor
 local M={}
@@ -78,26 +79,62 @@ end
 local links={
     roads={"pathbook","Path book","path"},
     charter={"charter","Valley charter","scroll"},relics={"trails","Trails","camp"},
-    mead={"browse:brewery","Brewery","brewery"},far={"browse:bridge","Bridge","bridge"},
     fisheries={"browse:fish","Fishing pier","fish"},insulated={"browse:house","Homes","house"},
     watch={"browse:watch","Watchtower","watch"},outpost={"browse:shed","Depot","shed"},
     watered={"browse:well","Well","well"},pollinated={"browse:hives","Hives","hives"},
     trees={"browse:woodward","Rangers’ lodge","woodward"},lit={"browse:lamp","Lanterns","lamp"},
     ice={"examine:icehouse","Knowledge","book"},tempering={"examine:tempering","Knowledge","book"},
-    fuelStock={"stock:firewood","Firewood","firewood"},pantry={"food","Meals","food"},foodDays={"food","Meals","food"},
+    fuelStock={"stock:firewood","Firewood","firewood"},pantry={"stores","Stores","food"},foodDays={"food","Meals","food"},
     districts3={"districts","Districts","hearthcourt"},sites={"sites","Site map","compass"},
     seals={"roads","Roads","chart"},neighbours={"roads","Roads","chart"},departures={"roads","Roads","chart"},
     mastersCare={"training:Care","Training","school"},mastersFood={"training:Food","Training","school"},
     mastersCraft={"training:Craft","Training","school"},mastery={"training:Wood","Training","school"},
-    years={"mood","Morale","heart"},healed={"work","People","people"}
+    years={"mood","Morale","heart"},healed={"supply:herbs","Herb supply","herbs"}
 }
+local function visit(b)
+    return {"look:"..b.k,b.done and "Visit" or "View site",b.type}
+end
+local function service(s,id)
+    local best
+    for _,b in ipairs(s.map.bytype[id] or {}) do
+        if not best or V.level(b)>V.level(best) or V.level(b)==V.level(best) and b.cycle>best.cycle then
+            best=b
+        end
+    end
+    if best then return {"ward:"..best.k,"Services",id} end
+end
 local function link(row,s)
     if row.kind=="charter" and not G.story.chapter(s) then return {"roads","Roads","chart"} end
     local k=row.key
     if row.kind=="make" then return {"supply:"..k,"Supply",k} end
     if row.kind=="send" then return {"roads","Send cargo","cart"} end
-    if row.kind=="build" or row.kind=="hall" then
+    if row.kind=="far" then
+        local action,label,b=G.story.charter.crossing(s)
+        return {action,label,b and b.type or "bridge"}
+    end
+    if row.kind=="grown" or row.kind=="occupants" then
+        if not row.ok and C.beds(s)<=#s.people and not (row.kind=="grown" and not s.policy.family) then
+            local home=G.story.charter.housing(s,1)
+            if home then return visit(home) end
+            return {"browse:cabin","Add beds","cabin"}
+        end
+        return {"policy","Policies","hall"}
+    end
+    if row.kind=="mead" then
+        for _,b in ipairs(s.map.bytype.brewery or {}) do
+            if row.ok==(b.recipe==2 and b.want>0) then return visit(b) end
+        end
+        k="brewery"
+    end
+    if row.kind=="build" or row.kind=="hall" or row.kind=="mead" then
         if D.building[k].monument then return {"landmark","Landmark",k} end
+        if row.kind=="hall" then
+            local district=service(s,k)
+            if district then return district end
+        end
+        for _,b in ipairs(s.buildings) do
+            if b.type==k and (not b.done or row.ok) then return visit(b) end
+        end
         return {"browse:"..k,"Build",k}
     end
     return links[row.kind] or {"work","People","people"}
@@ -136,7 +173,9 @@ function M.objective(a)
     local x,y,w,h,cx=B.start(a,t.name,869,573,"scroll","CHAPTER "..item.n)
     u:icon(row.icon,cx,y+168,136)
     u:text(row.label,cx,y+269,34,B.light,"serif","center",w-89)
-    u:text((row.ok and "Met    " or "Now    ")..row.n.." / "..row.need,cx,y+319,24,row.ok and B.green or B.gold,"bold")
+    local sealed=item.n<=s.chapterwork.stage
+    local status=sealed and "Sealed   ·   Today    " or row.ok and "Met    " or "Now    "
+    u:text(status..row.n.." / "..row.need,cx,y+319,24,(sealed or row.ok) and B.green or B.gold,"bold")
     u:wrap(row.info,cx,y+375,w-139,23,B.text,"regular","center",4,27)
     local ref=link(row,s)
     B.button(a,"back",cx-w*.202,y+h-64,w*.362,66,"Chapters","back")

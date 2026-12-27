@@ -64,6 +64,9 @@ local function build(s,span,fromFar,save)
         end
     end
     assert(worked and s.map.far and W.count(s,"bridge")==1)
+    local site=assert(G.story.charter.far_site(s))
+    assert(site~=span.far and s.map.tiles[site].far and not s.map.tiles[site].kind)
+    assert(not s.roads[site] and not s.tracks[site] and W.allowed(s,"shed",site))
     local walk=assert(W.path(s,span.near,span.far))
     -- A ruin at either end must still be searched before surveying a road.
     local route

@@ -215,7 +215,15 @@ function M.act(a,key,arg,x,y)
         local k=G.outlook.nearest(s,val=="log" and "tree" or val)
         if k then a:inspect(k) else a:toast("No unmarked source in reach",true) end
     elseif key=="requests" then a:open("trade");a.tab=2
-    elseif action=="browse" then a:open("build");a.anchor=nil;a:pick_plan(val)
+    elseif key=="far_bank" then
+        a:open("build");a:pick_plan("shed")
+        a.anchor=S.charter.far_site(s)
+        local bridge=s.map.bytype.bridge and s.map.bytype.bridge[1]
+        if not a.anchor and bridge then F.center(a,W.span(s,bridge.k).far) end
+    elseif action=="browse" then
+        local firstBridge=val=="bridge" and not s.map.far and (a.page=="charter" or a.page=="objective")
+        a:open("build");a.anchor=nil;a:pick_plan(val)
+        if firstBridge then a.anchor=S.charter.first_span(s) end
     elseif action=="at_site" then
         a.anchor=a.sel
         a:open("build");a:pick_plan(val)

@@ -46,10 +46,10 @@ local function watch(s)
 end
 local metrics={
     charter={"Home charter","scroll",function(s) return s.chartered and 1 or 0 end,"The town council keeps the list of founding milestones."},
-    healed={"Treatments given","tonic",function(s) return s.chapterwork.healed or 0 end,"People use herbs or tonics from stores when ill. Count one treatment per illness."},
-    grown={"Coming of age","people",function(s) return s.chapterwork.grown or 0 end,"Each child who turns twelve here joins the adult workforce. Leave beds free for families."},
-    occupants={"Residents","people",function(s) return #s.people end,"Leave homes open for families and visitors."},
-    neighbours={"Trading partners","cart",function(s) return count(s.chapterwork.routes) end,"Receive goods worth at least 80 silver from this many different towns. A gift of silver does not count."},
+    healed={"Treatments given","tonic",function(s) return s.chapterwork.healed or 0 end,"Sick residents take a tonic from stores, or herbs if no tonic is left. Each illness counts once, even without an infirmary."},
+    grown={"Coming of age","people",function(s) return s.chapterwork.grown or 0 end,"Children join the workforce at twelve. For births, keep a bed free, homes warm, 12 days of food and morale of at least 53."},
+    occupants={"Residents","people",function(s) return #s.people end,"Keep beds free for families and visitors. Check Births and Visitors in Village policies."},
+    neighbours={"Trading partners","cart",function(s) return count(s.chapterwork.routes) end,"Each partner must send this town one shipment of goods worth at least 80 silver. Smaller loads do not add up. Gifts of silver do not count."},
     departures={"Volunteer settlers","chart",function(s) return s.chapterwork.travellers end,"Send founding or relief parties to another land."},
     seals={"Charters on the road","scroll",function(s) return R.summary(s).seals end,"A town seals a charter in its first local chapter."},
     relics={"Trail relics","compass",function(s) return s.relics end,"The six trails from the expedition camp each have one relic."},

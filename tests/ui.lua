@@ -450,6 +450,62 @@ do
     tap("buy_ore");tap("back");assert(coast.stock.ore==1)
     tap("buy_ore");tap("confirm");assert(coast.stock.ore==1+n and coast.stock.coin==120-cost)
 end
+-- Guide the player across the river without placing anything until confirmed.
+do
+    local v=G.new(7346)
+    v.chapter=10;v.stock.plank=10
+    local span=W.span(v,W.key(4,3),true)
+    v.blueprint={id="bridge",k=span.center}
+    a:start(v,1,nil,20)
+    page("charter");tap("goal:1");tap("prepare")
+    assert(a.tool=="bridge" and a.sel==span.center and not v.map.far)
+    tap("place");page("charter");tap("goal:1")
+    assert(a.sel==span.center and not a.page and not v.map.far)
+    v.map.build[span.center].done=true;W.index(v)
+    page("charter");tap("far_bank");tap("prepare")
+    local site=a.sel
+    assert(a.tool=="shed" and site~=span.far and v.map.tiles[site].far and not v.map.build[site])
+    tap("place");page("charter");tap("goal:1");assert(a.sel==site)
+end
+-- Use existing buildings for service, treatment and recipe goals.
+do
+    local v=G.new(7346)
+    a:start(v,1,nil,20)
+    page("projects",5);tap("objective:3");tap("browse:cabin");assert(a.plan=="cabin")
+    v.policy.family=false
+    page("projects",5);tap("objective:3");tap("policy");assert(a.page=="policy")
+    page("projects",5);tap("objective:5");tap("supply:herbs");assert(a.item=="herbs")
+    local k=W.key(1,0)
+    assert(E.place(v,"hearthcourt",k,true))
+    local hall=v.map.build[k]
+    hall.cycle=9
+    for _,id in ipairs({"coin","brick","cart","plank"}) do v.stock[id]=500 end
+    page("projects",5);tap("objective:2");tap("ward:"..k)
+    assert(a.page=="ward" and a.wardId==k)
+    tap("minus:"..k);assert(hall.want==0)
+    tap("star:"..k);tap("plus:"..k);assert(hall.want==1 and hall.priority)
+    tap("improve");assert(hall.level==2)
+    tap("back");assert(a.page=="objective" and a.topic.n==5 and a.topic.i==2)
+    v=G.new(7346,1,2,5);a:start(v,1,nil,20)
+    assert(E.place(v,"brewery",k,true))
+    page("projects",3);tap("objective:2");tap("look:"..k);tap("recipe")
+    assert(G.projects.metrics.mead[3](v)==1)
+    page("projects",6);tap("objective:3");tap("stores");assert(a.page=="stores")
+end
+-- Teaching alone cannot advance a course. Provide a way to fix staffing.
+do
+    local v=G.new(27033,2,2)
+    local k=W.key(1,0)
+    assert(E.place(v,"school",k,true))
+    local p=v.people[1]
+    for _,person in ipairs(v.people) do person.away=person~=p end
+    v.map.build[k].priority=true;v.stock.herbs=6;v.ideas=10
+    E.assign(v)
+    assert(G.training.enrol(v,p,"Care"))
+    a:start(v,1,nil,20)
+    page("work",5);tap("class:2");tap("pupil:1")
+    tap("look:"..k);assert(not a.page and a.sel==k)
+end
 -- Objective details keep their identity through nested menus and suggest
 -- the correct good and outstanding quantity, including a partial shipment.
 do

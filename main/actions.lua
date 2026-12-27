@@ -85,10 +85,10 @@ function M.press(a,key,arg)
         if site and (not k or not s.map.tiles[k] or s.map.tiles[k].site~=site) then
             k=W.land.closest(s,W,site,Valley.tile(a,a.ui.w*.5,a.ui.h*.5),true)
             if not k then return a:toast("All known sites are occupied",true) end
-            Valley.center(a,k)
         end
         a:clear();a.tool=a.plan;a.sel=k;a.radius=D.building[a.tool].radius
-        if k and a.tool=="bridge" then require("view.bridge").frame(a,k) end
+        if k and a.tool=="bridge" then require("view.bridge").frame(a,k)
+        elseif k then Valley.center(a,k) end
         a.repeatBuild=false
     elseif key=="materials" or key=="blueprint" or key=="pin_site" or key=="drop_site" or key=="visit_site" then
         require("main.blueprint").act(a,key)
