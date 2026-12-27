@@ -8,6 +8,7 @@ local E=require("sim.work")
 local L=require("sim.life")
 local S=require("sim.story")
 local V=require("sim.wards")
+local Prosperity=require("sim.prosperity")
 local floor,ceil,min,max,sqrt=math.floor,math.ceil,math.min,math.max,math.sqrt
 local R={lands=Regions.lands,links=Regions.links,party_size=10}
 local G
@@ -450,13 +451,6 @@ function R.day(s)
     local r=s.realm
     r.day=r.day+1
     if not s.over and #r.freight>0 then R.collect(s) end
-    local p=s.chapterwork
-    if not s.over and #s.people>=28 and C.beds(s)>=#s.people and s.warm>=.99 and s.fed>=.99 and s.mood>=60 then
-        p.healthy=p.healthy+1
-    end
-    if s.day%96==0 then
-        if p.healthy>=75 then p.years=p.years+1 end
-        p.healthy=0
-    end
+    Prosperity.day(s)
 end
 return R

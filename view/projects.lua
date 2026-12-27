@@ -3,7 +3,7 @@ local B=require("view.widgets")
 local V=require("sim.wards")
 local D,C,W,E,P=G.data,G.core,G.world,G.work,G.projects
 local min,max,floor=math.min,math.max,math.floor
-local M={}
+local M={prosperity=require("view.prosperity")}
 local function chapter_button(a,row,index,x,y,w,done)
     local u=a.ui
     local id="objective:"..index
@@ -89,7 +89,7 @@ local links={
     seals={"roads","Roads","chart"},neighbours={"partners","Partners","cart"},departures={"roads","Roads","chart"},
     mastersCare={"training:Care","Training","school"},mastersFood={"training:Food","Training","school"},
     mastersCraft={"training:Craft","Training","school"},mastery={"training:Wood","Training","school"},
-    years={"mood","Morale","heart"},healed={"supply:herbs","Herb supply","herbs"}
+    healed={"supply:herbs","Herb supply","herbs"}
 }
 local function visit(b)
     return {"look:"..b.k,b.done and "Visit" or "View site",b.type}
@@ -168,6 +168,7 @@ function M.objective(a)
     local u,s=a.ui,a.s
     local item=a.topic
     local row=P.conditions(s,item.n)[item.i]
+    if row.kind=="years" then return M.prosperity(a,row) end
     local t=P.chapter(s,item.n)
     if row.kind=="make" then
         local x,y,w,h,cx=B.start(a,t.name,909,637,"scroll","CHAPTER "..item.n)

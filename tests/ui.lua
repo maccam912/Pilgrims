@@ -815,6 +815,29 @@ do
         tap("finish")
     end
 end
+-- Inspect a prior year's missed targets and keep the selected season
+-- through the food, heating, morale, arrivals and housing pages.
+for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
+    ww,hh=unpack(size)
+    local v=G.new(7346)
+    for i=1,139 do v.day=i;G.realm.day(v) end
+    a:start(v,1,nil,1);draw()
+    tap("calendar");tap("prosperity");tap("tab:2");tap("tally:3")
+    for _,key in ipairs({"policy","outlook:1","outlook:2","mood","browse:cabin"}) do
+        tap(key);tap("back")
+        assert(a.page=="prosperity" and a.tab==2 and a.focus==3)
+    end
+    tap("tally:3");assert(not a.focus)
+    tap("back");assert(a.page=="calendar")
+    assert(E.place(v,"cabin",W.key(2,1),true))
+    C.house(v);E.assign(v)
+    page("projects",4);tap("objective:1")
+    tap("tab:2");tap("tally:4")
+    tap("housing");assert(a.page=="work" and a.tab==3)
+    tap("back");assert(a.page=="objective" and a.focus==4 and a.topic.n==4)
+    tap("tab:1");assert(not a.focus)
+    tap("back");assert(a.page=="projects" and a.tab==4)
+end
 -- Survey from the path objective as well as from the freehand brush.
 for _,size in ipairs({{2400,1080},{1024,768},{1365,768}}) do
     ww,hh=unpack(size)

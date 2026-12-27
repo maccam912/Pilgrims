@@ -52,6 +52,10 @@ function M.act(a,key,arg,x,y)
         if a:result(G.commons.set(s,a.tab,a.funding,a.service,season)) then a:changed() end
     elseif key=="jump" then Map.jump(a,x,y)
     elseif Hamlet.commands[action] then Hamlet.act(a,action,n)
+    elseif key=="prosperity" then a:open("prosperity");a.focus=nil
+    elseif action=="tally" then
+        if a.focus==n then a.focus=nil else a.focus=n end
+    elseif key=="housing" then a:open("work");a.tab=3
     elseif key=="districts" then a:open("map");a.tab=3
     elseif action=="ward" then a.wardId=n;a:open("ward")
     elseif action=="program" then

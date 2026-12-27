@@ -48,6 +48,7 @@ function M.press(a,key,action,val,n)
     elseif action=="objective" then
         local chapter=a.tab
         a:open("objective")
+        a.focus=nil
         a.topic={n=chapter,i=n}
     elseif key=="sites" then a:open("map");a.tab=2
     elseif key=="landmark" then a:open("landmark")

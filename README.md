@@ -66,6 +66,8 @@ Each village has room for seven keepsakes. A gift helps either the keeper’s ne
 
 When a keeper dies while the heir is on an expedition, the gift waits in the chest. Tap the time left to see [the scouts and their route](docs/trail-party.png). The heir receives the gift when they come home. In Council → [Journal](docs/return-journal.png), tap a return or inheritance to reopen the expedition or keepsake.
 
+Tap the date → [Good days](docs/prosperity.png) or open the Prosperous years goal. Each spring, the town earns one prosperous year if at least 75 days qualified. Pick a season to see how often each target fell short. A single day can miss several targets. Tap a target to check on the town now. The calendar keeps this year and three earlier years.
+
 ## A change in the wind
 
 The date opens [the long season forecast](docs/long-seasons.png). A warning gives you two seasons to prepare. Insulate the town against two dangers, take a commission and exploit a new opportunity, or see how the valley fares on its own. A commission uses surplus goods made here while the season lasts. If the order falls short the goods come back. Protecting the town or filling an order can earn a [local custom](docs/customs.png) if you keep people warm, fed, housed and in good spirits.

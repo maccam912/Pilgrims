@@ -140,9 +140,10 @@ function M.calendar(a)
         "Keep enough hands free for the harvest. Crops still in the ground on winter’s first day are lost.",
         "Gathering rests and fish are scarce. Hunt, forge tools and sew coats. Each spring begins a new year."}
     u:wrap(notes[C.season(s)],cx,y+449,w-115,22,B.sub,"regular","center",3,28)
-    B.button(a,"food",cx-294,y+h-57,264,64,"Food & heat","firewood","green")
-    B.button(a,"almanac:1",cx,y+h-57,294,64,"Long seasons","sun",s.almanac.front and "gold" or "green")
-    B.button(a,"ledger",cx+294,y+h-57,264,64,"Ledger","book")
+    B.button(a,"food",cx-1.5*width,y+h-57,width-10,64,"Food & heat","firewood","green")
+    B.button(a,"almanac:1",cx-.5*width,y+h-57,width-10,64,"Long seasons","sun",s.almanac.front and "gold" or "green")
+    B.button(a,"prosperity",cx+.5*width,y+h-57,width-10,64,"Good days","heart","green")
+    B.button(a,"ledger",cx+1.5*width,y+h-57,width-10,64,"Ledger","book")
     B.done(a)
 end
 function M.trade(a)

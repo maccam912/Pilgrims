@@ -107,3 +107,60 @@ G.story.offers(s);assert(s.purse==680)
 local state=G.restore(G.pack(s))
 assert(state.chapterwork.stage==5 and state.archives[2].chapterwork.stage==0)
 print(total.." local chapters, 13 landmark permits and sites, grants, relay teams and treasury checked")
+
+-- Count a missed day once even when several targets fail. A year's last
+-- day decides the 75-day threshold before the new spring clears the tally.
+do
+    local Y=G.prosperity
+    local v=G.new(7214)
+    local p=v.chapterwork
+    local function step()
+        v.day=v.day+1
+        R.day(v)
+    end
+    v.mood=59.99;v.fed=.989;v.warm=.989
+    assert(Y.check(v)==31)
+    step()
+    v.mood=60;v.fed=.99;v.warm=.99
+    while #v.people<28 do C.add_person(v,20) end
+    assert(Y.check(v)==2)
+    for i=2,21 do step() end
+    v.map.count.cabin=8
+    assert(Y.check(v)==0)
+    local r=Y.report(v,0)
+    assert(r.possible and r.need==75 and r.left==75 and r.good==0)
+    assert(table.concat(r.missed,",")=="1,21,1,1,1")
+    for i=22,95 do step() end
+    r=Y.report(v,0)
+    assert(r.good==74 and not r.met and r.left==1 and r.possible)
+    step()
+    assert(p.years==1 and p.healthy==0 and not p.marks)
+    r=Y.report(v,1,1)
+    assert(r.met and r.known==24 and r.seasons[1].good==3 and r.missed[2]==21)
+    local winter=Y.report(v,1,4)
+    assert(winter.known==24 and winter.missed[2]==0 and winter.seasons[4].good==24)
+    v.fed=.98
+    for i=1,22 do step() end
+    assert(not Y.report(v,0).possible)
+    v.fed=1
+    for i=23,96 do step() end
+    assert(p.years==1 and Y.report(v,1).good==74)
+    for i=1,96*3 do step() end
+    assert(p.years==4 and #p.yearbook==3 and Y.report(v,3).year==3)
+    local state=G.restore(G.pack(v))
+    assert(Y.report(state,3).good==96 and Y.report(state,0).elapsed==0)
+    -- An old journal has a subtotal but no per-day reasons. Preserve it.
+    v.day=93;p.healthy=73;p.marks=nil;p.yearbook=nil;p.years=0
+    v.warm=.5;step();v.warm=1;step()
+    r=Y.report(v,0)
+    assert(r.known==2 and r.unknown==93 and r.missed[4]==1 and r.good==74)
+    step()
+    assert(p.years==1 and Y.report(v,1).unknown==93)
+    v.day=187;p.healthy=91
+    r=Y.report(v,0)
+    assert(r.known==91 and r.seasons[4].good==19 and not p.marks)
+    v.warm=.9;step()
+    r=Y.report(v,0)
+    assert(r.known==92 and r.missed[4]==1 and not p.marks[1])
+    print("Prosperous years, missed targets, thaw, three past years and legacy days checked")
+end
