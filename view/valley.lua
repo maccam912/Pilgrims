@@ -550,6 +550,21 @@ function F.draw(a)
         u:box("tileline",x,y,146*c.z,73*c.z,clr,1)
     end
     u:overlay()
+    -- Roofs can hide the very rock a player needs to keep for a mine.
+    local selected=a.sel and s.map.build[a.sel]
+    local works=a.tool or selected and selected.type
+    if (works=="mine" or works=="quarry") and a.sel and s.map.tiles[a.sel] then
+        local size=min(50,max(28,c.z*48))
+        W.outcrops(s,a.sel,works,nil,function(t)
+            local x,y=F.view(a,t.x,t.y)
+            u:box("tileline",x,y,144*c.z,72*c.z,"FFE291")
+            u:box("lozenge",x,y-5,size*.52,size*.45,"F5C177")
+            y=y-size*.64
+            u:box("coinback",x,y,size,size,"F5C177")
+            u:box("coinback",x,y,size-5,size-5,"56301A")
+            u:icon(works=="mine" and "ore" or "stone",x,y,size*.79)
+        end)
+    end
     if a.follow and not a.page then
         local p=C.getperson(s,a.follow)
         if p and not p.away then

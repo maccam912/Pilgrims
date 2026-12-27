@@ -4,6 +4,47 @@ local G=require("sim.game")
 local W,E=G.world,G.work
 local Play=require("tests.play")
 
+-- Separate marked deposits from spent ones and leave unrelated pins alone.
+do
+    local s=G.new(45670,1,2)
+    for _,t in ipairs(s.map.tiles) do if t.kind=="ore" then W.change(s,t.k,0) end end
+    assert(select(2,W.find_rock(s,"mine"))=="exhausted")
+    local rock=W.key(3,-4)
+    W.change(s,rock,nil)
+    assert(E.mark(s,rock,true))
+    local k,reason,mark=W.find_rock(s,"mine")
+    assert(not k and reason=="marked" and mark==rock)
+    assert(E.mark(s,mark,false))
+    k=assert(W.find_rock(s,"mine"))
+    assert(W.allowed(s,"mine",k) and W.within(k,rock,2))
+    s.blueprint={k=k,id="cabin"}
+    local other=assert(W.find_rock(s,"mine"))
+    assert(other~=k and s.blueprint.k==k)
+    assert(E.place(s,"mine",W.key(-5,-6),true)) -- legacy, no remaining ore
+    local ok,_,b=E.place(s,"mine",other,true)
+    assert(ok and W.protected(s,rock)==b and not E.mark(s,rock,true))
+    E.assign(s)
+    assert(select(2,G.supply.select(s,"ore"))==b)
+    assert(G.supply.status(s,"ore",E)~="Rock exhausted")
+    for region=1,4 do
+        for i=1,6 do
+            s=G.new(45670+12851*i,region,2)
+            if region==4 then
+                assert(select(2,W.find_rock(s,"mine"))=="bridge")
+                assert(E.place(s,"bridge",G.story.charter.first_span(s),true))
+            end
+            local copy=G.restore(G.pack(s))
+            for _,id in ipairs({"mine","quarry"}) do
+                local a=assert(W.find_rock(s,id))
+                assert(W.allowed(s,id,a) and W.path(s,W.center,a))
+                assert(W.find_rock(copy,id)==a)
+                local n=0
+                assert(W.outcrops(s,a,id,nil,function() n=n+1 end)==n and n>0)
+            end
+        end
+    end
+end
+
 -- Repeat-build can stake both piers while the clock is paused. Show the
 -- eventual rate, without slowing an open pier before its neighbour opens.
 for _,region in ipairs({1,4}) do

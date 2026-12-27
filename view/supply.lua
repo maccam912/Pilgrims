@@ -84,6 +84,11 @@ local function works(a,f,x,y,w)
     u:text(f.building.name,x+114,y+117,29,B.text,"serif","left",w-133)
     local caption=C.units(f.staff,"worker").." here    ·    "..C.units(f.want,"post")
     if #sites>1 then caption=C.units(#sites,"site").."    ·    "..f.staff.." / "..f.want.." posts filled" end
+    if #sites>0 and f.matching==0 then
+        caption=#sites==1 and "Using another method" or "All "..#sites.." sites use other methods"
+    elseif f.matching<#sites then
+        caption=f.matching.." / "..#sites.." sites    ·    "..f.staff.." / "..f.want.." posts filled"
+    end
     if #sites==0 then caption=f.started>0 and "Under construction" or "None in town" end
     u:text(caption,x+114,y+155,20,B.sub,"regular","left",w-129)
     B.line(u,mid,y+192,w)
@@ -192,7 +197,8 @@ function M.supply(a)
     local by=y+h-56
     B.button(a,"stock:"..id,x+27+step*.5,by,step-13,68,"Target","tool_stores")
     B.button(a,"instructions:"..id,x+27+step*1.5,by,step-13,68,"Reserve","scroll",C.reserve(s,id)>0 and "select" or nil)
-    B.button(a,"browse:"..f.kind,x+27+step*2.5,by,step-13,68,"Build","tool_build","gold")
+    local rock=f.kind=="mine" or f.kind=="quarry"
+    B.button(a,(rock and "find_rock:" or "browse:")..f.kind,x+27+step*2.5,by,step-13,68,rock and "Find site" or "Build",rock and "target" or "tool_build","gold")
     local q=s.workorder
     B.button(a,"guild:"..id,x+27+step*3.5,by,step-13,68,q and D.item[q.id].name.." order" or "Guild order","cart","green")
     B.done(a)

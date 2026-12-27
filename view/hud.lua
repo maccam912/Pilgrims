@@ -275,6 +275,9 @@ local function tools(a)
             ok,text=W.allowed(s,id,a.sel)
             if ok and id=="bridge" then
                 text="Spans "..C.units(#W.span(s,a.sel).tiles,"river tile").."\nOne order for both banks"
+            elseif ok and (id=="mine" or id=="quarry") then
+                local _,cost=W.depot(s,a.sel)
+                text=text..string.format("\n%.1f days to storage",cost/D.ticks)
             end
             if ok then
                 local can,why,item=E.available(s,id)
@@ -419,6 +422,9 @@ local function inspector(a)
         action,icon="food","food"
     elseif product and wait=="Stock target met" then
         action,icon="stock:"..product,product
+    elseif wait=="Rock exhausted" then
+        action,icon="find_rock:"..b.type,"target"
+        state="Exhausted · Find site"
     end
     if action then
         local width=w-151

@@ -225,6 +225,31 @@ end
 local function rock(kind,id)
     return id=="quarry" and (kind=="stone" or kind=="ridge") or id=="mine" and kind=="ore"
 end
+function W.outcrops(s,k,id,pending,visit)
+    local q,far=0,s.map.tiles[k].far
+    W.near(s,k,D.building[id].radius,function(t)
+        if t.k~=k and t.far==far and rock(t.kind,id) and not s.map.build[t.k]
+            and not s.map.queue[t.k] and not (pending and pending[t.k]==1) then
+            q=q+1
+            if visit then visit(t) end
+        end
+    end)
+    return q
+end
+-- A marked outcrop still exists. Players can cancel the gathering order
+-- to work it indefinitely. Only count the far bank once the bridge opens.
+function W.deposit(s,id)
+    local marked,across
+    for _,t in ipairs(s.map.tiles) do
+        if rock(t.kind,id) and not s.map.build[t.k] then
+            if t.far and not s.map.far then across=true
+            elseif not s.map.queue[t.k] then return "open"
+            elseif not marked or W.distance(t.k,W.center)<W.distance(marked,W.center) then marked=t.k end
+        end
+    end
+    if marked then return "marked",marked end
+    return across and "bridge" or "exhausted"
+end
 -- Include unfinished works and earlier marks in a gather preview (1).
 -- Never remove a worksite's last outcrop, even in a single sweep.
 function W.protected(s,k,pending)
@@ -284,17 +309,17 @@ function W.survey(s,k,id,pending)
         end
         return rating,note
     end
-    if d.terrain=="wood" or id=="mine" or id=="quarry" then
-        local n,q=0,0
+    if id=="mine" or id=="quarry" then
+        local q=W.outcrops(s,k,id,pending)
+        return min(1.25,q>0 and .91+.09*q or 0),q>0 and q.." nearby outcrop"..(q>1 and "s" or "") or "Needs nearby "..(id=="mine" and "iron" or "stone")
+    end
+    if d.terrain=="wood" then
+        local n=0
         W.near(s,k,d.radius,function(a)
             if a.k~=k and a.far==t.far and not s.map.build[a.k] then
                 if a.kind=="tree" and not (preview and s.map.queue[a.k]) then n=n+1 end
-                if rock(a.kind,id) and not s.map.queue[a.k] and not (pending and pending[a.k]==1) then q=q+1 end
             end
         end)
-        if d.terrain~="wood" then
-            return min(1.25,q>0 and .91+.09*q or 0),q>0 and q.." nearby outcrop"..(q>1 and "s" or "") or "Needs nearby "..(id=="mine" and "iron" or "stone")
-        end
         local cap=id=="hunt" and 21 or 13
         local rating=min(1.2,.24+.76*n/cap)
         if competitors(s,k,id,preview)>0 then rating=rating*.71 end
@@ -396,6 +421,32 @@ end
 local marks,dist,prior,heap,score={},{},{},{},{}
 for i=1,N*N do marks[i]=0;dist[i]=0;prior[i]=0 end
 local epoch=0
+local function push(size,q,d)
+    size=size+1
+    local at=size
+    while at>1 do
+        local j=floor(at/2)
+        if d>=score[j] then break end
+        heap[at],score[at]=heap[j],score[j];at=j
+    end
+    heap[at],score[at]=q,d
+    return size
+end
+local function pop(size)
+    local val,f=heap[size],score[size]
+    size=size-1
+    if size>0 then
+        local i=1
+        while i*2<=size do
+            local j=i*2
+            if j<size and score[j+1]<score[j] then j=j+1 end
+            if f<=score[j] then break end
+            heap[i],score[i]=heap[j],score[j]; i=j
+        end
+        heap[i],score[i]=val,f
+    end
+    return size
+end
 local function search(s,from,to,survey)
     local m=s.map
     local tiles,bridges,build,roads=m.tiles,m.bridges,m.build,s.roads
@@ -418,18 +469,7 @@ local function search(s,from,to,survey)
             for i=n,1,-1 do result[i]=k;k=prior[k] end
             return result,dist[to]
         end
-        local val,f=heap[size],score[size]
-        size=size-1
-        if size>0 then
-            local i=1
-            while i*2<=size do
-                local j=i*2
-                if j<size and score[j+1]<score[j] then j=j+1 end
-                if f<=score[j] then break end
-                heap[i],score[i]=heap[j],score[j]; i=j
-            end
-            heap[i],score[i]=val,f
-        end
+        size=pop(size)
         if marks[k]~=-pass then
             marks[k]=-pass
             local cost=dist[k]
@@ -452,14 +492,7 @@ local function search(s,from,to,survey)
                         if nextcost and (mark~=pass or nextcost<dist[q]) then
                             marks[q]=pass;dist[q]=nextcost;prior[q]=k
                             local d=nextcost+(abs(t.x-tx)+abs(t.y-ty))*cobbled
-                            size=size+1
-                            local at=size
-                            while at>1 do
-                                local j=floor(at/2)
-                                if d>=score[j] then break end
-                                heap[at],score[at]=heap[j],score[j];at=j
-                            end
-                            heap[at],score[at]=q,d
+                            size=push(size,q,d)
                         end
                     end
                 end
@@ -467,6 +500,57 @@ local function search(s,from,to,survey)
         end
     end
     return nil,1e6
+end
+-- Search backwards from all stores in one pass. Choose a productive
+-- site with a short round trip, preferring open ground near town. Only
+-- run on request. W.allowed and W.survey for rock never start a path.
+function W.find_rock(s,id)
+    assert(id=="mine" or id=="quarry")
+    local status,marked=W.deposit(s,id)
+    if status~="open" then return nil,status,marked end
+    local base=D.ticks*D.building[id].recipes[1].days
+    local m=s.map
+    epoch=epoch+1
+    local pass,size=epoch,0
+    for _,k in ipairs(m.stores) do
+        marks[k]=pass;dist[k]=0
+        size=push(size,k,0)
+    end
+    local site,best=nil,math.huge
+    while size>0 do
+        -- Even a site at maximum yield can't improve this walk.
+        if 2*score[1]+base/1.25>best+1e-7 then break end
+        local k=heap[1]
+        size=pop(size)
+        if marks[k]~=-pass then
+            marks[k]=-pass
+            local cost,t=dist[k],m.tiles[k]
+            local pin=s.blueprint
+            if not (pin and pin.k==k and pin.id~=id) and W.allowed(s,id,k) then
+                local wear=s.tracks[k] or 0
+                local loss=(t.kind and 4 or 0)+(t.bank and 4 or 0)
+                    +(s.roads[k] and 12 or (wear>=W.faint_marks or wear<0) and 4 or 0)
+                local value=2*cost+base/W.survey(s,k,id)+loss+W.distance(k,W.center)/6
+                if value<best-1e-7 or abs(value-best)<1e-7 and k<site then
+                    site,best=k,value
+                end
+            end
+            -- The return trip enters k, not its predecessor. Walking
+            -- into the destination store has no through-building cost.
+            local nextcost=cost+stepcost(s,k,cost==0 and k or nil)
+            for i=1,4 do
+                local q=k+delta[i]
+                local v=m.tiles[q]
+                if marks[q]~=-pass and (marks[q]~=pass or nextcost<dist[q]) and v and
+                    abs(v.x)<R and abs(v.y)<R and (not v.wet or m.bridges[q]) then
+                    marks[q]=pass;dist[q]=nextcost
+                    size=push(size,q,nextcost)
+                end
+            end
+        end
+    end
+    if not site then return nil,"blocked" end
+    return site
 end
 -- Survey costs must be at least .409, the lower bound in the heuristic.
 -- Surveys never populate the walking cache.

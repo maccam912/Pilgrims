@@ -56,12 +56,13 @@ function M.build(a)
     local meta=C.units(d.labor,"worker-day")..(d.jobs==1 and "   ·   1 worker" or d.jobs>1 and "   ·   Up to "..d.jobs.." workers" or "")
     u:text(meta,x+w-303,yy-39,19,B.dull,"bold","right",w-610)
     u:wrap(C.building_description(s,selected),x+31,yy-4,w-337,22,B.sub,"regular","left",missing and 2 or 3,25)
+    local find=not a.anchor and (selected=="mine" or selected=="quarry")
     if missing then
-        B.button(a,"prepare",x+w-149,yy-37,235,57,"Preview site","target","gold")
+        B.button(a,"prepare",x+w-149,yy-37,235,57,find and "Find site" or "Preview site","target","gold")
         B.button(a,"materials",x+w-149,yy+31,235,57,"Materials",missing,"green")
         u:text(reason,x+31,yy+51,19,B.red,"bold","left",w-337)
     else
-        B.button(a,lock and "study_plan" or "prepare",x+w-149,yy-3,235,69,lock and "Research" or "Choose site",lock and "book" or "next",lock and "green" or ok and "gold" or "muted")
+        B.button(a,lock and "study_plan" or "prepare",x+w-149,yy-3,235,69,lock and "Research" or find and "Find site" or "Choose site",lock and "book" or find and "target" or "next",lock and "green" or ok and "gold" or "muted")
         if not ok then u:text(reason,x+w-149,yy+50,19,lock and B.gold or B.red,"bold",nil,260) end
     end
     B.done(a)

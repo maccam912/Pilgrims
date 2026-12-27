@@ -15,6 +15,40 @@ local function begin(a,slot)
     elseif a.slots[slot] then a:load(slot)
     else a.replace=false;a:open("new");a.topic={slot=slot} end
 end
+local function rock_site(a,id)
+    local s=a.s
+    local k,reason,mark=W.find_rock(s,id)
+    if k then return k end
+    if mark then
+        a:inspect(mark)
+        a:toast("Cancel gathering to keep this outcrop")
+        return
+    end
+    local name=id=="mine" and "iron" or "stone"
+    if reason=="bridge" then
+        for _,b in ipairs(s.buildings) do
+            if b.type=="bridge" then
+                a:inspect(b.k)
+                a:toast("Finish the bridge to reach "..name)
+                return
+            end
+        end
+        a:ask("Across the river","The remaining "..name.." lies on the far bank. A bridge will let builders reach it.","Preview bridge","bridge",function()
+            a:back();a:pick_plan("bridge");a.anchor=S.charter.first_span(s)
+            M.press(a,"prepare")
+        end)
+    else
+        local item=id=="mine" and "ore" or "stone"
+        local note=reason=="blocked" and "No space remains beside a usable outcrop." or "No "..name.." outcrops remain in this valley."
+        a:ask("No site found",note.." Check the caravan for "..D.item[item].name:lower()..".","View trade","tool_trade",function()
+            a:back();a:open("trade")
+            for i,v in ipairs(S.wares(s)) do
+                if v==item then a.index=math.ceil(i/5);break end
+            end
+        end)
+    end
+    a.confirm.positive=true
+end
 function M.press(a,key,arg)
     if not key or key=="noop" then return end
     local s=a.s
@@ -77,10 +111,15 @@ function M.press(a,key,arg)
         a.group=action=="shelf" and (n==1 and 1 or 7) or n
         a.plan=D.build_groups[a.group].ids[1]
     elseif action=="plan" then a.plan=val
-    elseif key=="prepare" then
+    elseif key=="prepare" or action=="find_rock" then
+        if action=="find_rock" then a:pick_plan(val);a.anchor=nil end
         local ok,msg,missing=E.available(s,a.plan)
         if not ok and not missing then a:toast(msg,true); return end
         local k=a.anchor
+        if not k and (a.plan=="mine" or a.plan=="quarry") then
+            k=rock_site(a,a.plan)
+            if not k then return end
+        end
         if a.plan=="hamlet" and (not k or not W.allowed(s,"hamlet",k)) then
             a:open("map");a.tab=4
             return

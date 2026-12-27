@@ -94,6 +94,8 @@ local function route_score(s,r,b)
         return tech and not s.tech[tech] and -3 or -1
     end
     if not Q.matches(b,r) then return 0 end
+    -- A viable site, even a paused one, can supply this link again.
+    if (b.type=="mine" or b.type=="quarry") and W.survey(s,b.k,b.type)==0 then return .5 end
     if b.want==0 then return 1 end
     -- Guild planning precedes assignment. Check the site itself, since the
     -- last shift's wait, staff and guild targets may all be out of date.
