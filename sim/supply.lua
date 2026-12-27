@@ -2,6 +2,7 @@
 -- kept separate from stock ids (in particular the fishing pier and its catch).
 local D=require("sim.data")
 local C=require("sim.core")
+local W=require("sim.world")
 local V=require("sim.wards")
 local Crops=require("sim.crops")
 local Q={sources={},users={}}
@@ -61,6 +62,40 @@ function Q.first(s,b)
     end
     return which
 end
+function Q.tree_options(s,b)
+    local trees,empty={},{}
+    local t=s.map.tiles[b.k]
+    W.near(s,b.k,4,function(q)
+        if q.far==t.far and not q.wet and not q.site and not s.map.build[q.k] and not s.map.queue[q.k] and not s.roads[q.k] then
+            if q.kind=="tree" then trees[#trees+1]=q.k
+            elseif not q.kind then empty[#empty+1]=q.k end
+        end
+    end)
+    return trees,empty
+end
+function Q.field_status(s,b)
+    local day=s.day%96
+    if day>=72 then return "Winter rest" end
+    if b.harvest>=1 then return "Harvest complete" end
+    if b.type=="orchard" then
+        if day<24 then return "Tend in summer" end
+        if day<48 and b.care>=9 then return "Ripens in autumn" end
+        return nil
+    end
+    if b.sown<1 and day>=36 then return "Missed sowing season" end
+    if b.growth<1 and b.sown>=1 then return "Growing" end
+end
+function Q.weather_wait(s,b)
+    local id=b.type
+    local season=C.season(s)
+    if id=="saltpan" and b.recipe==1 and (s.temp<=7 or s.weather==1) then return "Needs warm, dry days" end
+    if id=="garden" and (season==1 or season==4) then return "Flowers in summer" end
+    if season==4 and (id=="gather" or id=="hives" or id=="healer") then return "Winter rest" end
+    if id=="hives" and s.temp<6 then return "Bees are resting" end
+end
+function Q.fuel_reserved(s,r)
+    return r.need.firewood and s.stock.firewood-r.need.firewood<s.policy.reserve and s.temp<9
+end
 local function route_score(s,r,b)
     if not b then
         local tech=D.building[r.kind].tech
@@ -68,15 +103,19 @@ local function route_score(s,r,b)
     end
     if not Q.matches(b,r) then return 0 end
     if b.want==0 then return 1 end
-    local score=10+min(3,b.want)+(b.priority and 1 or 0)
-    -- Stable through a staffing pass, including the brief period when crew
-    -- counts are empty. Prefer a batch with all of its materials available.
+    -- Guild planning precedes assignment. Check the site itself, since the
+    -- last shift's wait, staff and guild targets may all be out of date.
+    local score=min(3,b.want)+(b.priority and 1 or 0)
+    local idle=r.harvest and Q.field_status(s,b) or Q.weather_wait(s,b)
+    if b.type=="forester" then
+        local trees=Q.tree_options(s,b)
+        idle=#trees==0
+    end
+    -- A dormant source still beats a paused post or a change of recipe.
+    if idle then return 1+score end
     local v=Q.recipe(s,b)
-    if not v or C.can(s,v.need,true) then score=score+5 end
-    if b.type=="field" or b.type=="orchard" then
-        if C.season(s)==4 or b.harvest>=1 then score=score-8 end
-    elseif b.type=="healer" and C.season(s)==4 then score=score-8 end
-    return score
+    if v and (Q.fuel_reserved(s,v) or not C.can(s,v.need,true)) then return 6+score end
+    return 11+score
 end
 function Q.select(s,id,index,site)
     local rows=Q.sources[id]
@@ -163,7 +202,7 @@ function Q.status(s,id,work)
         if b.type=="field" and b.next_crop==id then return "Next spring" end
         return "Change recipe"
     end
-    local reason=work.block(s,b)
+    local reason=work.block(s,b,id)
     if reason then return reason end
     if b.staff<1 then return "Needs workers" end
     return D.building[b.type].name.." working",true

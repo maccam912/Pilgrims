@@ -57,6 +57,72 @@ assert(Q.details(s,"tools").recipe.need.log and Q.details(s,"smoked").recipe.nee
 assert(Q.use(s,forge.k,"tools",4) and forge.recipe==2)
 assert(not Q.use(s,smith.k,"tools",4))
 assert(Q.select(s,"tools",nil,forge.k).index==4)
+s=G.new(7346)
+local orchard=build("orchard",1,0)
+local garden=build("wintergarden",2,0)
+orchard.priority=true
+assert(Q.use(s,garden.k,"apple",2))
+assert(Q.details(s,"apple").example==garden and Q.details(s,"apple",nil,orchard.k).example==orchard)
+garden.want=0
+assert(Q.status(s,"apple",E)=="Tend in summer")
+s.day=48;garden.want=1
+assert(Q.details(s,"apple").example==orchard)
+local growing=build("field",1,2)
+local ripe=build("field",2,2)
+growing.sown=1;growing.growth=.7;growing.priority=true
+ripe.sown=1;ripe.growth=1
+assert(O.plan(s,"roots",5).posts[1]==ripe)
+assert(Q.use(s,growing.k,"flax",1) and growing.next_crop=="flax" and growing.crop=="roots")
+-- Trees already marked for builders cannot feed a forester's guild order.
+s=G.new(7346)
+local close=build("forester",2,0)
+local woods=build("forester",-10,0)
+close.priority=true
+assert(Q.details(s,"log").example==close)
+local trees=Q.tree_options(s,close)
+assert(#trees>0)
+for _,k in ipairs(trees) do assert(E.mark(s,k,true)) end
+assert(O.plan(s,"log",6).posts[1]==woods)
+-- On a cold day brickworks using charcoal beat a recipe that would
+-- burn the last of the village's household fuel.
+local charcoal=build("brickworks",1,0)
+local wood=build("brickworks",2,1)
+wood.priority=true;assert(E.cycle(s,wood))
+s.temp=4;s.stock.firewood=30;s.stock.coal=2;s.stock.clay=5
+assert(Q.details(s,"brick").example==charcoal)
+s.temp=11
+assert(Q.details(s,"brick").example==wood)
+-- One available worker. In a cold snap the guild must staff the boiling
+-- pan even with a starred sun pan and an earlier regular job at the hut.
+s=G.new(7346)
+for i=2,#s.people do s.people[i].away=true end
+local sun=build("saltpan",1,0)
+local boil=build("saltpan",2,0)
+sun.priority=true;sun.want=2
+assert(E.cycle(s,boil))
+s.tech.guilds=true;s.temp=6;s.weather=2;s.stock.firewood=33
+assert(O.start(s,"salt",5));E.assign(s)
+assert(s.map.workorder.hold.firewood==3 and boil.staff==1 and sun.staff==0)
+for _=1,60 do E.tick(s);if not s.workorder then break end end
+assert(s.lastorder and s.lastorder.result=="filled" and s.stock.salt==5 and s.stock.firewood==30)
+s.temp=20;s.weather=1
+assert(Q.details(s,"salt").example==boil)
+s.weather=2
+assert(Q.details(s,"salt").example==sun)
+-- The wool crew keeps working when meat cannot fit. Neither the food
+-- limit nor a manual meat target should read as an active source of meat.
+s=G.new(7346)
+local sheep=build("fold",1,0)
+s.stock.roots=C.foodcap(s);E.assign(s)
+assert(sheep.staff==1 and Q.status(s,"meat",E)=="Food storage full")
+assert(select(2,Q.status(s,"wool",E)))
+for _=1,60 do E.tick(s);if s.stock.wool>0 then break end end
+assert(s.stock.wool==2 and s.stock.meat==0 and not sheep.produced.meat)
+s.stock.roots=0;s.limits.meat=0
+assert(Q.status(s,"meat",E)=="Stock target met" and not E.block(s,sheep))
+s.limits.meat=nil
+assert(select(2,Q.status(s,"meat",E)))
+print("Seasonal alternatives, salt delivery by a single worker and joint output limits passed")
 s=G.new(1)
 for k in pairs(s.stock) do s.stock[k]=0 end
 -- Two boats use 24 planks and six steel. Five saw loads use 15 logs.

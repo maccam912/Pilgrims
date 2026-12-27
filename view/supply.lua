@@ -121,7 +121,7 @@ local function works(a,f,x,y,w)
         local yy=y+254+(i-first)*103
         local right=x+w
         local matched=Q.matches(b,f.route)
-        local wait=E.block(s,b)
+        local wait=E.block(s,b,matched and f.id or nil)
         B.card(u,mid,yy,w,97,B.ink,B.edge)
         local label=wait or (b.staff>0 and C.units(b.staff,"worker") or "Needs workers")
         local col=wait and B.gold or (b.staff>0 and B.green or B.red)

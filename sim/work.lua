@@ -152,30 +152,10 @@ local function outputfull(s,id)
     if D.item[id].rot~=nil and C.food(s)>=C.foodcap(s) then return true end
     return false
 end
-local function tree_options(s,b)
-    local trees,empty={},{}
-    local t=s.map.tiles[b.k]
-    W.near(s,b.k,4,function(q)
-        if q.far==t.far and not q.wet and not q.site and not s.map.build[q.k] and not s.map.queue[q.k] and not s.roads[q.k] then
-            if q.kind=="tree" then trees[#trees+1]=q.k
-            elseif not q.kind then empty[#empty+1]=q.k end
-        end
-    end)
-    return trees,empty
-end
-function E.field_status(s,b)
-    local day=s.day%96
-    if day>=72 then return "Winter rest" end
-    if b.harvest>=1 then return "Harvest complete" end
-    if b.type=="orchard" then
-        if day<24 then return "Tend in summer" end
-        if day<48 and b.care>=9 then return "Ripens in autumn" end
-        return nil
-    end
-    if b.sown<1 and day>=36 then return "Missed sowing season" end
-    if b.growth<1 and b.sown>=1 then return "Growing" end
-end
-function E.block(s,b)
+E.field_status=Supply.field_status
+-- A joint recipe can keep its crew busy while one particular output is full.
+-- The supply book asks about that output. Assignment asks about the whole job.
+function E.block(s,b,output)
     if not b.done then return end
     local id=b.type
     local d=D.building[id]
@@ -198,9 +178,8 @@ function E.block(s,b)
         end
         return
     end
-    local season=C.season(s)
-    if id=="saltpan" and b.recipe==1 and (s.temp<=7 or s.weather==1) then return "Needs warm, dry days" end
-    if id=="garden" and (season==1 or season==4) then return "Flowers in summer" end
+    local wait=Supply.weather_wait(s,b)
+    if wait then return wait end
     if E.services[id] then
         local f=E.services[id]
         if (b.until_day or 0)>s.day then return "Active for "..C.units(b.until_day-s.day,"day") end
@@ -210,8 +189,6 @@ function E.block(s,b)
         if C.spare(s,"folio")<1 then return "Needs books" end
         if (b.until_day or 0)>s.day then return "In session" end
     end
-    if season==4 and (id=="gather" or id=="hives" or id=="healer") then return "Winter rest" end
-    if id=="hives" and s.temp<6 then return "Bees are resting" end
     if id=="bath" or id=="tavern" then
         local need=id=="bath" and "firewood" or "ale"
         if s.buff[id]>3 then return "Serving the village" end
@@ -228,22 +205,24 @@ function E.block(s,b)
     if not r then return end
     local limited=next(r.out)~=nil
     for key in pairs(r.out) do
-        if not outputfull(s,key) or s.map.ordersDue and H.demand(s,b.k,key) then limited=false end
+        if (not output or key==output) and (not outputfull(s,key) or s.map.ordersDue and H.demand(s,b.k,key)) then
+            limited=false
+        end
     end
     if limited then
         for key in pairs(r.out) do
-            if D.item[key].rot and s.stock[key]+(s.map.cargo[key] or 0)<C.target(s,key)-.01 then
+            if (not output or key==output) and D.item[key].rot and s.stock[key]+(s.map.cargo[key] or 0)<C.target(s,key)-.01 then
                 return "Food storage full"
             end
         end
         return "Stock target met"
     end
     if id=="forester" then
-        local trees,empty=tree_options(s,b)
+        local trees,empty=Supply.tree_options(s,b)
         if b.recipe==2 and #empty==0 then return "No planting space" end
         if b.recipe~=2 and #trees==0 and (b.recipe==3 or #empty==0) then return "Waiting for trees" end
     end
-    if r.need.firewood and s.stock.firewood-r.need.firewood<s.policy.reserve and s.temp<9 then return "Home fuel reserved" end
+    if Supply.fuel_reserved(s,r) then return "Home fuel reserved" end
     local ok,missing=C.can(s,r.need,true)
     if not ok then
         local label=D.item[missing].name
@@ -433,7 +412,7 @@ local function deliver(s,p)
     p.drop=nil; p.load=nil; p.loadsite=nil;p.freight=nil
 end
 local function cut(s,b)
-    local trees,empty=tree_options(s,b)
+    local trees,empty=Supply.tree_options(s,b)
     local speed=s.map.count.greentower and 2 or 1
     local n=0
     if b.recipe~=2 and #trees>0 then
