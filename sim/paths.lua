@@ -21,20 +21,24 @@ end
 -- at once. Prefer a rock away from both ends so a selected end stays usable.
 local function reserves(s,from,to)
     local keep={}
+    local function reserve(k,id)
+        local best,score
+        W.outcrops(s,k,id,nil,function(t,d)
+            local rank=(t.kind=="ridge" or keep[t.k]) and -1 or
+                (t.k==from or t.k==to) and 999 or d
+            if not score or rank<score then best,score=t.k,rank end
+        end)
+        if best and s.map.tiles[best].kind~="ridge" then keep[best]=true end
+        return best
+    end
     for _,b in ipairs(s.buildings) do
-        if b.type=="mine" or b.type=="quarry" then
-            local kind=b.type=="mine" and "ore" or "stone"
-            local far=s.map.tiles[b.k].far
-            local best,score
-            W.near(s,b.k,D.building[b.type].radius,function(t,d)
-                if t.far==far and (t.kind==kind or kind=="stone" and t.kind=="ridge")
-                        and not s.map.queue[t.k] and not s.map.build[t.k] then
-                    local rank=(t.kind=="ridge" or keep[t.k]) and -1 or
-                        (t.k==from or t.k==to) and 999 or d
-                    if not score or rank<score then best,score=t.k,rank end
-                end
-            end)
-            if best and s.map.tiles[best].kind~="ridge" then keep[best]=true end
+        if b.type=="mine" or b.type=="quarry" then reserve(b.k,b.type) end
+    end
+    local pin=W.pinned_works(s)
+    if pin then
+        local k=reserve(pin.k,pin.id)
+        if keep[k] and (k==from or k==to) then
+            return nil,"Leave an outcrop for your pinned "..D.building[pin.id].name:lower()
         end
     end
     return keep
@@ -58,7 +62,8 @@ function P.plan(s,from,to,avoidClear)
     if not ok then return nil,note end
     ok,note=P.endpoint(s,to)
     if not ok then return nil,note end
-    local keep=reserves(s,from,to)
+    local keep,reason=reserves(s,from,to)
+    if not keep then return nil,reason end
     if keep[from] or keep[to] then return nil,"Leave a deposit for the nearby works" end
     if avoidClear and (s.tracks[from]==-1 or s.tracks[to]==-1) then return nil,"Ground kept clear" end
     local route=W.survey_path(s,from,to,function(k,t,bend)

@@ -261,14 +261,26 @@ local function rock(kind,id)
 end
 function W.outcrops(s,k,id,pending,visit)
     local q,far=0,s.map.tiles[k].far
-    W.near(s,k,D.building[id].radius,function(t)
+    W.near(s,k,D.building[id].radius,function(t,distance)
         if t.k~=k and t.far==far and rock(t.kind,id) and not s.map.build[t.k]
             and not s.map.queue[t.k] and not (pending and pending[t.k]==1) then
             q=q+1
-            if visit then visit(t) end
+            if visit then visit(t,distance) end
         end
     end)
     return q
+end
+-- Pins are plans, not construction orders. Avoid sacrificing the last
+-- outcrop in recommendations, while leaving manual Gather available.
+function W.pinned_works(s)
+    local p=s.blueprint
+    if p and (p.id=="mine" or p.id=="quarry") and W.allowed(s,p.id,p.k) then return p end
+end
+function W.pinned_outcrop(s)
+    local p=W.pinned_works(s)
+    if not p then return end
+    local k
+    if W.outcrops(s,p.k,p.id,nil,function(t) k=t.k end)==1 then return k end
 end
 -- A marked outcrop still exists. Players can cancel the gathering order
 -- to work it indefinitely. Only count the far bank once the bridge opens.

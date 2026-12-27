@@ -114,13 +114,18 @@ end
 -- offer the last stone or iron keeping a quarry or mine in operation.
 function O.nearest(s,kind)
     local best,k=1e9
+    local last=(kind=="ore" or kind=="stone") and W.pinned_outcrop(s)
+    local fallback
     for _,t in ipairs(s.map.tiles) do
         if t.kind==kind and not s.map.queue[t.k] and not s.map.build[t.k] and (not t.far or s.map.far) then
             local dist=W.distance(t.k,W.center)
-            if dist<best and not W.protected(s,t.k) then best=dist;k=t.k end
+            if dist<best and not W.protected(s,t.k) then
+                if t.k==last then fallback=t.k
+                else best=dist;k=t.k end
+            end
         end
     end
-    return k
+    return k or fallback
 end
 local function find(s,id)
     local raw=id=="log" and "tree" or id

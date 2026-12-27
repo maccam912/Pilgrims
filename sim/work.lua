@@ -106,6 +106,7 @@ function E.road(s,k,lay)
     return true,lay and "Path laid" or "Path lifted"
 end
 local yields={tree={log=7},stone={stone=6},ore={ore=5},ruin={coin=18,tools=3}}
+function E.gather_yield(kind) return yields[kind] end
 local function unmark(s,k)
     for i,o in ipairs(s.orders) do if o.k==k then table.remove(s.orders,i); break end end
     s.map.queue[k]=nil

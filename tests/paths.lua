@@ -146,6 +146,25 @@ do
     assert(not P.plan(s,W.center,second))
     assert(not E.mark(s,second))
 end
+-- A pin is not a work order. Keep the only nearby rock out of suggested
+-- harvests and automatic surveys, but allow an explicit manual harvest.
+for _,spec in ipairs({{3,"mine","ore"},{23,"quarry","stone"}}) do
+    local seed,id,kind=unpack(spec)
+    local s=G.new(seed,1,2)
+    local k=assert(W.find_rock(s,id))
+    local first=assert(G.outlook.nearest(s,kind))
+    s.blueprint={k=k,id=id,pause=true}
+    assert(W.pinned_outcrop(s)==first)
+    local other=assert(G.outlook.nearest(s,kind))
+    assert(other~=first)
+    local path,why=P.plan(s,W.center,first)
+    assert(not path and why:find("pinned"))
+    assert(E.mark(s,other,true) and W.allowed(s,id,k))
+    assert(E.mark(s,first,true) and not W.allowed(s,id,k))
+    assert(E.mark(s,first,false) and W.allowed(s,id,k))
+    s.blueprint=nil
+    assert(P.plan(s,W.center,first))
+end
 if arg[2] then
     local s=require("tests.import")(arg[2])
     local k=W.key(47,-46)

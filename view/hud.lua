@@ -334,9 +334,9 @@ local function inspector(a)
             return
         end
         local ids={tree="fir1",stone="boulder",ore="ironstone",ridge="ridge",ruin="ruin",sapling="fir2",water="fish"}
-        local msgs={tree={"Woodland","One tree yields seven logs. Clearing woodland reduces forage and game nearby."},
-            stone={"Stone outcrop","Take six stone now or keep it to support a nearby quarry."},
-            ore={"Iron outcrop","Dig five ore now or keep it to support a nearby iron mine."},
+        local msgs={tree={"Woodland","Clearing woodland reduces forage and game nearby. A forester can plant new trees."},
+            stone={"Stone outcrop","Gather the stone once or keep it to supply a nearby quarry."},
+            ore={"Iron outcrop","Dig up the ore once or keep it to supply a nearby iron mine."},
             ridge=s.roads[k] and {"Carved pass","Steps cross this ridge. A quarry can still use the cliffs. Drag from a path to remove them."} or
             {"Rocky ridge","A quarry can work these cliffs. Learn Cobbled paths to cut steps for one tool."},
             ruin={"Trail ruin","A gathering party can search the ruins for a cache and knowledge."},
@@ -363,11 +363,14 @@ local function inspector(a)
                 or "A crew will gather this resource and finish the path. Cancelling leaves the ground as it is."}
         end
         local protected=not order and W.protected(s,k)
+        local pinned=not protected and (t.kind=="ore" or t.kind=="stone") and W.pinned_outcrop(s)==k
         if protected then info[2]="The last outcrop for the "..D.building[protected.type].name:lower()..". Its workers will keep gathering here." end
+        if pinned then info[2]="Your pinned "..D.building[s.blueprint.id].name:lower().." needs this last outcrop. If you gather it, you'll need a new site." end
         u:icon(ids[t.kind] or (s.roads[k] or track) and "path" or "leaf",x+58,y+53,68,not ids[t.kind] and B.green or nil)
         u:text(info[1],x+107,y+44,30,B.text,"serif","left",w-164)
         local detail=t.wet and C.units(#W.span(s,k).tiles,"tile").." across" or select(2,W.survey(s,k,"field"))
-        if order and order.pave then detail=t.kind=="ridge" and "Carve steps" or t.kind=="tree" and "Clear tree" or "Gather outcrop"
+        if E.gather_yield(t.kind) and t.kind~="ruin" then detail="Yields "..C.items(E.gather_yield(t.kind))
+        elseif order and order.pave then detail="Carve steps"
         elseif track and marks>0 then detail="Path forming   ·   "..min(100,math.floor(marks*100/W.path_marks)).."%"
         elseif s.roads[k] then detail=math.floor((1-W.road_cost(s))*100+.5).."% less travel time" end
         u:text(detail,x+108,y+78,18,B.gold,"bold","left")
@@ -384,6 +387,11 @@ local function inspector(a)
         end
         if protected then
             B.button(a,"look:"..protected.k,cx,y+h-52,w-40,67,"Visit worksite",protected.type,"gold")
+            return
+        end
+        if pinned then
+            B.button(a,"mark_one",cx-w*.236,y+h-52,w*.44,67,"Gather","axe")
+            B.button(a,"blueprint",cx+w*.222,y+h-52,w*.45,67,"Pinned site","flag","gold")
             return
         end
         if track or s.roads[k] then
