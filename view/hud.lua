@@ -365,6 +365,8 @@ local function inspector(a)
     local w=inspector_width(u)
     local order=s.map.queue[k]
     local h=b and min(u.h-119,555) or order and 431 or 318
+    local pathTile=not b and not order and (s.roads[k] or (s.tracks[k] or 0)>=W.faint_marks or G.paths.kept(s,k))
+    if pathTile then h=h+73 end
     local x=u.w-u.pad-w
     local y=u.top+94
     local cx=x+w/2
@@ -420,11 +422,13 @@ local function inspector(a)
         elseif E.gather_yield(t.kind) then detail="Yields "..C.items(E.gather_yield(t.kind))
         elseif order and order.pave then detail="Cancel to recover 1 tool"
         elseif t.kind=="ridge" and not s.roads[k] then detail="Stone for a nearby quarry"
-        elseif track and marks>0 then detail="Path forming   ·   "..min(100,math.floor(marks*100/W.path_marks)).."%"
+        elseif track and marks>=W.path_marks then detail="Forms at dawn"
+        elseif track and marks>0 then detail="Path forming   ·   "..math.floor(marks*100/W.path_marks).."%"
         elseif s.roads[k] then detail=math.floor((1-W.road_cost(s))*100+.5).."% less travel time" end
         u:text(detail,x+108,y+78,18,B.gold,"bold","left")
         if order then return order_panel(a,order,x,y,w,h) end
         u:wrap(info[2],x+23,y+127,w-46,22,B.sub,"regular","left",4,28)
+        if pathTile then B.button(a,"path_map",cx,y+h-128,w-40,62,"Path map","tool_map","green") end
         if t.wet then
             B.button(a,"build_here",cx,y+h-52,w-40,67,"Plan bridge","bridge","gold")
             return

@@ -162,9 +162,10 @@ function M.press(a,key,arg)
         else s.tracks[a.sel]=-1 end
         a:dirty()
     elseif key=="mark" or key=="road" then a:clear();a.tool=key
-    elseif key=="pathbook" then
+    elseif key=="pathbook" or key=="path_map" then
         a:open("pathbook")
         a.topic=require("sim.pathbook").report(s)
+        if key=="path_map" then a.tab=4;a.topic.highlight=a.sel end
     elseif action=="survey_route" then
         a.survey=n and a.topic.routes[n] and a.topic.routes[n].plan
         a.origin=W.center

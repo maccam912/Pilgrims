@@ -28,7 +28,8 @@ local function track(a,r,x,y,w)
     if r.day then
         u:text(C.date(r),x+w*.43,y-14,23,B.text,"bold","left",w*.57-221)
         local days=a.s.day-r.day
-        u:text(days==0 and "Formed today" or C.units(days,"day").." ago",x+w*.43,y+16,19,B.sub,"regular","left")
+        local elapsed=days>=2*G.data.year_length and C.units(math.floor(days/G.data.year_length),"year") or C.units(days,"day")
+        u:text(days==0 and "Formed today" or elapsed.." ago",x+w*.43,y+16,19,B.sub,"regular","left")
     elseif r.n<0 then
         u:text("Footprints disabled",x+w*.43,y,22,B.sub,"regular","left")
     else
@@ -41,7 +42,8 @@ end
 function M.draw(a)
     local u,r=a.ui,a.topic
     local x,y,w,h,cx=B.start(a,"Path book",970,648,"tool_road")
-    B.tabs(a,{"Routes","Footprints","New paths"},"tab",a.tab,cx+103,y+40,w-392,58)
+    B.tabs(a,{"Routes","Footprints","New paths","Map"},"tab",a.tab,cx+85,y+40,w-350,58)
+    if a.tab==4 then require("view.pathmap").draw(a,x,y,w,h);B.done(a);return end
     local paths=a.tab==1
     local list=paths and r.routes or a.tab==2 and r.tracks or r.formed
     local goal=r.goal and ("Chapter "..r.chapter.."   ·   "..r.laid.." / "..r.goal.." path tiles") or C.units(r.laid,"path tile")
@@ -52,7 +54,7 @@ function M.draw(a)
         or a.s.tech.roads and "Work trips now wear paths faster. A daily crossing takes about 13 days."
         or "A daily work trip forms a path in 32 days. Learn Cobbled paths to speed it up."
     if a.tab==3 then
-        hint=C.units(#list,"tile").." formed by foot traffic since records began. Newest first."
+        hint=C.units(#list,"tile").." still in use with recorded formation dates. Newest first."
     elseif a.tab==2 and #list==0 and #r.formed>0 then
         hint=C.units(#r.formed,"path tile").." already worn in by foot traffic."
     elseif paths and r.need and a.index==1 and list[1] then

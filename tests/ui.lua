@@ -30,6 +30,7 @@ gui=setmetatable({
     new_box_node=node,new_text_node=node,
     play_flipbook=function(_,id) assert(known[id],"Unknown atlas animation "..id) end,
     new_texture=function(_,w,h,_,pixels) assert(#pixels==w*h*4);mapdata=pixels;return true end,
+    set_texture_data=function(_,w,h,_,pixels) assert(#pixels==w*h*4);mapdata=pixels end,
     set_position=function(_,p) assert(p.x==p.x and p.y==p.y) end,
     set_scale=function(_,p) assert(p.x==p.x and p.y>=0) end
 },{__index=function() return noop end})
@@ -1490,6 +1491,40 @@ do
     tap("look:"..k);assert(a.sel==k)
     tap("lift_path");assert(not v.roads[k] and v.tracks[k]==-1)
     tap("build_here");assert(a.anchor==k)
+end
+-- Pick individual tiles at both scales. The chart must keep the two
+-- banks in the same orientation as the valley map and respect railings.
+for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
+    ww,hh=unpack(size)
+    local v=G.new(32935,3,2,5)
+    assert(E.place(v,"bridge",W.key(6,0),true))
+    local deck,side=W.key(7,0),W.key(7,1)
+    assert(W.railing(v.map,deck,side) and E.road(v,side,true))
+    local worn,clear,formed=W.key(1,0),W.key(2,0),W.key(0,2)
+    v.tracks[worn]=W.path_marks+6;v.tracks[clear]=-1
+    W.set_road(v,formed,true,0);W.index(v)
+    a:start(v,1,nil,20);draw();tap("road");tap("pathbook");tap("tab:4")
+    local p=a.topic.network
+    assert(#p.groups[1]+#p.groups[2]==a.topic.laid)
+    assert(p.cells[formed]==1 and p.cells[side]==2 and p.cells[worn]==3 and p.cells[clear]==4)
+    local step=384/p.width
+    local function pixel(x,y)
+        local pos=(y*384+x)*4+1
+        return mapdata:sub(pos,pos+2)
+    end
+    local px=(7-p.left+.5)*step
+    local py=384-(1-p.top)*step
+    assert(pixel(px,py)~=pixel(px,py+step/2) and pixel(px,py-1)~=pixel(px,py-step/2))
+    local function pick(k)
+        local x,y=W.xy(k)
+        a:action("path_pick",nil,p.mx+(x-p.left+.5)*p.step,p.my+(y-p.top+.5)*p.step)
+        draw();assert(p.selected==k)
+    end
+    pick(side);tap("path_group:3");assert(p.selected==worn)
+    tap("path_zoom");assert(p.width==12)
+    pick(clear);tap("look:"..clear);assert(a.sel==clear)
+    tap("path_map");assert(a.tab==4 and a.topic.network.selected==clear)
+    tap("back");tap("toggle_track");assert(not v.tracks[clear])
 end
 -- A shortage can pause payment without losing the chosen crossing.
 do

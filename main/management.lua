@@ -52,6 +52,8 @@ function M.act(a,key,arg,x,y)
     elseif key=="save_budget" then
         local season=G.commons.read(s,a.tab).pattern and C.season(s)%4+1 or nil
         if a:result(G.commons.set(s,a.tab,a.funding,a.service,season)) then a:changed() end
+    elseif action=="path_pick" or action=="path_zoom" or action=="path_group" then
+        require("view.pathmap").act(a,action,n,x,y)
     elseif key=="jump" then Map.jump(a,x,y)
     elseif Hamlet.commands[action] then Hamlet.act(a,action,n)
     elseif key=="prosperity" then a:open("prosperity");a.focus=nil

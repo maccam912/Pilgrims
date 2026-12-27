@@ -141,7 +141,7 @@ function Pool:box(id,x,y,w,h,col,alpha,slice,angle)
     local flip=w<0
     if flip then w=-w end
     w=w*self.sx;h=h*self.sy
-    local tex=(id=="homecoming" or id=="journal" or id=="terrain" or id=="minimap" or id=="atlas") and id or bindings[id] and "bindings" or portraits[id] and "faces" or "world"
+    local tex=(id=="homecoming" or id=="journal" or id=="terrain" or id=="minimap" or id=="pathmap" or id=="atlas") and id or bindings[id] and "bindings" or portraits[id] and "faces" or "world"
     if q.tex~=tex then
         gui.set_texture(n,tex); q.tex=tex
         if tex=="terrain" then gui.set_material(n,"land")

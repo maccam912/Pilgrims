@@ -72,7 +72,7 @@ function M.report(s)
         return a.k<b.k
     end)
     for k,n in pairs(s.tracks) do
-        if (n<0 or n>=W.faint_marks) and W.allowed(s,"road",k) then
+        if P.kept(s,k) or n>=W.faint_marks and W.allowed(s,"road",k) then
             r.tracks[#r.tracks+1]={k=k,n=n}
         end
     end
