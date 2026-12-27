@@ -1550,7 +1550,19 @@ do
     tap("build_here");assert(a.plan=="cabin");tap("back")
     a:inspect(span.center);draw();tap("survey_to")
     assert(a.tool=="survey" and a.survey.to==span.far and a.survey.from==W.center)
+    assert(a.survey.crossing==span.center)
     for _,key in ipairs(span.tiles) do assert(a.survey.marks[key]=="reuse") end
+end
+-- A ruin can block either landing. Find the obstruction before surveying.
+for _,layout in ipairs({{1,1,-28,"near"},{12,4,31,"far"}}) do
+    local v=G.new(layout[1],layout[2])
+    local span=W.span(v,W.key(0,layout[3]),true)
+    local k=span[layout[4]]
+    assert(v.map.tiles[k].kind=="ruin")
+    assert(E.place(v,"bridge",span.center,true))
+    a:start(v,1,nil,20)
+    a:inspect(span.center);draw();tap("look:"..k)
+    assert(a.sel==k and not a.page)
 end
 -- Follow a builder to the near landing, then trace a fast crossing
 -- and inspect the delivery point. Decks must never hide the walker.

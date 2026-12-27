@@ -117,6 +117,13 @@ end
 function W.railing(m,k,q)
     return abs(k-q)==N and (m.bridges[k] or m.bridges[q])
 end
+-- A bridge apron can cross a reserved river site without paving over it.
+-- Once construction starts the yard takes over and must be finished first.
+function W.site_landing(s,k)
+    local m=s.map
+    local t=m.tiles[k]
+    return t and t.site and not t.kind and not m.build[k] and (m.bridges[k-1] or m.bridges[k+1])
+end
 function W.change(s,k,new)
     local m=s.map
     local t=m.tiles[k]

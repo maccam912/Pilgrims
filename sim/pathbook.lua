@@ -8,14 +8,14 @@ local M={}
 
 local function routes(s,need)
     local list={}
-    local function offer(k,name,icon,priority)
-        local p=P.plan(s,W.center,k,true)
+    local function offer(k,name,icon,priority,crossing)
+        local p=P.plan(s,W.center,k,true,crossing)
         if not p or not P.ready(s,p) then return end
         list[#list+1]={plan=p,name=name,icon=icon,priority=priority}
     end
     for _,b in ipairs(s.buildings) do
         if b.type=="bridge" and b.done then
-            offer(b.k,D.building[b.type].name,b.type,1)
+            offer(W.span(s,b.k).far,D.building[b.type].name,b.type,1,b.k)
         elseif b.type=="hamlet" or b.type=="shed" then
             offer(b.k,D.building[b.type].name,b.type,1)
         end

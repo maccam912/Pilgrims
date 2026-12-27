@@ -164,8 +164,9 @@ function M.press(a,key,arg)
         a:open("survey_map")
     elseif key=="survey" or key=="survey_to" then
         local dest=key=="survey_to" and (arg or a.sel)
+        local bridge=dest and a.sel and s.map.bridges[a.sel] and s.map.build[a.sel]
         a:clear();a.tool="survey";a.origin=W.center
-        if dest then a:plan_path(dest);Valley.center(a,dest) end
+        if dest then a:plan_path(dest,bridge and bridge.k);Valley.center(a,dest) end
     elseif key=="survey_start" then
         a.origin=nil;a.survey=nil;a.flash=0
     elseif key=="survey_home" then

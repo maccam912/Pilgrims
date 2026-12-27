@@ -49,7 +49,7 @@ local function route(s,W,b)
     local k=b.k
     local function cost(key,t,bend)
         -- Prefer roads to crossing yards, even around a block of workshops.
-        if s.roads[key] or m.bridges[key] then return bend and .65 or .48 end
+        if s.roads[key] or m.bridges[key] or W.site_landing(s,key) then return bend and .65 or .48 end
         if m.build[key] and m.build[key].done then return key==W.center and 1 or 7 end
         if b.approach and b.approach[key] then return 8 end
     end

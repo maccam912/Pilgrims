@@ -122,6 +122,43 @@ local legacy=check(old,-39)
 old=reload(build(old,legacy,false,true))
 assert(old.map.build[legacy.center].k==legacy.center and old.map.far)
 
+-- On this bend the home landing is also the Potter's bank. Leave the
+-- deposit available while the hamlet's cart travels across the apron.
+do
+    local v=G.new(4,4,2)
+    local p=check(v,12)
+    assert(v.map.tiles[p.near].site=="claybank" and not W.site_landing(v,p.near))
+    assert(E.place(v,"bridge",p.center,true))
+    local k=assert(G.hamlets.land.site(v,W.key(16,30),W))
+    assert(E.place(v,"hamlet",k,true))
+    local plan=assert(G.paths.plan(v,W.center,k))
+    assert(plan.marks[p.near]=="reuse" and plan.marks[p.center]=="reuse")
+    assert(G.paths.lay(v,plan))
+    for n=1,240 do if v.map.roadsHome[k] then break end;tick(v) end
+    v=reload(v)
+    assert(not v.roads[p.near] and W.allowed(v,"claypit",p.near))
+    local found
+    for _,q in ipairs(v.map.roadsHome[k]) do if q==p.near then found=true end end
+    assert(found)
+    v.tech.earth=true;v.stock.plank=4
+    assert(E.place(v,"claypit",p.near))
+    assert(not v.map.roadsHome[k] and not W.site_landing(v,p.near))
+    assert(E.remove(v,p.near) and v.map.roadsHome[k])
+    assert(E.place(v,"claypit",p.near,true) and v.map.roadsHome[k])
+    assert(not W.site_landing(v,p.near) and not v.roads[p.near])
+end
+-- A bridge-specific survey must keep the selected crossing when checked
+-- again at confirmation, even when a different bridge is less expensive.
+do
+    local v=G.new(30,2)
+    local p,other=check(v,12),check(v,0)
+    assert(E.place(v,"bridge",other.center,true) and E.place(v,"bridge",p.center,true))
+    local direct=assert(G.paths.plan(v,W.center,p.far))
+    assert(direct.marks[other.center])
+    local selected=assert(G.paths.plan(v,W.center,p.far,nil,p.tiles[1]))
+    assert(selected.marks[p.center] and not selected.marks[other.center])
+    assert(G.paths.lay(v,selected))
+end
 local count=tonumber(arg[1]) or 26
 local rows,tiles,low,high=0,0,math.huge,0
 for i=1,count do

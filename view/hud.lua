@@ -395,8 +395,10 @@ local function inspector(a)
         u:icon(ids[t.kind] or (s.roads[k] or track) and "path" or "leaf",x+58,y+53,68,not ids[t.kind] and B.green or nil)
         u:text(info[1],x+107,y+44,30,B.text,"serif","left",w-164)
         local detail=t.wet and C.units(#W.span(s,k).tiles,"tile").." across" or select(2,W.survey(s,k,"field"))
-        if E.gather_yield(t.kind) and t.kind~="ruin" then detail="Yields "..C.items(E.gather_yield(t.kind))
+        if t.kind=="ruin" then detail=C.units(E.gather_days(t.kind),"worker-day").." to search"
+        elseif E.gather_yield(t.kind) then detail="Yields "..C.items(E.gather_yield(t.kind))
         elseif order and order.pave then detail="Cancel to recover 1 tool"
+        elseif t.kind=="ridge" and not s.roads[k] then detail="Stone for a nearby quarry"
         elseif track and marks>0 then detail="Path forming   ·   "..min(100,math.floor(marks*100/W.path_marks)).."%"
         elseif s.roads[k] then detail=math.floor((1-W.road_cost(s))*100+.5).."% less travel time" end
         u:text(detail,x+108,y+78,18,B.gold,"bold","left")
@@ -462,10 +464,22 @@ local function inspector(a)
         desc=b.priority and "Other urgent sites and starred jobs can take every builder. Check jobs or reserve more hands in Policies."
             or "Make urgent to move this home ahead of ordinary construction. Reserve more hands in Policies."
     end
+    local ruins
     if span then
         state=(b.done and "Open" or "Building").."   ·   "..C.units(#span.tiles,"river tile")
         desc=b.done and "People and freight can cross here. A path to the far bank can speed up deliveries."
             or "Builders work from the home bank. The crossing opens when the last planks are in place."
+        if b.done then
+            for _,k in ipairs({span.near,span.far}) do
+                if s.map.tiles[k].kind=="ruin" then
+                    ruins=k
+                    desc="People can cross. Search the ruins on the "..(k==span.near and "home" or "far").." bank to make room for a cart path."
+                    break
+                elseif W.site_landing(s,k) then
+                    desc="A path across this landing keeps the "..W.land.sites[s.map.tiles[k].site].name:lower().." available for future work."
+                end
+            end
+        end
     end
     local service=E.services[b.type]
     local serving=(d.ward or service) and V.active(s,b)
@@ -504,7 +518,11 @@ local function inspector(a)
         B.button(a,"priority",cx,base+160,w-48,61,b.priority and "Urgent" or "Make urgent","star",b.priority and "select" or nil)
     elseif span then
         B.button(a,"look:"..span.far,cx,base+33,w-48,64,"View far bank","target")
-        B.button(a,"survey_to",cx,base+126,w-48,64,"Plan path from hall","path","green",span.far)
+        if ruins then
+            B.button(a,"look:"..ruins,cx,base+126,w-48,64,"Find ruins","ruin","green")
+        else
+            B.button(a,"survey_to",cx,base+126,w-48,64,"Plan path from hall","path","green",span.far)
+        end
     elseif outpost then
         if delivery then
             u:text(G.hamlets.offer(s,b).title,cx,base+18,24,B.text,"serif","center",w-54)

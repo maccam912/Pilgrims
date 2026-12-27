@@ -163,7 +163,7 @@ function App:changed()
     self.warnings=G.warnings(s)
     self:dirty()
 end
-function App:plan_path(k)
+function App:plan_path(k,crossing)
     if not self.origin then
         local ok,note=G.paths.endpoint(self.s,k)
         if not ok then return self:toast(note,true) end
@@ -172,7 +172,7 @@ function App:plan_path(k)
         return true
     end
     if k==self.origin then self.survey=nil;self.flash=0;return true end
-    local plan,note=G.paths.plan(self.s,self.origin,k)
+    local plan,note=G.paths.plan(self.s,self.origin,k,nil,crossing)
     self.survey=plan
     if not plan then return self:toast(note,true) end
     self.flash=0

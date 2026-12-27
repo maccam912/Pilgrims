@@ -61,7 +61,7 @@ for i=1,count do
                 local t=s.map.tiles[v]
                 assert(t.kind~="ruin" and (t.kind~="ridge" or p.marks[v]=="steps"))
                 assert(not t.wet or s.map.bridges[v])
-                assert(not t.site or v==k)
+                assert(not t.site or v==k or W.site_landing(s,v) and p.marks[v]=="reuse")
                 assert(not last or W.distance(v,last)==1)
                 last=v
             end
