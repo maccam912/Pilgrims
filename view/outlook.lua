@@ -57,8 +57,8 @@ function M.outlook(a)
     -- The menu pauses simulation. Invalidate only on reopening or making an
     -- edit, not on every idle render in a town with hundreds of households.
     if not a.provisions or a.provisions.id~=id then
-        local note,key,label,icon=O.advice(s,id)
-        a.provisions={id=id,t=O.report(s,id),text=note,key=key,label=label,icon=icon}
+        local note,key,label,icon,site=O.advice(s,id)
+        a.provisions={id=id,t=O.report(s,id),text=note,key=key,label=label,icon=icon,site=site}
     end
     local r=a.provisions
     local t=r.t
@@ -75,7 +75,7 @@ function M.outlook(a)
     if id=="tools" and t.zero and t.stock>0 and not t.unknown then summary="Last tool breaks in about "..C.units(t.zero,"day") end
     u:text(summary,mid,y+339,22,t.gap>0 and B.red or B.green,"bold",nil,width)
     u:wrap(r.text,rx+4,y+385,width-9,22,B.text,"regular","left",4,27)
-    B.button(a,r.key,mid,y+525,width,69,r.label,r.icon,"gold")
+    B.button(a,r.key,mid,y+525,width,69,r.label,r.icon,"gold",r.site)
     B.button(a,id=="food" and "food" or "stock:"..id,rx+width*.248,y+609,width*.468,63,id=="food" and "Meals" or "Target",id)
     B.button(a,"trade",rx+width*.752,y+609,width*.468,63,"Trade","tool_trade","green")
     B.done(a)

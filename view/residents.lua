@@ -29,6 +29,11 @@ function M.work(a)
     if a.tab==3 then caption=C.beds(s).." beds   ·   "..#s.people.." / "..D.population_limit.." residents   ·   "..m.clothed.." wearing coats" end
     if a.tab==4 then caption=s.deaths.." deaths   ·   "..s.births.." births" end
     u:text(caption,cx,y+169,20,B.sub,"regular",nil,w-64)
+    local target=a.tab==1 and type(a.topic)=="table" and a.topic.vacancy
+    if target and a.topic.jump then
+        for i,b in ipairs(list) do if b.k==target then a.index=math.ceil(i/5);break end end
+        a.topic.jump=false
+    end
     local first,last=B.pages(a,#list,5,cx,y+h-48,275)
     for i=first,last do
         local yy=y+230+(i-first)*80
@@ -36,8 +41,15 @@ function M.work(a)
         local v=list[i]
         if a.tab==1 then
             local d=D.building[v.type]
+            if v.k==target then
+                B.card(u,cx,yy,w-46,74,B.mid,B.gold)
+            end
             local label=not v.done and "Building" or v.wait or (v.staff==0 and "Needs hands" or v.staff.." working")
             local color=v.wait and B.gold or v.staff==0 and B.red or B.green
+            if v.done and not v.wait and v.staff<v.want then
+                label=v.staff.." working  ·  "..C.units(v.want-v.staff,"vacancy","vacancies")
+                color=B.red
+            end
             u:figure(v.done and v.type or "site",x+72,yy,63)
             u:text(d.name,x+126,yy-13,23,B.text,"bold","left",w-682)
             u:text(label,x+126,yy+16,20,color,"regular","left",w-682)

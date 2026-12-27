@@ -33,6 +33,9 @@ function M.act(a,key,arg,x,y)
         if a.page=="work" and n==5 then a.classFilter=1 end
     elseif not s then return
     elseif key=="charter" and not S.chapter(s) then Routes.press(a,key,action,val,n)
+    elseif key=="work" and arg then
+        a:open("work")
+        a.topic={vacancy=arg,jump=true}
     elseif screens[key] then
         if key=="knowledge" then a.focus=nil end
         if key=="trails" and s.trip then a.route=s.trip.id end

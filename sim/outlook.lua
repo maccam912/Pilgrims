@@ -147,8 +147,10 @@ local function vacancy(s,b)
     return b.staff<b.want and not E.block(s,b) and C.summary(s).idle==0
 end
 local function staffing(b)
-    return "The "..D.building[b.type].name:lower().." already has an open post. Free a worker at another site or give this one priority.",
-        "work","Review jobs","people"
+    local reason=b.priority and "Already a priority. Free a worker at another site."
+        or "Tap the star to give it priority, or free a worker at another site."
+    return D.building[b.type].name.." has "..b.staff.." of "..b.want.." workers. "..reason,
+        "work","Review jobs","people",b.k
 end
 local function hire(s,b,reason)
     local d=D.building[b.type]
@@ -186,6 +188,16 @@ function O.advice(s,id)
         if C.food(s)>=C.foodcap(s) then return propose(s,"barn","Your food stores are full. A granary adds room and slows spoilage.") end
         if capped(s,"fish") then return target(s,"fish") end
         if capped(s,"meat") then return target(s,"meat") end
+        -- A second pier or lodge only competes for the same hands. Find
+        -- a stranded post even when another site has fewer jobs open.
+        -- Year-round sources come first, even if a summer job is empty.
+        for _,kind in ipairs({"fish","hunt","gather","hives"}) do
+            local open
+            for _,site in ipairs(s.map.bytype[kind] or {}) do
+                if (not open or site.staff<open.staff) and vacancy(s,site) then open=site end
+            end
+            if open then return staffing(open) end
+        end
         if s.stock.tools<1 then return "Without tools every worker is 39% slower. Restore your smiths first.","outlook:3","Check tools","tools" end
         local f=source(s,"fish")
         local h=source(s,"hunt")
@@ -194,8 +206,6 @@ function O.advice(s,id)
         if not h then return propose(s,"hunt","Hunters bring back meat and hides in every season.") end
         if h.want<2 then return hire(s,h,"Hunting near a wood is especially productive in winter.") end
         if f.want<3 then return hire(s,f,"An extra fisher can bring in fresh meals through the winter.") end
-        if vacancy(s,h) then return staffing(h) end
-        if vacancy(s,f) then return staffing(f) end
         if s.day%D.year_length>=36 then
             if s.policy.ration>1 then return "Sowing is over until spring. Choose Lean meals to stretch supplies or trade for roots and fish.","policy","Meal policy","food" end
             return "Sowing is over until spring. Keep hunters near woodland and check the caravan for food.","trade","Check caravan","tool_trade"

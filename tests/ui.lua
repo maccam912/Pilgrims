@@ -320,6 +320,36 @@ for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
     tap("council");tap("knowledge");tap("examine:feasts");tap("learn:feasts")
     assert(not a.page and a.speed==8 and v.research.id=="feasts" and v.ideas==0)
 end
+-- A vacant fishing pier on page two can recover without another building.
+do
+    local v=G.new()
+    for _,row in ipairs({{"forester",2,1},{"quarry",2,2},{"cutter",1,0},
+            {"smith",0,2},{"field",1,2},{"fish",2,0}}) do
+        local ok,why,b=E.place(v,row[1],W.key(row[2],row[3]),true)
+        assert(ok,why)
+        b.want=D.building[b.type].jobs;b.priority=b.type~="fish"
+    end
+    E.assign(v)
+    local pier=v.map.bytype.fish[1]
+    assert(pier.staff==0 and C.summary(v).idle==0)
+    a:start(v,1,nil,20);draw()
+    tap("food");tap("outlook:1");tap("work")
+    assert(a.index==2 and a.topic.vacancy==pier.k)
+    tap("prev");assert(a.index==1);tap("next")
+    tap("star:"..pier.k)
+    assert(pier.staff==2 and pier.want==3)
+    tap("back");assert(a.provisions.text:find("Already a priority"))
+    tap("work");tap("prev")
+    local forester=v.map.bytype.forester[1]
+    tap("minus:"..forester.k);tap("minus:"..forester.k)
+    assert(pier.staff==pier.want)
+    tap("back");assert(a.page=="outlook")
+    local hut=v.map.bytype.gather[1]
+    assert(a.provisions.site==hut.k and hut.staff==0)
+    v.day=72
+    local _,action=G.outlook.advice(v,"food")
+    assert(action=="browse:hunt")
+end
 -- Try both stories, inspect a maker, meet an heir, change their mind,
 -- then give the object in person. Use every button on mobile and tablet.
 for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
