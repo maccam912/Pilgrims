@@ -43,6 +43,10 @@ The [farm book](docs/farm-book.png) is under Food & heat and on individual plots
 
 Open Stores, select a good, then choose [Supply](docs/supply.png). Each material shows what is free and what a batch needs. Follow the links to an ingredient or to a workshop that uses it. Compare production methods with the arrows, then switch a workshop to that method. See what happened when the [ink house was missing honey](docs/ink.png) and the surveyors [finished their charts](docs/soundings.png).
 
+Tap a [workshop sign](docs/ore-sign.png) and follow the missing ingredient to its source. A [full granary](docs/pier-stores.png) can stop every pier even if you have very little fish. Out of tools and short of ore? Check [Store forecast → Tools](docs/tools-rescue.png). A blast furnace can turn two steel and a plank into seven tools.
+
+For mines and quarries, [Find site](docs/mine-site.png) suggests ground near an outcrop with a short walk to storage. Gold markers show which deposits support that spot. Tap another tile to compare. The site is only a preview until you choose Build.
+
 After learning Trade guilds, issue a [guild order](docs/guild-order.png) to prioritise a chain for up to one year. Pay once, and keep the goods. Each town can have one active order. Only locally delivered goods count. The guild helps fill posts after starred jobs and reserved builders. Unstarred competitors leave one batch of materials for each link. A guild cannot change your recipes, use your protected stock or bypass manual production limits. Check the crate in Stores while work is underway.
 
 Tap History in any good’s record. See up to four years of seasonal stocks, then tap a bar to find out who used the goods. The Past year view adds up the last four complete seasons. A [production goal](docs/bakery-pace.png) in Civic chapters uses recent local deliveries to estimate a finish. The guild starts with a suggested quantity based on what you still need in the current chapter.
