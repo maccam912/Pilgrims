@@ -1,6 +1,7 @@
 -- Tracks and shoals are visual, like chimney smoke. No simulation draws
 -- random numbers for the camera, and no creature needs room in a save.
 local W=require("sim.world")
+local River=require("view.riverfront")
 local M={}
 local abs,min,max,floor,sin,cos=math.abs,math.min,math.max,math.floor,math.sin,math.cos
 local span=11
@@ -100,61 +101,139 @@ local function deer(a,r,rows,project,time)
         add(a,project,rows,x,y,id,i==3 and .676 or buck and 1 or .887,(back and r.dx==1 or not back and r.dy==1),43)
     end
 end
--- A single river crosses the map. Depth-sort actors between the banks. The
--- hull travels under bridges, and colour dissolves before the plank deck.
+-- A new building index also means a new set of bridge decks and jetties.
+-- Keep their geometry out of saves and out of the per-frame drawing loop.
+local function channel(s)
+    local m=s.map
+    local c=m.channel
+    if c and c.build==m.build then return c end
+    -- At the ends of the map, turn the skiffs back into the valley.
+    c={build=m.build,bridge={[-W.R]=true,[W.R]=true},near={},far={}}
+    m.channel=c
+    for _,b in ipairs(s.buildings) do
+        if b.type=="bridge" then
+            c.bridge[m.tiles[b.k].y]=true
+        elseif b.type=="fish" and b.done then
+            local t=m.tiles[b.k]
+            local _,offset=River.jetty(s,t)
+            if offset then
+                -- The jetty centre is halfway from the shed's edge to its tip.
+                local bank=t.far and c.far or c.near
+                bank[t.y]=t.x+2*offset+(t.far and .35 or -.35)
+            end
+        end
+    end
+    return c
+end
+local function smooth(t)
+    t=max(0,min(1,t))
+    return t*t*(3-2*t)
+end
+-- Hulls are fixed to the isometric axes. Check both ends on a bend,
+-- and start moving out around the head of a jetty before reaching it.
+local function course(s,c,x,y,scale)
+    local length=.425*scale
+    local bow,bw=W.river(s,y+length)
+    local stern,sw=W.river(s,y-length)
+    local left=max(bow-bw,stern-sw)+.115
+    local right=min(bow+bw,stern+sw)-.115
+    local reach=length+.19
+    for i=floor(y)-1,floor(y)+2 do
+        local near,far=c.near[i],c.far[i]
+        if near or far then
+            local mix=smooth(1+(reach-abs(y-i))/.86)
+            local gap=.17*scale
+            if near then left=left+mix*max(0,near+gap-left) end
+            if far then right=right+mix*min(0,far-gap-right) end
+        end
+    end
+    -- A jetty can span the remaining gap on a hairpin. Fade behind it.
+    return max(left,min(right,x)),smooth((right-left)*5)
+end
 local function afloat(a,project,rows,y,offset,id,scale,width,time)
     local s=a.s
     if abs(y)>W.R-1 then return end
+    local c=channel(s)
     local x,bank=W.river(s,y)
     x=x+offset*bank
     local fade=1
-    for i=floor(y-1),math.ceil(y+1) do
-        if s.map.build[W.key(floor(W.river(s,i)+.5),i)] then
-            fade=min(fade,max(0,(abs(y-i)-.579)*1.912))
+    local clearance=.579
+    if id=="lighter" or id:sub(1,5)=="skiff" then
+        clearance=.25+.425*scale
+        x,fade=course(s,c,x,y,scale)
+    end
+    for i=floor(y)-1,floor(y)+2 do
+        if c.bridge[i] then
+            fade=min(fade,max(0,(abs(y-i)-clearance)*2.28))
         end
     end
     if fade>0 then add(a,project,rows,x,y,id,scale,false,width,time,fade) end
 end
-local function river(a,project,rows,time,ymin,ymax)
+
+local function free(bridge,occupied,y)
+    return abs(y)<W.R and not bridge[y] and not (bridge[y-1] and bridge[y+1])
+        and not (occupied[y-1] or occupied[y] or occupied[y+1])
+end
+local function skiffs(a,project,rows,time,ymin,ymax,start)
     local s=a.s
-    local ys={}
-    local winter=s.day%96>=72
-    if not winter then
-        for _,b in ipairs(s.map.bytype.bridge or {}) do
+    local bridge=channel(s).bridge
+    local occupied={}
+    for _,b in ipairs(s.map.bytype.fish or {}) do
+        if b.want>0 then
             local y=s.map.tiles[b.k].y
-            ys[y-1]=true;ys[y]=true;ys[y+1]=true
-        end
-        local boats=s.map.skiffs or {}
-        s.map.skiffs=boats
-        for _,b in ipairs(s.map.bytype.fish or {}) do
-            local bank=s.map.tiles[b.k]
-            local y=bank.y
-            if b.want>0 and not (ys[y-1] or ys[y] or ys[y+1]) then
-                ys[y]=true
-                if y>=ymin-3 and y<=ymax+3 then
-                    local state=boats[b.k] or {last=time,t=bank.alt*43}
-                    boats[b.k]=state
-                    local fishing=b.staff>0 and not b.wait
-                    if fishing then state.t=state.t+1.14*(time-state.last) end
-                    state.last=time
-                    local pulse=state.t
-                    local o=bank.far and 1 or -1
-                    -- Keep the boat in the water between shifts. Stock targets
-                    -- can close and reopen a pier several times in a single day.
-                    local inland=.5-.5*cos(pulse*.218)
-                    local position=y+sin(pulse*.218)*.88
-                    local pose=fishing and inland<.68 and floor(pulse*6.58)%8 or 2
-                    afloat(a,project,rows,position,o*(.39-.51*inland),"skiff"..pose,1,61,pulse)
-                end
-            end
+            if bridge[y] then y=free(bridge,occupied,y+1) and y+1 or y-1 end
+            if free(bridge,occupied,y) then occupied[y]=b end
         end
     end
-    if W.active(s,nil,"port") and s.temp> -15 then
-        local start=(time*.617+s.seed)%37
+    local boats=s.map.skiffs or {}
+    s.map.skiffs=boats
+    for y,b in pairs(occupied) do
+        if y>=ymin-3 and y<=ymax+3 then
+            local bank=s.map.tiles[b.k]
+            local state=boats[b.k]
+            if not state or state.building~=b then
+                state={building=b,last=time,t=bank.alt*43}
+                boats[b.k]=state
+            end
+            -- Stock targets can close and reopen a pier several times a day.
+            local fishing=b.staff>0 and not b.wait
+            local dt=min(.25,max(0,time-state.last))
+            if fishing then state.t=state.t+1.14*dt end
+            state.last=time
+            local pulse=state.t
+            -- Shorten the loop beside a bridge or a neighbouring boat.
+            local low=bridge[y-1] and .12 or occupied[y-2] and -.53 or -.88
+            local high=bridge[y+1] and -.12 or occupied[y+2] and .53 or .88
+            local position=y+low+(high-low)*(.5+.5*sin(pulse*.218))
+            local inland=.5-.5*cos(pulse*.218)
+            local lane=(bank.far and 1 or -1)*(.39-.51*inland)
+            if start then
+                -- Yield to the nearest passing barge, including at wraparound.
+                local d=abs((position-start+18.5)%37-18.5)
+                local mix=smooth((2.6-d)/1.6)
+                lane=lane+(.54-lane)*mix
+                position=position+(y+(low+high)*.5-position)*mix
+            end
+            -- Approach a changed berth or a newly opened freight lane gradually.
+            local prev=state.y or position
+            state.y=max(prev-dt*.45,min(prev+dt*.45,position))
+            prev=state.lane or lane
+            state.lane=max(prev-dt,min(prev+dt,lane))
+            local pose=fishing and inland<.68 and floor(pulse*6.58)%8 or 2
+            afloat(a,project,rows,state.y,state.lane,"skiff"..pose,1,61,pulse)
+        end
+    end
+end
+local function river(a,project,rows,time,ymin,ymax)
+    local s=a.s
+    local winter=s.day%96>=72
+    local start=W.active(s,nil,"port") and s.temp> -15 and (time*.617+s.seed)%37
+    if not winter then skiffs(a,project,rows,time,ymin,ymax,start) end
+    if start then
         for i=-2,2 do
             local y=start+i*37
             if y>=ymin and y<=ymax then
-                afloat(a,project,rows,y,-.48,"lighter",1.274,64,time*2.37)
+                afloat(a,project,rows,y,-.61,"lighter",1.274,64,time*2.37)
             end
         end
     end
