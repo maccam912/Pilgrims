@@ -355,6 +355,30 @@ function E.resume(s)
         end
     end
 end
+local function work_tile(s,b)
+    return b.type=="bridge" and W.span(s,b.k).near or b.k
+end
+-- A crew on the opposite shore may have a long detour to a new site.
+-- Estimate steps via the open crossings without pathfinding for every
+-- candidate. Settlers already on a deck have to leave by a landing.
+local function builder_distance(from,to,s)
+    local m=s.map
+    local far=m.tiles[to].far
+    if m.bridges[from] then
+        local span=W.span(s,from)
+        local landing=far and span.far or span.near
+        return abs(from-landing)+W.distance(landing,to)
+    end
+    if m.tiles[from].far==far then return W.distance(from,to) end
+    local best=math.huge
+    for _,bridge in ipairs(m.bytype.bridge) do
+        local span=W.span(s,bridge.k)
+        local entry,exit=span.near,span.far
+        if not far then entry,exit=exit,entry end
+        best=min(best,W.distance(from,entry)+#span.tiles+1+W.distance(exit,to))
+    end
+    return best
+end
 function E.assign(s)
     local free={}
     local m=s.map
@@ -376,9 +400,12 @@ function E.assign(s)
         if #free==0 then return false end
         local index,best=1,-1e6
         local hall=m.outlying[abs(job)]
+        local b=m.build[job]
+        local dest=b and work_tile(s,b) or abs(job)
+        -- Choose once per opening. Only construction needs the map argument.
+        local distance=m.far and b and not b.done and builder_distance or W.distance
         -- A student can't give themselves a lesson. When filling the first
         -- teaching post, use a non-student if one is still available.
-        local b=m.build[job]
         local first=b and b.done and b.staff==0 and (b.type=="school" or b.type=="college")
         local teacher=false
         for i,p in ipairs(free) do
@@ -387,7 +414,7 @@ function E.assign(s)
                 +(p.calling and (p.calling==skill and 211 or -179) or 0)
                 +(hall and m.outlying[p.home]==hall and 102 or 0)
                 +(promise and promise.maker==p.id and (promise.skill==skill and 990 or -810) or 0)
-                -W.distance(p.k,abs(job))*.53-(p.sick>0 and 25 or 0)
+                -distance(p.k,dest,s)*.53-(p.sick>0 and 25 or 0)
             local available=first and not p.course or false
             if available and not teacher or available==teacher and score>best then
                 best=score;index=i;teacher=available
@@ -684,8 +711,7 @@ function E.tick(s)
                 local b=s.map.build[p.job]
                 if not b then s.reassign=true
                 else
-                    local dest=b.type=="bridge" and W.span(s,b.k).near or b.k
-                    if W.walk(s,p,dest) then
+                    if W.walk(s,p,work_tile(s,b)) then
                         local work=E.rate(s,b,p)/12
                         if not b.done then
                             working=true

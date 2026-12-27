@@ -4,6 +4,13 @@ local G=require("sim.game")
 local W,E,H=G.world,G.work,G.hamlets
 local Stride=require("view.stride")
 local abs=math.abs
+local function reload(s)
+    local file=os.tmpname()
+    require("tests.export")(s,file)
+    local loaded=require("tests.import")(file)
+    os.remove(file)
+    return loaded
+end
 local function sample(s,p,f,x,y)
     local u,v=Stride.sample(s,p,f)
     assert(abs(u-x)+abs(v-y)<1e-6,("at %g expected %g,%g got %g,%g"):format(f,x,y,u,v))
@@ -136,10 +143,7 @@ do
     assert(length>40)
     assert(E.place(s,"bridge",new.center,true))
     assert(p.replan and p.pace==.25 and p.path[1]==first)
-    local file=os.tmpname()
-    require("tests.export")(s,file)
-    local loaded=require("tests.import")(file)
-    os.remove(file)
+    local loaded=reload(s)
     local other=loaded.people[1]
     local function walk(v,q)
         local x,y=W.position(v,q)
@@ -176,3 +180,68 @@ do
     assert(not p.drop and p.k==b and s.stock.log==stock+7 and s.map.cargo.log==0)
 end
 print("Mid-trip bridge opening, reroute after reload and replacement depot checked")
+
+-- Finishing the cabin leaves three builders just across the river. Reaching
+-- the home bank from there takes a round trip via the old crossing 20 rows
+-- away. Hire locals for the second bridge and for ordinary construction.
+do
+    local s=G.new(1)
+    local old=W.span(s,W.key(0,-20),true)
+    local span=W.span(s,W.center,true)
+    local function tick(t)
+        if t.event then assert(G.story.choose(t,0)) end
+        assert(t.tick_count<350 and G.step(t))
+    end
+    local ok,why,saw=E.place(s,"sawyer",W.key(3,-1))
+    assert(ok,why)
+    while s.stock.plank<5 do tick(s) end
+    assert(E.place(s,"bridge",old.center))
+    while not s.map.far or s.stock.plank<5 do tick(s) end
+    assert(E.staff(s,saw,-1))
+    assert(E.place(s,"cabin",span.far))
+    while not s.map.build[span.far].done do tick(s) end
+    local detour=#W.path(s,span.far,span.near)
+    assert(detour>40)
+    local function start(t,id,k)
+        assert(E.place(t,id,k))
+        tick(t)
+        assert(t.map.build[k].staff==3)
+        for _,p in ipairs(t.people) do
+            if p.job==k then
+                assert(not t.map.tiles[p.k].far,"Builder sent on a detour via the old bridge")
+                assert(p.to==span.near or p.k==span.near)
+            end
+        end
+    end
+    start(reload(s),"cabin",span.near)
+    local before=s.tick_count
+    start(s,"bridge",span.center)
+    local loaded=reload(s)
+    for i,p in ipairs(s.people) do assert(loaded.people[i].job==p.job) end
+    while not s.map.bridges[span.center] do
+        tick(s);tick(loaded)
+        local b=s.map.build[span.center]
+        assert(abs(loaded.map.build[span.center].remaining-b.remaining)<1e-6)
+        if s.tick_count-before==G.data.ticks then assert(b.remaining<b.work) end
+    end
+    assert(loaded.map.bridges[span.center] and s.tick_count-before<detour)
+end
+
+-- Work in the other direction with two crossings open. The first three
+-- people have walks of 2, 5 and 1 steps, including a worker partway over
+-- the newer deck. The two tempting alternatives need 6 and 7 steps.
+do
+    local s=G.new(1)
+    local old=W.span(s,W.key(0,-20),true)
+    local close=W.span(s,W.key(0,-1),true)
+    local site=W.span(s,W.center,true)
+    assert(E.place(s,"bridge",old.center,true))
+    assert(E.place(s,"bridge",close.center,true))
+    assert(E.staff(s,s.map.bytype.gather[1],-1))
+    local start={close.far-1,close.near,site.far+1,site.far+6,site.near}
+    for i,p in ipairs(s.people) do p.k=start[i] or W.center end
+    assert(E.place(s,"cabin",site.far))
+    E.assign(s)
+    for i,p in ipairs(s.people) do assert((p.job==site.far)==(i<=3)) end
+end
+print("Builder travel on both banks, multiple crossings and mid-construction reload checked")
