@@ -105,7 +105,10 @@ luajit tests/bridges.lua 260
 luajit tests/paths.lua 130
 luajit tests/supply.lua
 luajit tests/crops.lua
-luajit tests/outlook.lua 128
+luajit tests/outlook.lua 128 controls
+luajit tests/trails.lua
+luajit tests/freight.lua
+luajit tests/origins.lua
 luajit tests/wildlife.lua 26
 luajit tests/hamlets.lua
 luajit tests/hamlet_sites.lua 130

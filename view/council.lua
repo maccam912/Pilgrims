@@ -256,8 +256,10 @@ function M.trails(a)
         u:text(current.name.."   ·   Home in "..C.units(s.trip.due-s.day,"day"),mid,y+546,22,B.light,"bold",nil,ww)
         B.progress(u,mid,y+592,ww,20,1-(s.trip.due-s.day)/current.days)
     else
-        if not has then u:text("Requires a trail camp",mid,y+535,20,B.sub) end
-        B.button(a,has and "expedition" or "browse:camp",mid,y+h-76,ww,69,has and "Send a party" or "Trail camp","compass",(not has or C.can(s,r.need)) and "gold" or "muted")
+        local ok,note,first,second=S.can_travel(s,a.route or 1)
+        u:text(ok and (first.name.." and "..second.name.." are ready") or note,mid,y+535,21,
+            ok and B.green or has and B.red or B.sub,"bold",nil,ww)
+        B.button(a,has and "expedition" or "browse:camp",mid,y+h-76,ww,69,has and "Send a party" or "Trail camp","compass",(not has or ok) and "gold" or "muted")
     end
     B.done(a)
 end

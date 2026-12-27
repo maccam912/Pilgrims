@@ -126,3 +126,9 @@ Workshop crews keep partial work across changes of shift or a temporarily full s
 ## Building ahead of supplies
 
 In Android 15, started with no planks and pinned the bridge at (7, −2). Followed Planks → Supply to place a sawmill at (4, 0). The Build badge turned green. Closed the journal on spring day 13, removed the development import and restarted the app cold. The pin showed 25 planks. View site framed both banks and ordering the bridge cleared the pin. The 7,363-frame UI test also checks backing out, declining placement when short, replacing a pin, finding a tree, and paying exactly once.
+
+## Workshop and expedition planning · Android 1.13.0
+
+- In four sets of 128 scripted openings with restricted stock targets or log reserves, the player checked warnings every third day for three years. With the updated advice, all 512 towns survived without deaths. With the old advice the zero firewood target cost all 128 towns. These comparisons predate natural paths.
+- The first two eligible scouts appear before departure. In `luajit tests/trails.lua`, a gatherer who lost their post finished carrying six berries instead of taking them along on a 13-day trip. An older expedition already carrying goods still returned them once.
+- `luajit tests/freight.lua` checks two simultaneous cargoes in a paused town. Workshop staffing and the guild's material requests update before the clock restarts. `luajit tests/origins.lua` follows a courier and unfinished batches through a founding party's departure, settlement changes and a reload.

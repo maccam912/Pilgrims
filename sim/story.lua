@@ -115,26 +115,45 @@ S.routes={
     {name="Starfall",days=42,icon="watch",need={bread=36,coat=7,cloth=14,herbs=18},boon="stars",gift={coin=140,ale=20,tools=15},relic="Glass astrolabe",
         desc="Cross the icefield to a ruined observatory. Two extra knowledge every season."}
 }
-function S.travel(s,i)
+-- Keep the same idle-first ordering for the preview and for departure.
+local function ahead(p,other)
+    if not other then return true end
+    if (not p.job)~=(not other.job) then return not p.job end
+    return p.id>other.id
+end
+function S.can_travel(s,i)
     local r=S.routes[i]
     if not r then return false,"Unknown trail" end
     if W.count(s,"camp")==0 then return false,"Build a trail camp" end
     if s.trip then return false,"A party is already away" end
-    local team={}
-    for _,p in ipairs(s.people) do if C.adult(s,p) and p.health>60 and p.sick==0 then team[#team+1]=p end end
-    if #team<5 then return false,"Need five healthy adults in town" end
-    local ok,key=C.can(s,r.need)
-    if not ok then return false,"Need "..r.need[key].." "..D.item[key].name:lower() end
-    table.sort(team,function(a,b)
-        if not a.job~=not b.job then return not a.job end
-        return a.id>b.id
-    end)
-    C.pay(s,r.need,"trails")
-    for j=1,2 do
-        local p=team[j]; p.away=true; p.job=nil; p.progress=0
+    local healthy,first,second=0
+    for _,p in ipairs(s.people) do
+        if not p.away and C.adult(s,p) and p.health>60 and p.sick==0 then
+            healthy=healthy+1
+            -- A courier still counts toward the town's three remaining
+            -- adults, even if the workshop removed them from its shift.
+            if not p.drop and not p.load then
+                if ahead(p,first) then first,second=p,first
+                elseif ahead(p,second) then second=p end
+            end
+        end
     end
-    s.trip={id=i,due=s.day+r.days,first=team[1].id,second=team[2].id}
-    C.log(s,team[1].name.." and "..team[2].name.." set off for "..r.name..".","compass")
+    if healthy<5 then return false,"Need five healthy adults in town" end
+    if not second then return false,"Wait for deliveries to finish" end
+    local ok,key,missing=C.can(s,r.need)
+    if not ok then return false,"Need "..missing.." more "..D.item[key].name:lower() end
+    return true,"Ready to set out",first,second
+end
+function S.travel(s,i)
+    local ok,why,first,second=S.can_travel(s,i)
+    if not ok then return false,why end
+    local r=S.routes[i]
+    C.pay(s,r.need,"trails")
+    for _,p in ipairs({first,second}) do
+        p.away=true; p.job=nil; p.progress=0
+    end
+    s.trip={id=i,due=s.day+r.days,first=first.id,second=second.id}
+    C.log(s,first.name.." and "..second.name.." set off for "..r.name..".","compass")
     s.reassign=true
     return true,"Scouts return in "..r.days.." days"
 end
