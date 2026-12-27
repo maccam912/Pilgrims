@@ -53,6 +53,39 @@ const sets={
     works:'clay brick jar pickles salt salted barrel paper steel copper gear cart',
     masters:'quartz glass lens clock ink folio chart canvas tonic saffron lantern boat'
 }
+// The painted sheets have uneven gutters. Each row gives its upper and
+// lower edge, then the three column breaks, in source pixels. Use the
+// same square frame for each item, including a transparent atlas gutter.
+const rows={
+    supplies:[[0,364,377,724,1086],[364,704,362,724,1086],[704,1086,366,715,1073]],
+    harvest: [[0,347,356,728,1086],[347,695,357,719,1086],[695,1086,372,691,1096]],
+    folk:    [[0,363,378,724,1104],[363,709,362,724,1086],[709,1086,362,712,1086]],
+    works:   [[0,362,362,724,1086],[362,724,362,742,1086],[724,1086,362,709,1074]],
+    masters: [[0,346,362,724,1086],[346,699,330,692,1061],[699,1086,310,705,1015]]
+}
+function frame(sheet,index,rgba) {
+    const row=Math.floor(index/4),col=index%4
+    let [top,bottom,...cuts]=rows[sheet][row]
+    // The roots extend below the berries. The tail of the fish tucks
+    // under the basket, so their shared boundary has a single step.
+    if(sheet==='harvest'&&col===3) {
+        if(row===0)bottom=358
+        if(row===1)top=358
+    }
+    const width=1448, edges=[0,...cuts,width]
+    const fish=sheet==='harvest'&&row===0
+    const left=fish&&col===1?348:edges[col],right=edges[col+1]
+    const size=Math.max(362,right-left,bottom-top)+14
+    const x=Math.floor((size-right-left)/2),y=Math.floor((size-bottom-top)/2)
+    const pixels=Buffer.alloc(size*size*4)
+    for(let line=top;line<bottom;line++) {
+        if(fish&&line>=211)edges[1]=348
+        const at=line*width
+        if(edges[col]+x<7||edges[col+1]+x>size-7)throw Error('Check gutter: '+sheet+' '+index)
+        rgba.copy(pixels,4*((line+y)*size+edges[col]+x),4*(at+edges[col]),4*(at+edges[col+1]))
+    }
+    return sharp(pixels,{raw:{width:size,height:size,channels:4}}).resize(104,104)
+}
 async function icons(){
     const keepsakes='plane seedpot plumb cordial shears decoy stamp chest locket letter handshake familytree'.split(' ')
     for (const [i,name] of keepsakes.entries()){
@@ -61,20 +94,16 @@ async function icons(){
         await emit('i_'+name,icon,[196,196,0,0])
     }
     for(const [name,row] of Object.entries(sets)){
+        const {data,info}=await sharp('art/source/'+name+'.png').ensureAlpha().raw().toBuffer({resolveWithObject:true})
+        if(info.width!==1448||info.height!==1086||info.channels!==4)throw Error('Check sheet bounds: '+name)
         for(const [i,id] of row.split(' ').entries()){
             if(id==='remedy')continue
-            const src=sharp('art/source/'+name+'.png')
-            const r=Math.floor(i/4),c=i%4
-            const xx=name==='masters'?[[0,362,724,1086,1448],[0,342,702,1078,1448],[0,338,724,1064,1448]][r]:
-              name==='works'&&r===2?[0,362,724,1082,1448]:[0,362,724,1086,1448]
-            const yy=name==='masters'?[0,360,707,1086]:[0,362,724,1086]
-            const rect={left:xx[c],top:yy[r],width:xx[c+1]-xx[c],height:yy[r+1]-yy[r]}
-            await emit('i_'+id,src.extract(rect)
-                .resize(104,104,{fit:'contain',background:'#00000000'}),[104,104,0,0])
+            await emit('i_'+id,frame(name,i,data),[104,104,0,0])
         }
     }
 }
 async function main(){
+    if(process.argv.includes('--icons'))return icons()
     for(const f of fs.readdirSync('art/renders').filter(f=>f.endsWith('.png')).sort()){
         const id=f.slice(0,-4)
         if(/^(flaxplot|rootsplot|greenplot|flowers|reeds|pebble|deer|golden|russet)_snow$/.test(id))continue
