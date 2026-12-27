@@ -148,6 +148,8 @@ function M.act(a,key,arg,x,y)
             a.topic=arg and {site=arg,jump=true}
             a.tab=G.supply.select(s,val,nil,arg).index
         end
+    elseif action=="tool_sets" then
+        a:open("supply");a.item="tools";a.tab=n;a.topic={site=arg,jump=true}
     elseif action=="method" then
         a.tab=(a.tab+n-1)%#G.supply.sources[a.item]+1;a.topic=nil;a.index=1
     elseif action=="use_method" then

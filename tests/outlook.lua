@@ -83,6 +83,12 @@ assert(C.spare(s,"ore")==2)
 s=G.new()
 local furnace=build("steelworks",1,0)
 expect("tools","browse:smith")
+s.stock.steel=2;s.stock.plank=1
+local _,key,_,_,site=O.advice(s,"tools")
+assert(key:match("^tool_sets:") and site==furnace.k and furnace.recipe==1)
+s.rules={plank={keep=1}}
+expect("tools","browse:smith")
+s.rules=nil
 assert(E.cycle(s,furnace))
 expect("tools","supply:tools")
 s.stock.steel=2;s.stock.plank=1;s.rules={plank={keep=1}}

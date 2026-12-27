@@ -684,6 +684,34 @@ do
 end
 -- Guide the player across the river without placing anything until confirmed.
 do
+    local v=G.new(45670,4,2)
+    local n=#v.buildings
+    a:start(v,1,nil,20)
+    draw();tap("build");tap("group:2");tap("plan:mine");tap("prepare")
+    assert(a.page=="confirm")
+    tap("confirm")
+    assert(a.tool=="bridge" and a.sel==S.charter.first_span(v) and #v.buildings==n)
+    a:clear();draw();tap("build");tap("group:2");tap("plan:quarry");tap("prepare")
+    assert(a.tool=="quarry" and a.sel==W.find_rock(v,"quarry") and #v.buildings==n)
+    for _,t in ipairs(v.map.tiles) do if t.kind=="ore" then W.change(v,t.k,0) end end
+    assert(E.place(v,"mine",W.key(2,2),true))
+    E.assign(v)
+    a:inspect(W.key(2,2));draw();tap("find_rock:mine");tap("confirm")
+    assert(a.page=="trade" and a.index==2)
+    tap("stock:ore");tap("supply:ore");tap("find_rock:mine");tap("back")
+    assert(a.page=="supply" and a.item=="ore")
+    local ok,_,f=E.place(v,"steelworks",W.key(2,1),true)
+    assert(ok)
+    v.stock.tools=0;v.stock.steel=2;v.stock.plank=1
+    a:start(v,1,nil,20)
+    draw();tap("food");tap("outlook:1");tap("outlook:3")
+    local _,key=G.outlook.advice(v,"tools")
+    tap(key)
+    assert(a.page=="supply" and a.item=="tools" and f.recipe==1)
+    tap("use_method:"..f.k);assert(f.recipe==2)
+end
+-- The first river charter respects a pinned crossing.
+do
     local v=G.new(7346)
     v.chapter=10;v.stock.plank=10
     local span=W.span(v,W.key(4,3),true)

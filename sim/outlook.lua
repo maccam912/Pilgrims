@@ -307,6 +307,19 @@ function O.advice(s,id,production)
     local route,b=Q.select(s,id)
     if b and not Q.matches(b,route) then b=nil end
     local recipe=b and Q.recipe(s,b)
+    -- Finished steel can get a town working again even after its last
+    -- iron deposit is gone. Offer a preview, never change a recipe here.
+    if id=="tools" and (not b or b.type=="smith" and C.spare(s,"ore")<2) then
+        for _,r in ipairs(Q.sources.tools) do
+            if r.kind=="steelworks" then
+                local _,f=Q.select(s,id,r.index)
+                if f and not Q.matches(f,r) and C.can(s,Q.recipe(s,f,r.number).need,true) then
+                    return "Switch a blast furnace to Tool sets. Two steel and a plank make seven tools without using more ore.",
+                        "tool_sets:"..r.index,"Compare tool sets","steelworks",f.k
+                end
+            end
+        end
+    end
     local input,need,keep=protected_input(s,recipe)
     if input then
         return "You reserved "..C.amount(input,keep)..". Each batch needs "..need.." free. Lower the reserve or bring in more.",
@@ -328,16 +341,21 @@ function O.advice(s,id,production)
             return "The furnace uses two steel and one plank to forge seven tools.","supply:tools","Supply","tools"
         end
         if C.spare(s,"ore")<2 then
-            local mine=source(s,"mine")
-            if mine then
+            local _,mine=Q.select(s,"ore")
+            if mine and W.survey(s,mine.k,"mine")>0 then
                 if capped(s,"ore") then return target(s,"ore") end
                 if mine.want==0 then return hire(s,mine,"Your mine is paused. A smith needs two iron ore per batch.") end
                 return "Smiths need two free iron ore per batch. Check the mine and its deliveries.","supply:ore","Iron supply","ore"
             end
             local ore=O.nearest(s,"ore")
+            if mine and ore then
+                return "Your mines have run out of iron. Keep an outcrop beside a new mine for a steady supply.",
+                    "find_rock:mine","Find mine site","mine"
+            end
             if ore then return "Smiths use two iron ore per batch. Leave a deposit for a future mine.","look:"..ore,"Find iron ore","ore" end
             local n,price=O.quote(s)
-            local message="No free iron deposit is reachable. Trade for ore or extend a bridge for access."
+            local message=W.deposit(s,"mine")=="exhausted" and "No iron remains in the ground. Trade for ore to keep your smiths working."
+                or "No free iron deposit is reachable. Trade for ore or extend a bridge for access."
             if n then return message,"buy_ore","Buy "..n.." ore for "..price.." silver","ore" end
             if C.reserve(s,"ore")>0 then
                 return "A smith needs two ore above your reserve. Check the reserve before buying more.","instructions:ore","Review reserve","ore"

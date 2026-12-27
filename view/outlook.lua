@@ -138,12 +138,17 @@ function M.outlook(a)
     local mid=rx+width*.5
     u:icon(id,rx+65,y+226,104)
     u:text(floor(t.stock).." on hand",rx+139,y+201,28,B.light,"serif","left",width-141)
-    local need=t.unknown and "Learning wear rate" or "24-day need   "..t.demand
+    local empty=id=="tools" and t.stock<1
+    local need=empty and "Work is 39% slower" or t.unknown and "Learning wear rate" or "24-day need   "..t.demand
     u:text(need,rx+139,y+246,21,B.sub,"bold","left",width-141)
     B.line(u,mid,y+298,width)
     local summary=t.unknown and "Check again after a day of work" or t.gap>0 and "Short by about "..t.gap.." without deliveries" or "Enough for the next 24 days"
     if id=="tools" and t.zero and t.stock>0 and not t.unknown then summary="Last tool breaks in about "..C.units(t.zero,"day") end
-    u:text(summary,mid,y+339,22,t.gap>0 and B.red or B.green,"bold",nil,width)
+    if empty then
+        local n=floor(s.map.cargo.tools or 0)
+        summary=n>0 and C.units(n,"tool").." on the way" or "Out of tools"
+    end
+    u:text(summary,mid,y+339,22,(empty or t.gap>0) and B.red or t.unknown and B.sub or B.green,"bold",nil,width)
     u:wrap(r.text,rx+4,y+385,width-9,22,B.text,"regular","left",4,27)
     B.button(a,r.key,mid,y+525,width,69,r.label,r.icon,"gold",r.site)
     B.button(a,id=="food" and "food" or "stock:"..id,rx+width*.248,y+609,width*.468,63,id=="food" and "Meals" or "Target",id)
