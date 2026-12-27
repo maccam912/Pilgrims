@@ -55,12 +55,18 @@ function M.act(a,key,arg,x,y)
     elseif action=="ward" then a.wardId=n;a:open("ward")
     elseif action=="program" then
         local b=s.map.build[a.wardId]
-        if b.recipe~=n then a:result(E.cycle(s,b));a:changed() end
+        if b.recipe~=n then
+            E.cycle(s,b)
+            a:changed()
+            local when=b.want==0 and "Renewal off" or V.active(s,b) and "Next service" or "Selected"
+            a:toast(when.."  ·  "..V.program(b,true).name)
+        end
     elseif key=="improve" then
         local b=s.map.build[a.wardId]
         local ok,why=V.upgrade(s,b,C,W,true)
         if ok then
-            a.radius=V.radius(b);a:changed();a:toast("District enlarged")
+            if a.sel==b.k then a.radius=V.radius(b) end
+            a:changed();a:toast("District enlarged")
         else a:toast(why,true) end
     elseif action=="site" then a.siteType=n
     elseif key=="next_site" then

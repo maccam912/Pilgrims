@@ -57,9 +57,36 @@ function V.active(s,b) return b.done and (b.until_day or 0)>s.day end
 function V.program(b,next)
     return defs[b.type].programs[(not next and b.active_program) or b.recipe]
 end
+function V.bonus(b,p)
+    return p.base+p.step*(V.level(b)-1)
+end
 function V.detail(b,selection)
     local p=defs[b.type].programs[selection or b.recipe]
-    return p.text:format(p.base+p.step*(V.level(b)-1))
+    return p.text:format(V.bonus(b,p))
+end
+-- Opening a service is automatic, so only stock above the reserve is
+-- available. Improvements are explicit purchases and use the whole store.
+function V.shortfall(s,p,C)
+    local ok,id,n=C.can(s,p.cost,true)
+    if ok then return end
+    local name=D.item[id].name
+    local keep=C.reserve(s,id)
+    local details=keep>0 and name.." · "..math.floor(C.spare(s,id)).." free · Reserve "..keep or nil
+    return name.." · "..n.." short",details
+end
+function V.status(s,b,C)
+    if not b.done then return "Building" end
+    -- The current term is paid for even if the next one is paused.
+    if V.active(s,b) then
+        local time=C.units(b.until_day-s.day,"day").." left"
+        if b.want==0 then return time.." · Renewal off" end
+        return V.program(b).name.." · "..time
+    end
+    if b.want==0 then return "Service paused" end
+    if b.quality and b.quality<1 then return "Needs neighbours" end
+    local short=V.shortfall(s,V.program(b,true),C)
+    if short then return short end
+    return b.staff==0 and "Needs a steward" or "Opening"
 end
 function V.index(s,W)
     local m=s.map
@@ -118,7 +145,7 @@ function V.power(s,k,id,selection)
     for _,b in ipairs(list) do
         if b.type==id and b.active_program==selection and V.active(s,b) then
             local p=V.program(b)
-            best=math.max(best,p.base+p.step*(V.level(b)-1))
+            best=math.max(best,V.bonus(b,p))
         end
     end
     return best*.01
@@ -130,7 +157,7 @@ function V.boost(s,b)
     for _,hall in ipairs(nearby) do
         if V.active(s,hall) then
             local p=V.program(hall)
-            if p.targets[b.type] then best=math.max(best,p.base+p.step*(V.level(hall)-1)) end
+            if p.targets[b.type] then best=math.max(best,V.bonus(hall,p)) end
         end
     end
     return 1+best*.01

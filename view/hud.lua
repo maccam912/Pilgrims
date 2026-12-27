@@ -352,6 +352,7 @@ local function inspector(a)
     u:text(outpost and G.hamlets.name(s,b) or d.name,x+130,y+52,31,B.text,"serif","left",w-186)
     local state=not b.done and "Construction" or b.wait or (d.jobs>0 and (b.staff>0 and "Working" or "Needs workers") or d.beds and (b.residents or 0).." / "..d.beds.." beds filled" or "In service")
     if outpost then state=G.hamlets.status(s,b) end
+    if d.ward then state=V.status(s,b,C) end
     local span=b.type=="bridge" and W.span(s,b.k)
     local desc=d.desc
     if span then
@@ -359,7 +360,9 @@ local function inspector(a)
         desc=b.done and "People and freight can cross here. A path to the far bank can speed up deliveries."
             or "Builders work from the home bank. The crossing opens when the last planks are in place."
     end
-    u:text(state,x+131,y+91,21,(b.wait and B.gold or B.green),"bold","left",w-158)
+    local serving=d.ward and V.active(s,b)
+    local waiting=not serving and (b.wait or d.ward and b.staff==0)
+    u:text(state,x+131,y+91,21,waiting and B.gold or B.green,"bold","left",w-158)
     B.line(u,cx,y+128,w-39)
     u:wrap(desc,x+23,y+158,w-46,21,B.sub,"regular","left",3,25)
     local base=y+245
@@ -377,8 +380,14 @@ local function inspector(a)
     elseif d.jobs>0 then
         B.button(a,"less",x+54,base+19,65,61,false,"minus")
         B.button(a,"more",x+w-54,base+19,65,61,false,"plus")
-        u:text(b.want.." / "..d.jobs.." assigned",cx,base+6,24,B.text,"bold",nil,w-184)
-        u:text(b.staff.." working",cx,base+34,19,B.sub)
+        local assignment=b.want.." / "..d.jobs.." assigned"
+        local working=b.staff.." working"
+        if d.ward then
+            assignment=b.want==0 and "Renewal off" or "Renewal on"
+            working=serving and "Steward released" or b.staff>0 and "Steward working" or "No steward on duty"
+        end
+        u:text(assignment,cx,base+6,24,B.text,"bold",nil,w-184)
+        u:text(working,cx,base+34,19,B.sub)
         local r=E.recipe(s,b)
         if r then B.progress(u,cx,base+60,w-56,9,E.progress(s,b),B.gold) end
         if d.ward then

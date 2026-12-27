@@ -19,6 +19,39 @@ local function work(s,ticks)
     E.assign(s)
     for i=1,ticks do E.tick(s) end
 end
+do
+    -- A reserve can prevent opening even with all the goods in store.
+    local town,hall=base("hearthcourt")
+    local rule=G.orders.read(town,"plank")
+    rule.keep=169
+    assert(G.orders.set(town,"plank",rule))
+    work(town,60)
+    local missing,detail=V.shortfall(town,V.program(hall,true),C)
+    assert(missing=="Planks · 1 short" and detail:find("1 free") and detail:find("169"))
+    assert(V.status(town,hall,C)==missing and hall.cycle==0 and hall.staff==0)
+    rule.keep=0
+    assert(G.orders.set(town,"plank",rule))
+    assert(V.status(town,hall,C)=="Needs a steward")
+    E.assign(town)
+    assert(hall.staff==1 and V.status(town,hall,C)=="Opening")
+    work(town,60)
+    assert(hall.cycle==1 and hall.staff==0 and V.status(town,hall,C):find("Shared fires"))
+
+    -- Turning off renewal and switching the next program leave the
+    -- current paid service in place, even through a reallocation.
+    local last=hall.until_day
+    assert(E.staff(town,hall,-1) and E.cycle(town,hall))
+    work(town,20)
+    assert(hall.active_program==1 and hall.recipe==2 and hall.until_day==last)
+    assert(V.status(town,hall,C):find("Renewal off"))
+    assert(V.power(town,town.people[1].home,"hearthcourt",1)==.23)
+    town.day=last
+    work(town,60)
+    assert(hall.cycle==1 and not V.active(town,hall) and V.status(town,hall,C)=="Service paused")
+    assert(E.staff(town,hall,1))
+    work(town,60)
+    assert(hall.cycle==2 and V.status(town,hall,C):find("Visiting nurses"))
+end
 local s,b=base("hearthcourt")
 local t=key(2,1)
 assert(not W.allowed(s,"grange",t))
@@ -38,8 +71,13 @@ assert(V.power(s,p.home,"hearthcourt",2)==.48)
 for i=1,7 do
     s.day=s.day+24;work(s,96)
 end
+local renewal=b.until_day
+local reserve=G.orders.read(s,"plank")
+reserve.keep=170
+assert(G.orders.set(s,"plank",reserve))
 assert(V.upgrade(s,b,C,W,true))
 assert(V.level(b)==2 and V.radius(b)==8 and b.cycle==9)
+assert(V.bonus(b,V.program(b))==59 and b.until_day==renewal and V.active(s,b))
 assert(not V.upgrade(s,b,C,W,true))
 -- Two identical strips of farmland. Irrigation serves only one of them.
 local g,guild=base("grange")

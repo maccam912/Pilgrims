@@ -141,7 +141,7 @@ function B.pages(a,count,per,x,y,wide)
     end
     return (a.index-1)*per+1,min(count,per*a.index)
 end
-function B.cost(u,cost,x,y,w,size,s,center)
+function B.cost(u,cost,x,y,w,size,s,center,respect)
     local bits={}
     size=size or 26
     local total=0
@@ -156,7 +156,8 @@ function B.cost(u,cost,x,y,w,size,s,center)
     local rate=min(1,w/total)
     x=x-(center and total*rate*.5 or 0)
     for _,r in ipairs(bits) do
-        local color=s and s.stock[r[2]]<cost[r[2]] and B.red or B.text
+        local have=s and (respect and G.core.spare(s,r[2]) or s.stock[r[2]])
+        local color=have and have+1e-6<cost[r[2]] and B.red or B.text
         u:icon(r[2],x+size*rate*.5,y,size*rate)
         u:text(r[1],x+(size+4)*rate,y,size*.77*rate,color,"bold","left")
         x=x+r[3]*rate

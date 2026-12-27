@@ -1,5 +1,5 @@
 local G=require("sim.game")
-local C,D,W,E=G.core,G.data,G.world,G.work
+local C,D,W=G.core,G.data,G.world
 local V=require("sim.wards")
 local B=require("view.widgets")
 local M={}
@@ -35,15 +35,31 @@ function M.list(a,x,y,w,h)
             local yy=y+197+85*(i-from)
             u:rect(cx,yy,w-3,76,B.base,1,9)
             u:icon(b.type,x+37,yy,57)
-            local label=not b.done and "Building" or V.active(s,b) and V.program(b).name or b.wait or "Opening"
-            u:text(D.building[b.type].name,x+79,yy-15,22,B.text,"bold","left",w-172)
-            u:text(label,x+79,yy+14,19,V.active(s,b) and B.green or B.gold,"regular","left",w-170)
-            u:text("Lv "..V.level(b),x+w-44,yy,19,B.sub,"bold","right",62)
+            local ready=b.done and V.upgrade(s,b,C,W)
+            u:text(D.building[b.type].name,x+79,yy-15,22,B.text,"bold","left",w-199)
+            u:text(V.status(s,b,C),x+79,yy+14,19,V.active(s,b) and B.green or B.gold,"regular","left",w-125)
+            if ready then u:icon("up",x+w-104,yy-15,22,B.green) end
+            u:text("Lv "..V.level(b),x+w-44,yy-15,19,ready and B.green or B.sub,"bold","right",46)
             u:icon("next",x+w-24,yy,22,B.gold)
             u:hit("look:"..b.k,cx,yy,w,78)
         end
     end
     B.button(a,"browse:hearthcourt",cx,y+h-68,w-5,68,"Build a district","grange","green")
+end
+local function guidance(s,b,active,rating)
+    if b.want==0 then
+        return active and "The current service runs until it expires. Resume service to renew it." or
+            "Resume service to call a steward. Each opening pays for 24 days."
+    end
+    if rating<1 then return "Meet the local requirements before the steward can open another term." end
+    local short,reserve=V.shortfall(s,V.program(b,true),C)
+    if reserve then return "Only supplies above the reserve are available. Adjust Orders in Stores or select another service." end
+    if short then return "Restock the supplies in red or choose another service before the next opening." end
+    if not active and b.staff==0 then
+        if b.priority then return "This hall already has priority. Free a worker at another site to open the service." end
+        return "Give this hall high priority or free a worker. The steward leaves after opening the service."
+    end
+    return "Each service lasts 24 days and renews automatically. The steward returns to other work after opening."
 end
 function M.ward(a)
     local u,s=a.ui,a.s
@@ -59,36 +75,48 @@ function M.ward(a)
     local center=rx+rw*.5
     local rating,note=V.survey(s,b.k,b.type,W)
     local active=V.active(s,b)
-    u:icon(b.type,mx,y+185,156)
-    u:text(note,mx,y+293,23,rating==1 and B.green or B.red,"bold",nil,lw)
-    u:text(V.radius(b).." tiles   ·   "..C.units(b.cycle,"season").." served",mx,y+331,21,B.sub,nil,nil,lw)
-    B.line(u,mx,y+368,lw)
     local ok,why,cost,goal=V.upgrade(s,b,C,W)
+    u:icon(b.type,mx,y+146,116)
+    u:text(note,mx,y+223,23,rating==1 and B.green or B.red,"bold",nil,lw)
+    u:text(V.radius(b).." tiles   ·   "..C.units(b.cycle,"season").." served",mx,y+259,21,B.sub,nil,nil,lw)
     if goal then
-        u:text("Next level    ·    "..(V.radius(b)+1).." tiles",mx,y+405,26,B.gold,"serif")
-        B.progress(u,mx,y+445,lw-44,13,b.cycle/goal)
-        B.cost(u,cost,mx,y+495,lw-2,34,s,true)
-        B.button(a,"improve",mx,y+h-94,lw-9,71,why,ok and "up" or "lock",ok and "gold" or "muted")
+        B.progress(u,mx,y+290,lw-44,13,b.cycle/goal)
+        u:text("Next level    ·    "..(V.radius(b)+1).." tiles",mx,y+324,26,B.gold,"serif")
+        local p=V.program(b,true)
+        local bonus=V.bonus(b,p)
+        u:text(p.name.."   "..bonus.."% to "..(bonus+p.step).."%",mx,y+357,20,B.sub,"bold",nil,lw)
+        B.cost(u,cost,mx,y+400,lw-2,34,s,true)
+        B.button(a,"improve",mx,y+471,lw-9,65,why,ok and "up" or "lock",ok and "gold" or "muted")
     else
-        u:icon("star",mx,y+430,55,B.gold)
-        u:text("Fully improved",mx,y+492,30,B.gold,"serif")
-        B.button(a,"districts",mx,y+h-94,lw-9,71,"All districts","compass")
+        u:icon("star",mx,y+327,55,B.gold)
+        u:text("Fully improved",mx,y+388,30,B.gold,"serif")
+        B.button(a,"districts",mx,y+471,lw-9,65,"All districts","compass")
     end
-    u:rect(rx-27,y+365,1.5,515,B.edge)
-    local status=active and (V.program(b).name.."  ·  "..C.units(b.until_day-s.day,"day").." left") or b.wait or (b.staff==0 and "Needs a steward" or "Opening")
-    u:text(status,center,y+120,24,active and B.green or B.gold,"bold",nil,rw)
+    u:rect(rx-27,y+307,1.5,397,B.edge)
+    u:text(V.status(s,b,C),center,y+113,24,active and B.green or B.gold,"bold",nil,rw)
     for i,p in ipairs(spec.programs) do
-        local yy=y+258+(i-1)*190
+        local yy=y+229+(i-1)*183
         local chosen=b.recipe==i
+        local current=active and b.active_program==i
         local key="program:"..i
-        B.card(u,center,yy,rw,176,chosen and B.mid or B.base,chosen and B.gold or B.edge)
-        u:text(p.name,rx+22,yy-54,25,chosen and B.light or B.text,"serif","left",rw-86)
-        u:wrap(V.detail(b,i),rx+23,yy-15,rw-43,20,B.sub,"regular","left",3,23)
-        B.cost(u,p.cost,rx+23,yy+54,rw-45,34,s)
-        u:icon(chosen and "check" or "next",rx+rw-34,yy-51,32,chosen and B.gold or B.sub)
-        u:hit(key,center,yy,rw,179)
+        B.card(u,center,yy,rw,170,chosen and B.mid or B.base,chosen and B.gold or B.edge)
+        u:text(p.name,rx+22,yy-52,25,chosen and B.light or B.text,"serif","left",rw-186)
+        local label=current and (chosen and b.want>0 and "Now & next" or "Now") or chosen and (b.want>0 and "Next" or "Selected")
+        if label then u:text(label,rx+rw-56,yy-52,18,B.sub,"bold","right",103) end
+        u:wrap(V.detail(b,i),rx+23,yy-16,rw-43,20,B.sub,"regular","left",3,22)
+        B.cost(u,p.cost,rx+23,yy+54,157,34,s,false,true)
+        local short,reserved=V.shortfall(s,p,C)
+        if short then u:text(reserved or short,rx+rw-23,yy+54,19,B.red,"bold","right",rw-215) end
+        u:icon(chosen and "check" or "next",rx+rw-34,yy-52,32,chosen and B.gold or B.sub)
+        u:hit(key,center,yy,rw,172)
     end
-    u:wrap("Choose next season’s service. Supplies buy 24 days. The steward then returns to other work.",rx+3,y+570,rw-6,20,B.sub,"regular","left",3,24)
+    B.line(u,cx,y+526,w-68)
+    local footer=y+526+(h-526)*.46
+    local pause=b.want>0
+    local toggle=pause and (active and "Pause renewal" or "Pause service") or "Resume service"
+    B.button(a,(pause and "minus:" or "plus:")..b.k,mx-lw*.24,footer,lw*.51,65,toggle,nil,not pause and "green" or nil)
+    B.button(a,"star:"..b.k,mx+lw*.268,footer,lw*.46,65,b.priority and "High priority" or "Normal priority","star",b.priority and "gold" or nil)
+    u:wrap(guidance(s,b,active,rating),rx+3,footer-17,rw-6,20,B.sub,"regular","left",3,24)
     B.done(a)
 end
 return M
