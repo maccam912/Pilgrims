@@ -1034,6 +1034,19 @@ for _,size in ipairs({{2400,1080},{1024,768},{1648,720},{1365,768}}) do
     tap("members:"..h1.k);tap("back");tap("back")
     tap("hamlet_map");tap("hamlet:"..k)
     tap("local_make:1");assert(a.tool=="claypit" and a.sel==k)
+    -- Complete the earlier survey and follow an in-flight order using
+    -- only the inspector. Street view must not hide the selected wagon.
+    for _,o in ipairs(v.orders) do
+        if o.pave then W.change(v,o.k,0);W.set_road(v,o.k,true) end
+    end
+    v.orders={};W.index(v);E.assign(v)
+    assert(v.map.roadsHome[site])
+    b.journey=.35;b.patron=1
+    a:start(v,1,nil,20);a.cutaway=true;a:inspect(site);draw()
+    tap("cart_view:"..k)
+    assert(a.tracking==site and not a.cutaway and not a.sel)
+    tap("hamlet:"..k);tap("cart_view");tap("unwatch")
+    assert(not a.tracking and not a.camera.goal)
 end
 -- Same horizontal swipe in both directions. Crossing four diamond corners
 -- must connect the endpoints on foot. A second finger cancels the preview.

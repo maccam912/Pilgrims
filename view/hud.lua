@@ -629,7 +629,19 @@ function H.draw(a)
             if not hall then
                 for _,b in ipairs(s.map.hamlets) do if W.within(b.k,center,9) then hall=b;break end end
             end
-            if hall then
+            if hall and a.tracking and hall.journey and a.flash==0 then
+                local x,y=u.w*.5,u.h-u.bottom-155
+                local path=s.map.roadsHome[hall.k]
+                local _,_,_,_,_,pos=G.hamlets.track(s,hall,a.part)
+                B.card(u,x,y,648,87,B.ink)
+                u:icon("cart",x-271,y,76)
+                u:text(G.hamlets.name(s,hall),x-221,y-16,25,B.text,"serif","left",246)
+                u:text(G.hamlets.offer(s,hall).title,x-221,y+17,20,B.sub,"regular","left",246)
+                u:text(G.hamlets.status(s,hall),x+140,y-15,22,B.green,"bold","center",208)
+                B.progress(u,x+140,y+18,192,14,pos and pos/(#path-1) or hall.journey,B.green)
+                u:hit("hamlet:"..hall.source,x-37,y,570,87)
+                B.button(a,"unwatch",x+284,y,59,62,false,"x","plain")
+            elseif hall then
                 local x,y=u.w-u.pad-48,u.h-u.bottom-162
                 u:stamp("seal_oak",x,y,91)
                 u:icon("hamlet",x,y-2,65)

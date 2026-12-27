@@ -77,7 +77,9 @@ function M.act(a,action,n)
             if person then a:changed() end
         elseif action=="local_road" or action=="cart_view" then
             local _,_,_,_,k=H.track(s,b)
-            if k then a:clear();F.center(a,k);a.tracking=b.k
+            if k then
+                a:clear();a.cutaway=false;F.center(a,k);a.tracking=b.k
+                if not a.bulletin and not a.bad then a.flash=0 end
             else
                 a:clear();a.tool="survey";a.origin=W.center
                 a:plan_path(b.k);F.center(a,b.k);a:open("survey_map")

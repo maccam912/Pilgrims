@@ -44,7 +44,7 @@ function M.act(a,cmd,n,val)
         if not a.bulletin and not a.bad then a.flash=0 end
         a.follow=n;a.cutaway=false;a.camera.dx=0;a.camera.dy=0
         return
-    elseif cmd=="unwatch" then a.follow=nil;a.camera.goal=nil;return
+    elseif cmd=="unwatch" then a.follow=nil;a.tracking=nil;a.camera.goal=nil;return
     elseif cmd=="keepsakes" then a:open("work");a.tab=6;return
     elseif cmd=="keepsake" then detail(a,val);return
     elseif cmd=="my_keepsake" then
