@@ -63,6 +63,10 @@ Pick a season and crew. Hire uses silver alone. Local draws on your own material
 
 Open People → Residents → [Health](docs/village-health.png) or follow a sickness alert. Tap a portrait for details. At dawn, a sick resident takes a tonic or uses herbs from stores. Herbs are saved when the illness will end that morning anyway. Several days of full meals and heating may be needed to recover from hunger or exposure.
 
+When [a home has no builders](docs/home-crew.png), tap View home site and Make urgent. A cold resident can keep losing health after moving indoors. If the hearths are warm, Health offers an [extra fire](docs/extra-fire.png) for the most vulnerable sheltered resident still at risk. This ends exposure and leaves fuel for the next dawn at the current forecast. Health recovers over time.
+
+At [the gate](docs/visitors.png), tap a portrait to choose a single visitor or welcome everyone if there are enough beds. Compare the remaining beds, food at the new daily rate and heating needs for the next 16 days. Other [council choices](docs/axle.png) show what you would have left after paying. The Journal records outcomes. Tap a new arrival or birth notice to meet the resident.
+
 Tap a home or open People to meet a resident. [Households](docs/household.png) stay put as neighbours come and go. Children can learn a trade at home. The [family record](docs/family.png) follows a parent, grandparents, children, siblings and grandchildren across valleys. Choose Keep this home to fix the current address, move the household together, or allow automatic upgrades. When a new home opens, separated children can rejoin a parent before other households move to warmer quarters.
 
 Under Training, a job preference is free. It gives that person first choice of suitable work when there is a vacancy. A teacher can also train two apprentices at a school or four at a college. A master can help them learn faster. If a student is the only teacher, tap the school in their record to adjust staffing. Workers keep previous trades when changing careers.
