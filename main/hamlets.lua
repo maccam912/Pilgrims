@@ -58,7 +58,7 @@ function M.act(a,action,n)
         if not k then return a:toast(why,true) end
         proposal(a,"hamlet",k)
     else
-        local b=s.map.claimed[a.focus]
+        local b=s.map.claimed[action=="cart_view" and n or a.focus]
         if not b then return end
         if action=="local_make" then
             local need=H.offer(s,b,a.tab).needs[n]

@@ -111,6 +111,9 @@ do
     assert(s.map.queue[tree].pave)
     s=G.restore(G.pack(s))
     assert(s.map.queue[tree].pave)
+    local again=assert(P.plan(s,W.center,tree))
+    local ok,note,waiting=P.ready(s,again)
+    assert(not ok and note:find("unfinished") and waiting==tree and not P.lay(s,again))
     assert(P.undo(s) and not s.map.queue[tree].pave)
     assert(#s.orders==1)
     assert(E.mark(s,tree,false))
@@ -145,6 +148,15 @@ do
     assert(W.protected(s,second))
     assert(not P.plan(s,W.center,second))
     assert(not E.mark(s,second))
+end
+do
+    local s=G.new()
+    local k=W.key(2,-1)
+    assert(s.roads[k] and E.place(s,"cabin",k))
+    local p=assert(P.plan(s,W.center,k))
+    assert(p.add==0 and select(3,P.ready(s,p))==k)
+    assert(E.remove(s,k))
+    assert(s.roads[k] and select(2,P.ready(s,p))=="Already connected")
 end
 -- A pin is not a work order. Keep the only nearby rock out of suggested
 -- harvests and automatic surveys, but allow an explicit manual harvest.

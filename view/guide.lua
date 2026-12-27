@@ -113,7 +113,7 @@ local topics={
         "Pay attention to the weather. A sun pan needs warmth and dry skies. Use the second recipe to make salt with firewood through winter."}},
     {"Carts","cart","Bring the load home",{
         "In the hamlet book choose Survey path. Link the two halls with paths, bridges and finished yards. Let the crews finish clearing obstacles along the route.",
-        "A loaded wagon covers four tiles a day. Follow cart keeps it in sight. Drag away to leave. If a link breaks, the cart waits. Repair road will plan another path.",
+        "A loaded wagon covers four tiles a day. Follow cart keeps it in sight. Drag away to leave. If the cart stops, use Check route to find unfinished work or plan a repair.",
         "Payment arrives when the cart reaches town. The next order opens a year after departure. End an agreement between trips to reclaim any goods already packed."}},
     {"Lessons","gearworks","Trade secrets",{
         "After three loads for one patron, workshops in this valley receive extra goods every fourth batch. Twelve loads improve that to every second batch. See the bonus on the Supply page.",

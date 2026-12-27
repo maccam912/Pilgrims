@@ -442,6 +442,12 @@ local function inspector(a)
     if d.ward then state=V.status(s,b,C) end
     local span=b.type=="bridge" and W.span(s,b.k)
     local desc=C.building_description(s,b.type)
+    local delivery=outpost and b.journey
+    local stopped=delivery and not s.map.roadsHome[b.k]
+    if delivery then
+        desc=stopped and "The cart will resume its trip when the path reopens. Check for unfinished work or a missing link."
+            or "The cart travels four tiles a day. Payment arrives when it reaches the settlers' hall."
+    end
     if not b.done and d.beds and b.staff==0 then
         state="No crew"
         desc=b.priority and "Other urgent sites and starred jobs can take every builder. Check jobs or reserve more hands in Policies."
@@ -453,7 +459,7 @@ local function inspector(a)
             or "Builders work from the home bank. The crossing opens when the last planks are in place."
     end
     local serving=d.ward and V.active(s,b)
-    local waiting=not serving and (wait or (not b.done or d.jobs>0) and b.staff==0)
+    local waiting=stopped or not serving and (wait or (not b.done or d.jobs>0) and b.staff==0)
     local product=b.done and E.product(s,b)
     local action,icon
     if missing and G.supply.sources[missing] then
@@ -488,7 +494,14 @@ local function inspector(a)
         B.button(a,"look:"..span.far,cx,base+33,w-48,64,"View far bank","target")
         B.button(a,"survey_to",cx,base+126,w-48,64,"Plan path from hall","path","green",span.far)
     elseif outpost then
-        u:figure(G.hamlets.figure(b),cx,base+77,151)
+        if delivery then
+            u:text(G.hamlets.offer(s,b).title,cx,base+18,24,B.text,"serif","center",w-54)
+            B.progress(u,cx,base+50,w-60,14,b.journey,stopped and B.gold or B.green)
+            B.button(a,"cart_view:"..b.source,cx,base+111,w-54,67,stopped and "Check route" or "Follow cart",
+                stopped and "tool_road" or "cart","green")
+        else
+            u:figure(G.hamlets.figure(b),cx,base+77,151)
+        end
         u:text(C.units(G.hamlets.houses(s,b),"resident").."    ·    "..C.units(b.sales[1]+b.sales[2],"delivery","deliveries"),cx,base+174,21,B.text,"bold")
     elseif d.jobs>0 then
         B.button(a,"less",x+54,base+19,65,61,false,"minus")
@@ -560,6 +573,8 @@ local function inspector(a)
     local footer=y+h-51
     B.line(u,cx,footer-48,w-40)
     if b.type=="hall" then B.button(a,"council",cx,footer,w-41,64,"Council","book","gold")
+    elseif delivery then B.button(a,"hamlet:"..b.source,cx,footer,w-41,64,"Hamlet","hamlet","green")
+    elseif b.type=="camp" and s.trip then B.button(a,"trails",cx,footer,w-41,64,"Expedition","compass","green")
     elseif d.monument and b.done then B.button(a,"landmark",cx,footer,w-41,64,"Landmark","scroll","gold")
     elseif (b.type=="bridge" or b.type=="beacon") and b.done then B.button(a,"charter",cx,footer,w-41,64,"Charter","scroll","gold")
     else

@@ -217,7 +217,7 @@ function M.hamlet(a)
         u:text("Open the hall to sign an annual order.",mid,y+611,20,B.sub,"bold",nil,width-6)
     elseif b.journey then
         local linked=s.map.roadsHome[b.k]
-        B.button(a,"cart_view",mid,y+611,width-22,67,linked and "Follow cart" or "Repair road",linked and "cart" or "tool_road","green")
+        B.button(a,"cart_view",mid,y+611,width-22,67,linked and "Follow cart" or "Check route",linked and "cart" or "tool_road","green")
     elseif b.patron==a.tab then
         B.button(a,"patron:0",mid,y+611,width-22,67,"End agreement","x","red")
     else

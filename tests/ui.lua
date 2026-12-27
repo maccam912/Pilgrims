@@ -1149,6 +1149,22 @@ do
     tap("look:"..k);assert(a.sel==k)
     tap("mark_one");assert(#v.orders==3 and not v.map.queue[k])
 end
+-- Revisiting a route while crews are clearing its last tree should
+-- lead to that order on both the map and the ground.
+do
+    local v=G.new(873281,1)
+    local k=W.key(-4,0)
+    assert(G.paths.lay(v,assert(G.paths.plan(v,W.center,k))))
+    E.assign(v)
+    for _,chart in ipairs({true,false}) do
+        a:start(v,1,nil,20);a:inspect(k);a:action("survey_to");draw()
+        if chart then tap("survey_map") end
+        local ok,why,waiting=G.paths.ready(v,a.survey)
+        assert(not ok and why:find("unfinished") and waiting==k)
+        tap("look:"..k)
+        assert(a.sel==k and not a.tool and not a.page and v.map.queue[k].pave)
+    end
+end
 -- Inspect a prior year's missed targets and keep the selected season
 -- through the food, heating, morale, arrivals and housing pages.
 for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do

@@ -87,8 +87,30 @@ function P.plan(s,from,to,avoidClear)
     a.add=a.new+a.clear+a.stairs
     return a
 end
+-- A crew may finish while the survey is open. Read current orders and
+-- yards, not the state at the time the route was drawn.
+function P.pending(s,k)
+    local b=s.map.build[k]
+    local o=s.map.queue[k]
+    return b and not b.done or o and o.pave
+end
+function P.waiting(s,a)
+    local n,first=0
+    for _,k in ipairs(a.steps) do
+        if P.pending(s,k) then
+            first=first or k
+            n=n+1
+        end
+    end
+    return n,first
+end
 function P.ready(s,a)
-    if not a or a.add<1 then return false,a and "Already connected" or "Choose both ends" end
+    if not a then return false,"Choose both ends" end
+    if a.add<1 then
+        local n,k=P.waiting(s,a)
+        if k then return false,C.units(n,"unfinished job").." on this route",k end
+        return false,"Already connected"
+    end
     if a.stairs>0 then
         if not s.tech.roads then return false,"Learn Cobbled paths to carve steps" end
         if s.stock.tools<a.stairs then return false,"Steps need "..C.units(a.stairs,"tool") end

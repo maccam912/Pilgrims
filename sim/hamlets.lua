@@ -102,7 +102,7 @@ function H.invite(s,b,apply)
 end
 function H.ready(s,b)
     if not b.done then return false,"Building hall" end
-    if not s.map.roadsHome[b.k] then return false,"Connect a path" end
+    if not s.map.roadsHome[b.k] then return false,b.journey and "Cart waiting for a path" or "Connect a path" end
     if b.journey then return true end
     local n=H.houses(s,b)
     if n<H.households then return false,"Needs "..C.units(H.households-n,"resident") end
