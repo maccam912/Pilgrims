@@ -69,6 +69,57 @@ local r=H.relatives(s,C.getperson(s,12))
 assert(r[1].p==migrant and r[1].province==2)
 validate(s)
 print("Stable beds, family lessons, pinning, relocation, deaths, parents and cross-valley relatives passed")
+-- A closer cabin must not hide a suitable stone house from a growing family.
+for _,scenario in ipairs({"move","pinned","no room","reunite"}) do
+    local town=G.new(7346)
+    local function place(kind,x)
+        local k=W.key(x,0)
+        assert(W.allowed(town,kind,k))
+        local ok,note,b=E.place(town,kind,k,true)
+        assert(ok,note)
+        C.house(town,b)
+        return b
+    end
+    local first=place("house",-4)
+    local cabin=place("cabin",-5)
+    place("house",-11)
+    local parent=town.people[7]
+    assert(parent.home==first.k and first.residents==6 and cabin.residents==0)
+    local spare=scenario~="no room" and place("house",-12)
+    if scenario=="pinned" then assert(H.move(town,parent,first.k)) end
+    if scenario=="reunite" then
+        -- A child already living at the destination needs no extra bed.
+        local sibling=C.add_person(town,4,parent.kin)
+        H.child(town,sibling,parent)
+        sibling.home=spare.k
+        for i=1,3 do C.add_person(town,24).home=spare.k end
+        C.house(town)
+        assert(spare.residents==4 and #H.group(town,parent)==2)
+    end
+    local baby=C.add_person(town,0,parent.kin)
+    H.child(town,baby,parent)
+    C.house(town)
+    if scenario=="move" or scenario=="reunite" then
+        assert(parent.home==spare.k and baby.home==parent.home,scenario)
+        T.family(town)
+        assert(T.level(baby,baby.family_skill)==1.5)
+    else
+        assert(parent.home==first.k and baby.home==cabin.k,scenario)
+        if scenario=="no room" then
+            -- Reuniting this family takes precedence over six upgrades.
+            for i=1,6 do C.add_person(town,24) end
+            C.house(town)
+        end
+        local built=place("house",-13)
+        if scenario=="pinned" then
+            assert(parent.home==first.k and baby.home==cabin.k and parent.pinned==first.k)
+        else
+            assert(parent.home==built.k and baby.home==parent.home)
+        end
+    end
+    validate(town)
+end
+print("Newborns, family reunions, fixed homes and colder fallback beds passed")
 -- Displace and settle irregular households in a saturated neighbourhood.
 for seed=1,20 do
     local town=G.new(seed*125)

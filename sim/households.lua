@@ -1,5 +1,5 @@
 -- A home is an address, not a position in the population list. Only settling,
--- displacement and the construction of warmer housing cause automatic moves.
+-- displacement and the construction of new housing cause automatic moves.
 local D=require("sim.data")
 local W=require("sim.world")
 local H={}
@@ -108,10 +108,13 @@ function H.arrange(s,new)
             unplaced[#unplaced+1]=p
         end
     end
-    local function available(count,near)
+    local function available(near,group,level)
         local best,score
         for _,b in ipairs(homes) do
-            if vacancy(b)>=count then
+            -- Compare distances only among homes the family can move into.
+            -- A sibling already at the address keeps their bed.
+            if (not level or warm[b.type]>=level) and vacancy(b)>0 and
+                (not group or vacancy(b)>=space(b,group)) then
                 if not near then return b end
                 local d=W.distance(b.k,near)
                 if not best or d<score then best=b;score=d end
@@ -125,28 +128,47 @@ function H.arrange(s,new)
         if parent and not adult(s,p) then
             local old=s.map.build[parent.home]
             if old and vacancy(old)>0 then settle(s,p,old);return end
-            local group=H.group(s,parent)
-            local dest=available(#group,old and old.k)
-            if dest and (not old or not parent.pinned and warm[dest.type]>=warm[old.type]) then
-                for _,q in ipairs(group) do settle(s,q,dest) end
-                return
+            if not parent.pinned then
+                local group=H.group(s,parent)
+                local dest=available(old and old.k,group,old and warm[old.type])
+                if dest then
+                    for _,q in ipairs(group) do settle(s,q,dest) end
+                    return
+                end
             end
         end
-        local b=available(1,parent and parent.home~=0 and parent.home or nil)
+        local b=available(parent and parent.home~=0 and parent.home or nil)
         if b then settle(s,p,b) end
     end
     -- Keep the youngest sheltered when there are fewer beds than people.
     for _,p in ipairs(unplaced) do if not adult(s,p) then assign(p) end end
     for _,p in ipairs(unplaced) do assign(p) end
     if not new or not warm[new.type] or vacancy(new)==0 then return end
-    -- Move families into a newly finished warmer building just once. A player
-    -- chosen address is retained until the house is removed or the family moves.
+    local function move_family(parent)
+        local group=H.group(s,parent)
+        if vacancy(new)>=space(new,group) then
+            for _,q in ipairs(group) do settle(s,q,new) end
+        end
+    end
+    -- Reunite families in a home at least as warm as the parent's.
+    for _,p in ipairs(s.people) do
+        local parent=p.parent and byname[p.parent]
+        if parent and not adult(s,p) and not p.pinned and p.home~=parent.home then
+            local home=s.map.build[parent.home]
+            if home and vacancy(home)>0 then
+                settle(s,p,home)
+            elseif home and warm[home.type]<=warm[new.type] and not parent.pinned and vacancy(new)>0 then
+                move_family(parent)
+            end
+        end
+    end
+    -- Offer the remaining beds to the coldest homes first.
     for level=1,warm[new.type]-1 do
+        if vacancy(new)==0 then return end
         for _,p in ipairs(s.people) do
             local old=s.map.build[p.home]
             if old and warm[old.type]==level and not p.pinned and adult(s,p) then
-                local group=H.group(s,p)
-                if vacancy(new)>=#group then for _,q in ipairs(group) do settle(s,q,new) end end
+                move_family(p)
                 if vacancy(new)==0 then return end
             end
         end
