@@ -5,8 +5,8 @@ local L=H.land
 local M={commands={pin_outpost=true,hamlet_type=true,pick_patron=true,hamlet=true,hamlet_map=true,local_make=true,local_road=true,
     stake=true,patron=true,cart_view=true,settlers=true,move_family=true,local_home=true}}
 local function proposal(a,id,k)
-    local ok,why=E.available(a.s,id)
-    if not ok then
+    local ok,why,missing=E.available(a.s,id)
+    if not ok and not missing then
         local tech=D.building[id].tech
         if tech and not a.s.tech[tech] then
             a:open("discovery");a.focus=tech

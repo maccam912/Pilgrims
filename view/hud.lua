@@ -149,6 +149,12 @@ local function toolbar(a)
         u:box("glow",cx,py,seg*1.23,118,"FFC65B",down and .93 or .32)
         if row[2]=="axe" or row[2]=="people" then u:icon(row[2],cx,py,size)
         else u:stamp(row[2],cx,py,size) end
+        if row[1]=="build" and a.s.blueprint then
+            local p=a.s.blueprint
+            local ready=E.available(a.s,p.id) and W.allowed(a.s,p.id,p.k)
+            u:box("coinback",cx+31,y-23,41,41,ready and "A0D26D" or B.cream)
+            u:icon(ready and "check" or "flag",cx+31,y-23,28,ready and B.green or B.gold)
+        end
         if row[1]=="work" and a.s.promise then
             local q=a.s.promise
             local d=G.keepsakes.books[q.skill]
@@ -201,6 +207,7 @@ local function tools(a)
     else
         local d=D.building[id]
         u:figure(id,x+114,y,79)
+        local missing
         local ok,text=false,"Tap a clear tile"
         if d.site and not a.sel then text="Find "..W.land.sites[d.site].name:lower()
         elseif not a.sel then
@@ -213,7 +220,13 @@ local function tools(a)
             if ok and id=="bridge" then
                 text="Spans "..C.units(#W.span(s,a.sel).tiles,"river tile").."\nOne order for both banks"
             end
-            if ok then local can,why=E.available(s,id);if not can then ok=false;text=why end end
+            if ok then
+                local can,why,item=E.available(s,id)
+                if not can then
+                    ok=false;missing=item
+                    text=item and text~="Open ground" and text:match("[^\n]+").."\n"..why or why
+                end
+            end
         end
         u:text(d.name,x+166,y-20,29,B.light,"serif","left",235)
         B.cost(u,d.cost,x+166,y+19,236,31,s)
@@ -222,7 +235,11 @@ local function tools(a)
         if id=="hamlet" then B.button(a,"hamlet_map",x+w-236,y,60,66,false,"tool_map","select")
         elseif d.site then B.button(a,"next_site",x+w-236,y,60,66,false,"compass","select")
         else B.button(a,"repeat",x+w-236,y,60,66,false,"loop",a.repeatBuild and "select" or "plain") end
-        B.button(a,"place",x+w-111,y,185,69,"Build","check",ok and "gold" or "muted")
+        if missing then
+            B.button(a,"materials",x+w-111,y,185,69,"Materials",missing,"green")
+        else
+            B.button(a,"place",x+w-111,y,185,69,"Build","check",ok and "gold" or "muted")
+        end
     end
 end
 local function inspector(a)

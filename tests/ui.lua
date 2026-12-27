@@ -519,6 +519,46 @@ for _,size in ipairs({{2400,1080},{1024,768},{1648,720},{1365,768}}) do
     tap("hamlet_map");tap("hamlet:"..k)
     tap("local_make:1");assert(a.tool=="claypit" and a.sel==k)
 end
+-- A shortage can pause payment without losing the chosen crossing.
+do
+    local v=G.new(7346,4)
+    local span=assert(W.span(v,W.key(5,-2)))
+    v.stock.plank=0
+    local logs=v.stock.log
+    a:start(v,1,nil,20);draw()
+    a:inspect(span.tiles[1]);draw();tap("build_here")
+    tap("materials");tap("supply:plank");tap("back");tap("back")
+    assert(a.anchor==span.tiles[1] and a.plan=="bridge")
+    tap("prepare");tap("materials");tap("pin_site")
+    assert(v.blueprint.k==span.center and v.blueprint.id=="bridge")
+    assert(not E.place(v,"bridge",span.tiles[1]) and v.stock.log==logs)
+    tap("supply:plank");tap("browse:sawyer");assert(not a.anchor)
+    tap("prepare");assert(not a.sel)
+    a.sel=W.key(4,0);draw();tap("place")
+    for i=1,D.ticks*13 do
+        if v.event then G.story.choose(v,0) end
+        assert(G.step(v))
+    end
+    v=G.restore(G.pack(v))
+    assert(v.stock.plank>=5 and v.blueprint.k==span.center)
+    local n=v.stock.plank
+    a:start(v,1,nil,20);draw()
+    tap("build");tap("blueprint");tap("visit_site")
+    assert(a.sel==span.center and a.tool=="bridge")
+    tap("place")
+    assert(not v.blueprint and v.stock.plank==n-5 and v.map.build[span.center])
+    assert(not E.place(v,"bridge",span.tiles[1]) and v.stock.plank==n-5)
+    v.stock.log=0
+    for i,k in ipairs({W.key(1,0),W.key(2,0)}) do
+        a:inspect(k);draw();tap("build_here");tap("prepare")
+        tap("materials");tap("pin_site")
+        if i==2 then assert(v.blueprint.k~=k);tap("confirm") end
+        assert(v.blueprint.k==k and v.blueprint.id=="cabin")
+    end
+    tap("drop_site");assert(not v.blueprint)
+    tap("materials");tap("locate:log");assert(v.map.tiles[a.sel].kind=="tree")
+    assert(not select(3,E.available(v,"camp")))
+end
 -- Tap the opposite edges of a wide channel. The preview and the construction
 -- site must cover exactly the same four tiles, including in winter.
 do

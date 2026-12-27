@@ -39,7 +39,7 @@ end
 function App:open(name,replace)
     if self.page and not replace then
         self.stack[#self.stack+1]={page=self.page,index=self.index,tab=self.tab,group=self.group,
-            plan=self.plan,item=self.item,person=self.person,topic=self.topic,focus=self.focus}
+            plan=self.plan,item=self.item,person=self.person,topic=self.topic,focus=self.focus,anchor=self.anchor}
     end
     if name=="event" then self.preparation=1 end
     if name=="work" then self.focus=nil end
@@ -62,7 +62,7 @@ function App:back()
         self.page=old and old.page or nil
         if old then
             self.tab=old.tab;self.index=old.index;self.group=old.group;self.plan=old.plan
-            self.item=old.item;self.person=old.person;self.topic=old.topic;self.focus=old.focus
+            self.item=old.item;self.person=old.person;self.topic=old.topic;self.focus=old.focus;self.anchor=old.anchor
             if old.page=="commons" then require("main.accounts").sync(self) end
         end
         self.maxpage=1

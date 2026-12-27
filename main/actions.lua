@@ -74,8 +74,8 @@ function M.press(a,key,arg)
         a.plan=D.build_groups[a.group].ids[1]
     elseif action=="plan" then a.plan=val
     elseif key=="prepare" then
-        local ok,msg=E.available(s,a.plan)
-        if not ok then a:toast(msg,true); return end
+        local ok,msg,missing=E.available(s,a.plan)
+        if not ok and not missing then a:toast(msg,true); return end
         local k=a.anchor
         if a.plan=="hamlet" and (not k or not W.allowed(s,"hamlet",k)) then
             a:open("map");a.tab=4
@@ -90,6 +90,8 @@ function M.press(a,key,arg)
         a:clear();a.tool=a.plan;a.sel=k;a.radius=D.building[a.tool].radius
         if k and a.tool=="bridge" then require("view.bridge").frame(a,k) end
         a.repeatBuild=false
+    elseif key=="materials" or key=="blueprint" or key=="pin_site" or key=="drop_site" or key=="visit_site" then
+        require("main.blueprint").act(a,key)
     elseif key=="repeat" then a.repeatBuild=not a.repeatBuild
     elseif key=="place" then
         if not a.sel then a:toast("Tap a site on the map first",true);return end

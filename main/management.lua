@@ -206,8 +206,11 @@ function M.act(a,key,arg,x,y)
         end
         s.reassign=true;a:changed()
     elseif key=="return_village" then a:clear()
+    elseif action=="locate" then
+        local k=G.outlook.nearest(s,val=="log" and "tree" or val)
+        if k then a:inspect(k) else a:toast("No unmarked source in reach",true) end
     elseif key=="requests" then a:open("trade");a.tab=2
-    elseif action=="browse" then a:open("build");a:pick_plan(val)
+    elseif action=="browse" then a:open("build");a.anchor=nil;a:pick_plan(val)
     elseif action=="at_site" then
         a.anchor=a.sel
         a:open("build");a:pick_plan(val)
