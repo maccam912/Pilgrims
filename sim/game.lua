@@ -131,9 +131,10 @@ function G.warnings(s)
     if C.beds(s)<#s.people then
         local b=S.charter.housing(s)
         local n=#s.people-C.beds(s)
-        add("cabin",b and "Building homes" or n..(n==1 and " needs a bed" or " need beds"),
+        add("cabin",b and (b.staff>0 and "Building homes" or "Home needs crew") or n..(n==1 and " needs a bed" or " need beds"),
             b and "look:"..b.k or "browse:cabin")
     end
+    if m.chilled>0 and s.warm>=.99 then add("heat",m.chilled.." still cold","care") end
     local tools,falling=G.outlook.low(s)
     if s.stock.tools<1 then add("tools","Out of tools","outlook:3") end
     if s.fed>=.99 and m.hungry==0 then

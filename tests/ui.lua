@@ -412,6 +412,30 @@ for _,r in ipairs({{27033,3,20,"buy_meal",7,28},{13562,2,44,"extra_meal",10,30}}
     assert(a.page=="outlook" and a.provisions.t.stock==r[5])
     P.run(v,1);assert(v.fed==1)
 end
+-- Even after the bed opens, a heated house can have a cold resident.
+do
+    local P=require("tests.play")
+    local v=G.new(7346,2,2)
+    local p=C.getperson(v,12)
+    p.cold=1;p.health=25
+    local k=P.site(v,"cabin")
+    local ok,_,b=E.place(v,"cabin",k)
+    assert(ok and b.staff==0 and G.warnings(v)[1].text=="Home needs crew")
+    a:start(v,1,nil,21);draw();tap("warnings");tap("care");tap("look:"..k)
+    assert(not a.page and a.sel==k)
+    tap("priority");assert(b.staff>0 and b.priority)
+    tap("policy");tap("back");assert(a.sel==k)
+    P.run(v,5)
+    assert(b.done and p.home>0)
+    p.cold=.75;p.health=5
+    v.warm=1;v.stock.firewood=90
+    a:start(v,1,nil,22);draw();tap("warnings");tap("care")
+    tap("warm:12");tap("back");assert(v.stock.firewood==90 and p.cold==.75)
+    tap("warm:12");tap("confirm")
+    assert(v.stock.firewood==87 and p.cold==0 and p.health==5)
+    page("journal");tap("person:12")
+    assert(a.person==12)
+end
 -- Follow the health alert, check a patient and review a dose from
 -- the caravan. The disclosure and its price must survive Back.
 do

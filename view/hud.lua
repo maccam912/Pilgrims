@@ -407,13 +407,18 @@ local function inspector(a)
     if d.ward then state=V.status(s,b,C) end
     local span=b.type=="bridge" and W.span(s,b.k)
     local desc=C.building_description(s,b.type)
+    if not b.done and d.beds and b.staff==0 then
+        state="No crew"
+        desc=b.priority and "Other urgent sites and starred jobs can take every builder. Check jobs or reserve more hands in Policies."
+            or "Make urgent to move this home ahead of ordinary construction. Reserve more hands in Policies."
+    end
     if span then
         state=(b.done and "Open" or "Building").."   ·   "..C.units(#span.tiles,"river tile")
         desc=b.done and "People and freight can cross here. A path to the far bank can speed up deliveries."
             or "Builders work from the home bank. The crossing opens when the last planks are in place."
     end
     local serving=d.ward and V.active(s,b)
-    local waiting=not serving and (wait or d.jobs>0 and b.staff==0)
+    local waiting=not serving and (wait or (not b.done or d.jobs>0) and b.staff==0)
     local product=b.done and E.product(s,b)
     local action,icon
     if missing and G.supply.sources[missing] then
@@ -526,7 +531,9 @@ local function inspector(a)
         local act=d.ward and "districts" or b.type=="trade" and "trade" or b.type=="camp" and "trails" or b.type=="school" and "knowledge" or d.jobs>0 and "work" or "stores"
         local text=({trade="Trade",trails="Trails",knowledge="Learn",work="Jobs",stores="Stores",districts="Districts"})[act]
         B.button(a,"remove",cx-w*.208,footer,w*.488,62,b.done and "Dismantle" or "Cancel build",nil,"red")
-        if outpost then
+        if not b.done and d.beds then
+            B.button(a,"policy",cx+w*.258,footer,w*.391,62,"Policies","hall","green")
+        elseif outpost then
             B.button(a,"hamlet:"..b.source,cx+w*.258,footer,w*.391,62,"Hamlet","hamlet","green")
         elseif b.done and (b.type=="field" or b.type=="orchard") then
             B.button(a,"farms",cx+w*.258,footer,w*.391,62,"Farm book",product,"green",b.k)

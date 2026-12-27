@@ -76,15 +76,18 @@ local function site(s,id)
 end
 function M.housing(s,spare)
     local missing=#s.people+(spare or 0)-C.beds(s)
-    local first
+    local active,idle,pending=nil,nil,0
     for _,b in ipairs(s.buildings) do
         local n=D.building[b.type].beds
         if n and not b.done then
-            first=first or b
-            missing=missing-n
+            if b.staff>0 then
+                active=active or b
+                missing=missing-n
+            else idle=idle or b;pending=pending+n end
         end
     end
-    if missing<=0 then return first end
+    if missing<=0 then return active end
+    if missing<=pending then return idle end
 end
 
 -- Both the founding charter and the later civic goals use this crossing.

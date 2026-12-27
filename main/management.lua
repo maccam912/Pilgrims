@@ -110,6 +110,18 @@ function M.act(a,key,arg,x,y)
             end)
             a.confirm.positive=true
         end
+    elseif action=="warm" then
+        local p,cost,short=G.life.hearth(s)
+        if p and p.id==n and short==0 then
+            local left=math.floor(s.stock.firewood-cost)
+            local note="Use "..cost.." firewood to warm "..p.name.." now. This ends exposure. Lost health takes time to recover. "..left.." firewood will remain."
+            if left<C.reserve(s,"firewood") then note=note.." This uses reserved stock." end
+            a:ask("Light an extra fire?",note,"Use "..cost.." firewood","firewood",function()
+                a:back()
+                if a:result(G.life.warm(s,n)) then a:changed() end
+            end)
+            a.confirm.positive=true
+        end
     elseif key=="buy_herbs" then
         local count,cost=S.herb_offer(s,G.life.care(s).short)
         if count then

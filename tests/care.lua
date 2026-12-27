@@ -53,3 +53,28 @@ end
 assert(v.day<20 and v.tick>0 and p.sick==0 and not p.treated)
 assert(L.care(v).sick==0 and v.chapterwork.healed==1)
 print("Last-day recovery, medicine purchases, tonics, treatment credit and infirmary shifts passed")
+-- At one quarter of a day of cold or less, normal heating already
+-- prevents exposure damage at dawn. Do not charge for an extra fire.
+for _,health in ipairs({2,28,99}) do
+    local town=G.new(7346,2,2)
+    local a,b=town.people[1],town.people[2]
+    assert(a.home>0 and b.home>0)
+    a.health=health;a.cold=.25
+    assert(not L.hearth(town))
+    a.cold=.75;b.cold=1.25
+    local fuel=C.forecast(town,1)
+    town.stock.firewood=fuel+2.99
+    local guest,cost,short=L.hearth(town)
+    assert(guest==a and cost==3 and short==1)
+    assert(not L.warm(town,a.id) and a.cold==.75)
+    town.stock.firewood=fuel+cost
+    assert(not L.warm(town,b.id) and b.cold==1.25)
+    assert(L.warm(town,a.id) and a.health==health and a.cold==0)
+    assert(not L.warm(town,a.id))
+    assert(math.abs(town.stock.firewood-fuel)<1e-6)
+    town=G.restore(G.pack(town))
+    assert(town.journal[1].person==a.id and L.hearth(town).id==b.id)
+    P.run(town,1)
+    assert(town.warm>.999 and C.getperson(town,a.id).health>health)
+end
+print("Shelter, firewood protection, cold relief, rechecking and household recovery passed")

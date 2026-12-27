@@ -234,7 +234,7 @@ function C.lowest(s,key)
     return n
 end
 function C.summary(s)
-    local m={adults=0,idle=0,young=0,sick=0,away=0,workers=0,builders=0,freezing=0,hungry=0,clothed=0,hp=0}
+    local m={adults=0,idle=0,young=0,sick=0,away=0,workers=0,builders=0,freezing=0,chilled=0,hungry=0,clothed=0,hp=0}
     for _,p in ipairs(s.people) do
         if p.away then m.away=m.away+1
         elseif not C.adult(s,p) then m.young=m.young+1
@@ -246,6 +246,7 @@ function C.summary(s)
             else m.workers=m.workers+1 end
         end
         if p.cold>.16 then m.freezing=m.freezing+1 end
+        if p.cold>0 and not p.away then m.chilled=m.chilled+1 end
         if p.hunger>.16 then m.hungry=m.hungry+1 end
         if p.coat>0 then m.clothed=m.clothed+1 end
         if p.sick>0 then m.sick=m.sick+1 end

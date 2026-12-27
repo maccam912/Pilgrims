@@ -102,6 +102,29 @@ local function ailment(s,p)
         if p.sick==0 then p.treated=nil end
     end
 end
+-- A sheltered resident normally sheds a quarter of their exposure each
+-- dawn. An extra fire can make up those days, but cannot restore health.
+local thaw=.25
+function L.hearth(s)
+    if s.warm<.99 then return end
+    local person
+    for _,p in ipairs(s.people) do
+        if p.cold>thaw and p.home>0 and not p.away and (not person or p.health<person.health) then person=p end
+    end
+    if not person then return end
+    local cost=math.ceil(person.cold/thaw)
+    local short=math.ceil(cost+C.forecast(s,1)-s.stock.firewood)
+    return person,cost,max(0,short)
+end
+function L.warm(s,id)
+    local p,cost,short=L.hearth(s)
+    if not p or p.id~=id then return false,"Review the household first" end
+    if short>0 then return false,"Keep firewood for tomorrow" end
+    C.adjust(s,"firewood",-cost,"heat")
+    p.cold=0
+    C.log(s,p.name.." warmed up at home. Used "..cost.." firewood.","heat",p.home).person=p.id
+    return true,p.name.." warmed up"
+end
 local function person(s,p)
     if p.away then return end
     local hard=D.modes[s.mode].harsh
@@ -110,7 +133,7 @@ local function person(s,p)
     if p.coat>0 then cold=cold*.64 end
     if p.trait==2 then cold=cold*.7 end
     local lack=1-s.fed
-    p.cold=C.clamp(p.cold+cold*.344-(cold<.05 and .25 or 0),0,1.25)
+    p.cold=C.clamp(p.cold+cold*.344-(cold<.05 and thaw or 0),0,1.25)
     p.hunger=C.clamp(p.hunger+lack*.337-(lack<.01 and .318 or 0),0,1.25)
     ailment(s,p)
     local care=s.benefits and s.benefits.care or 0

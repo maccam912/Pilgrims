@@ -20,6 +20,21 @@ function Care.condition(p,full)
     return p.health<100 and "Recovering" or "Well"
 end
 local function advice(s,t)
+    if t.cold>0 and C.beds(s)<#s.people then
+        local b=S.charter.housing(s)
+        if not b then
+            return "People sleeping outside can freeze even with full hearths. Build enough beds to shelter everyone.","browse:cabin","Plan cabin","cabin"
+        end
+        local note=b.staff>0 and "A home is under construction. People outside can lose health until the roof is finished."
+            or b.priority and "The urgent home has no crew. Check starred jobs and other urgent sites."
+            or "No builders are working on this home. Make it urgent to move it ahead of ordinary construction."
+        return note,"look:"..b.k,"View home site",b.type
+    end
+    local p,cost,short=G.life.hearth(s)
+    if p and short==0 then
+        return p.name.." is still cold at "..Care.percent(p).." health. Exposure can still cost health indoors. An extra fire ends it now.",
+            "warm:"..p.id,"Use "..cost.." firewood","firewood"
+    end
     if t.short>0 then
         local n,cost=S.herb_offer(s,t.short)
         local need="Short by "..C.units(t.short,"herb").." for tomorrow’s treatments. "
@@ -34,8 +49,9 @@ local function advice(s,t)
         return "It can take several full meals to recover. Hunger can still cost health after food arrives.","outlook:1","Check meals","food"
     end
     if t.cold>0 then
-        if C.beds(s)<#s.people then
-            return "Even with firewood, some residents sleep outside. Find them a bed to help them warm up.","housing","Check homes","cabin"
+        if p then
+            return "Bring in "..short.." more firewood to warm "..p.name.." without using tomorrow’s supply. Cold can still cost health indoors.",
+                "outlook:2","Check heating","firewood"
         end
         return "Full hearths ease exposure over several days. Warm coats help prevent it.","outlook:2","Check heating","firewood"
     end
@@ -100,7 +116,10 @@ function Care.draw(a)
     u:wrap(note,rx,y+382,width,22,B.text,"regular","left",4,27)
     B.button(a,key,center,y+h-146,width,68,label,icon,"gold")
     local link,caption,mark="supply:herbs","Supply","herbs"
-    if t.hungry>0 and key~="outlook:1" then link,caption,mark="outlook:1","Meals","food"
+    if t.short>0 and key~="buy_herbs" and key~="supply:herbs" then
+        local n=S.herb_offer(s,t.short)
+        if n then link,caption="buy_herbs","Buy herbs" end
+    elseif t.hungry>0 and key~="outlook:1" then link,caption,mark="outlook:1","Meals","food"
     elseif t.cold>0 and key~="outlook:2" then link,caption,mark="outlook:2","Heating","firewood"
     elseif key=="supply:herbs" then link,caption="stock:herbs","Stores" end
     B.button(a,link,rx+width*.244,y+h-60,width*.475,62,caption,mark)
