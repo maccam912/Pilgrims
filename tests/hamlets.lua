@@ -2,6 +2,28 @@
 local G=require("sim.game")
 local C,W,E,H,D,P=G.core,G.world,G.work,G.hamlets,G.data,G.paths
 local L=H.land
+-- Report the same dawn and tile as the driver even after rounding
+-- the saved journey fraction, including a last day under four tiles.
+do
+    local path={}
+    local b={k=W.center}
+    local s={map={roadsHome={[b.k]=path}}}
+    path[1]=b.k
+    for length=1,256 do
+        path[length+1]=W.key(length%50,math.floor(length/50))
+        b.journey=0
+        for travelled=0,length-1,4 do
+            s.tick=0
+            assert(H.days(s,b)==math.ceil((length-travelled)/4))
+            local _,_,_,_,k,pos=H.track(s,b)
+            assert(k==path[travelled+1] and pos==travelled)
+            s.tick=D.ticks-1
+            local x,y,_,_,last=H.track(s,b,1)
+            assert(last==path[math.min(length,travelled+4)+1] and W.key(x,y)==last)
+            b.journey=tonumber(("%.12g"):format(b.journey+4/length))
+        end
+    end
+end
 local function new(kind,index)
     local s=G.new()
     local site=L.sites(s,W,kind)[1]

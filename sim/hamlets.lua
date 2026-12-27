@@ -118,19 +118,32 @@ function H.filled(b,order)
     return true
 end
 function H.delay(s,b) return max(0,(b.opens or 0)-s.day) end
+-- Journey fractions survive detours, but a save or repeated daily
+-- additions can put an exact tile boundary a hair behind the cart.
+local tolerance=1e-7
+local function progress(b,length,extra)
+    local pos=(b.journey or 0)*length+(extra or 0)
+    local tile=floor(pos+.5)
+    if math.abs(pos-tile)<=tolerance*length then return tile end
+    return pos
+end
 function H.days(s,b)
     local path=s.map.roadsHome[b.k]
-    if path then return ceil((#path-1)*(1-(b.journey or 0))/4) end
+    if path then
+        local length=#path-1
+        return ceil((length-progress(b,length))/4)
+    end
 end
 function H.track(s,b,part)
     local path=s.map.roadsHome[b.k]
     if not b.journey or not path then return end
-    local pos=min(#path-1.0001,b.journey*(#path-1)+4*(s.tick+(part or 0))/D.ticks)
-    local i=floor(pos)+1
+    local pos=min(#path-1,progress(b,#path-1,4*(s.tick+(part or 0))/D.ticks))
+    local i=min(floor(pos)+1,#path-1)
     local x,y=W.xy(path[i])
     local xx,yy=W.xy(path[i+1])
     local dx,dy=xx-x,yy-y
-    return x+dx*(pos%1),y+dy*(pos%1),dx,dy,path[i],pos
+    local f=pos-(i-1)
+    return x+dx*f,y+dy*f,dx,dy,path[floor(pos)+1],pos
 end
 function H.status(s,b)
     local ok,reason=H.ready(s,b)
@@ -236,7 +249,7 @@ function H.day(s)
                 local path=s.map.roadsHome[b.k]
                 if path then
                     b.journey=b.journey+4/(#path-1)
-                    if b.journey>=1-1e-7 then
+                    if b.journey>=1-tolerance then
                         b.sales[b.patron]=H.count(b)+1
                         b.journey=nil;b.bundles={}
                         C.give(s,q.gift,"patron")
