@@ -17,7 +17,7 @@ function App.new()
     self.seed=7346;self.mode=2;self.region=1;self.group=1;self.tab=1;self.index=1
     self.slots,self.latest=Storage.list()
     self.android=sys.get_sys_info().system_name=="Android"
-    self.savein=0; self.savedAt=0;self.hulls={}
+    self.savein=0; self.savedAt=0;self.hulls={};self.signs={}
     return self
 end
 function App:dirty()

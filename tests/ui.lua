@@ -134,6 +134,26 @@ for _,h in ipairs(a.hulls) do if h.building then
         assert(F.pick(a,h.x,h.y-h.h*.14)==h.k,"Roof did not select hall")
     end
 end end
+-- A status symbol is above its roof. The terrain below the icon is
+-- still available to the road brush and to footprint mode.
+do
+    local hut=s.map.bytype.gather[1]
+    assert(E.staff(s,hut,-1));a:changed()
+    local z=a.camera.z
+    for _,zoom in ipairs({.75,1.11,1.87}) do
+        a.camera.z=zoom;draw()
+        local marker
+        for _,r in ipairs(a.signs) do if r[5]==hut.k then marker=r end end
+        assert(marker and marker[4]=="pause")
+        local x,y=marker[1],marker[2]
+        assert(F.pick(a,x,y)==hut.k)
+        local k=F.tile(a,x,y)
+        a.tool="road";assert(F.pick(a,x,y)==k);a.tool=nil
+        a.cutaway=true;assert(F.pick(a,x,y)==k);a.cutaway=false
+    end
+    a.camera.z=z
+    assert(E.staff(s,hut,1));a:changed();draw()
+end
 local function pinch(factor,released)
     local touches={}
     for i=1,2 do

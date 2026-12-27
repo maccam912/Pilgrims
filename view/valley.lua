@@ -276,6 +276,7 @@ local function live(a,s,u,c)
     local right=ceil((c.x+u.w*.5/z+145)/72)
     local objects,rows={},{}
     local hilites={}
+    a.signs=hilites
     local m=s.map
     local selected=m.build[marked]
     local span=selected and selected.type=="bridge"
@@ -413,17 +414,17 @@ local function live(a,s,u,c)
                         u:box("glow",x-17*z,y-8*z,62*z,38*z,"FFB348",.32)
                     end
                     if not street and D.building[b.type].jobs>0 and b.staff==0 and (b.wait=="Paused" or not b.wait or b.wait:find("Needs") or b.wait=="Rock exhausted") then
-                        hilites[#hilites+1]={x,y+top*sz-6,0,b.wait=="Paused" and "pause" or (b.wait and "alert" or "people")}
+                        hilites[#hilites+1]={x,y+top*sz-6,0,b.wait=="Paused" and "pause" or (b.wait and "alert" or "people"),b.k}
                     end
                 elseif b and not street then
                     if b.type~="bridge" or id=="bridgeworks" or id=="bridgeworks_snow" then
-                        hilites[#hilites+1]={x,y+top*sz-10,1,1-b.remaining/b.work}
+                        hilites[#hilites+1]={x,y+top*sz-10,1,1-b.remaining/b.work,b.k,half=lite and 10 or 22}
                     end
                 elseif gathering==1 or m.queue[k] and gathering~=-1 then
                     local paving=m.queue[k] and m.queue[k].pave
-                    hilites[#hilites+1]={x,y-24*sz,0,paving and "path" or "axe"}
-                elseif t.kind=="ruin" then hilites[#hilites+1]={x,y+top*sz-3,0,"compass"}
-                elseif t.site then hilites[#hilites+1]={x,y+top*sz-11,0,W.land.sites[t.site].icon} end
+                    hilites[#hilites+1]={x,y-24*sz,0,paving and "path" or "axe",k}
+                elseif t.kind=="ruin" then hilites[#hilites+1]={x,y+top*sz-3,0,"compass",k}
+                elseif t.site then hilites[#hilites+1]={x,y+top*sz-11,0,W.land.sites[t.site].icon,k} end
             end
         end
         for _,v in ipairs(rows[i]) do
@@ -468,6 +469,19 @@ function F.pick(a,x,y,only)
         local b=a.s.map.build[key]
         return not a.tool and b and b.k or key
     end
+    -- Signs sit in front of the roofs. Pick the closest one in their
+    -- small overlap, leaving drag gestures and terrain brushes alone.
+    local sign,nearest=nil,22*22
+    for i=#a.signs,1,-1 do
+        local r=a.signs[i]
+        local dx,dy=abs(x-r[1]),abs(y-r[2])
+        if r[3]==1 then dx=max(0,dx-r.half);dy=dy*1.6 end
+        local d=dx*dx+dy*dy
+        if d<nearest and (not only or r[4]=="axe" or r[4]=="path" or r[4]=="compass") then
+            sign,nearest=r[5],d
+        end
+    end
+    if sign then return sign end
     -- Reverse the painter's order. A visible roof can be two tiles above its
     -- foundation, and the transparent corners belong to the house behind it.
     for i=#a.hulls,1,-1 do
