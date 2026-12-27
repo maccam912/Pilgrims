@@ -43,7 +43,7 @@ The [farm book](docs/farm-book.png) is under Food & heat and on individual plots
 
 ## Keep a workshop moving
 
-Open Stores, select a good, then choose [Supply](docs/supply.png). Each material shows what is free and what a batch needs. Follow the links to an ingredient or to a workshop that uses it. Compare production methods with the arrows, then switch a workshop to that method. See what happened when the [ink house was missing honey](docs/ink.png) and the surveyors [finished their charts](docs/soundings.png).
+Open Stores, select a good, then choose [Supply](docs/supply.png). Each material shows what is free and what a batch needs. Follow the links to an ingredient or to a workshop that uses it. Compare production methods with the arrows, then switch a workshop to that method. Choose Build to [start a new workshop](docs/smith-order.png) with the selected recipe. A pinned site remembers it. While construction is underway, [View site](docs/supply-site.png) lets you change the method without cancelling the order. See what happened when the [ink house was missing honey](docs/ink.png) and the surveyors [finished their charts](docs/soundings.png).
 
 Tap a [workshop sign](docs/ore-sign.png) and follow the missing ingredient to its source. A [full granary](docs/pier-stores.png) can stop every pier even if you have very little fish. Out of tools and short of ore? Check [Store forecast → Tools](docs/tools-rescue.png). Tap a marked resource to check the [worker and progress](docs/gather-order.png). If no one can take the order, review job priorities or reserve more hands for work crews. A blast furnace can turn two steel and a plank into seven tools.
 
