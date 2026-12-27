@@ -95,11 +95,20 @@ end
 local function bank(record,id)
     return record and record.links[id] and record.links[id].bank
 end
+local function next_stamp(previous)
+    -- Resume compares stamps across journals. A burst of saves can put
+    -- one slot ahead of the phone clock, even without a clock change.
+    local stamp=math.max(os.time(),(previous or 0)+1)
+    for i=1,M.size do
+        if not cache[i] then scan(i) end
+        for _,copy in pairs(cache[i]) do stamp=math.max(stamp,copy.stamp+1) end
+    end
+    return stamp
+end
 local function commit(slot,s,camera,previous)
-    if not cache[slot] then scan(slot) end
+    local stamp=next_stamp(previous)
     local copies=cache[slot]
     local a,b=copies[1],copies[2]
-    local stamp=math.max(os.time(),(previous or 0)+1,a and a.stamp+1 or 1,b and b.stamp+1 or 1)
     local copy=(not a or b and a.stamp<b.stamp) and 1 or 2
     local links={}
     local n=1

@@ -7,7 +7,7 @@ local function change(a,fn)
     local s=a.s
     local c=a.camera
     local key=s.province
-    local view={x=c.x,y=c.y,z=c.z,dx=0,dy=0}
+    local view={x=c.x,y=c.y,z=c.z,dx=0,dy=0,skytime=c.skytime}
     local ok,note=fn()
     if not ok then
         if a.page=="confirm" then a:back() end

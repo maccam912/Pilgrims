@@ -65,4 +65,33 @@ s.day=23;assert(M.strength(s,lamp)==1 and M.onroad(s,t))
 s.day=24;assert(M.strength(s,lamp)==0 and M.onroad(s,t)==false)
 s.roads[t.k]=nil;assert(M.onroad(s,t)==nil)
 assert(s.rng==rng)
+-- Walk the same route as a tap on Visit. Each town should keep its own
+-- lighting clock, including when a fixed lighting mode is selected abroad.
+package.loaded["view.valley"]={origin=function() return {x=0,y=0,z=1} end}
+local Routes=require("main.routes")
+local visit={s=G.new(7346),camera={x=47,y=-21,z=1.3,skytime=109},settings={light=1}}
+visit.s.archives[2]=G.localstate(G.new(6001,2,2,2))
+visit.s.realm.founded=2
+function visit:save() return true end
+function visit:toast() end
+function visit:start(_,_,camera) self.camera=camera end
+local function travel(id)
+    visit.placeId=id
+    Routes.press(visit,"visit")
+    assert(visit.s.province==id)
+end
+assert(M.sky(visit).shade==1)
+travel(2)
+assert(M.sky(visit).shade==0)
+visit.camera.skytime=40
+visit.settings.light=2
+travel(1)
+assert(M.sky(visit).shade==0 and visit.camera.x==47)
+visit.settings.light=1
+assert(visit.camera.skytime==109 and M.sky(visit).shade==1,"Lost lamplight on return")
+visit.settings.light=3
+travel(2)
+assert(M.sky(visit).shade==1 and visit.camera.skytime==40)
+visit.settings.light=1
+assert(M.sky(visit).shade==0)
 print(pictures.." lit views, "..count.." lamp sprites, 3 clock speeds, weather fades and energy checks passed")

@@ -79,6 +79,24 @@ for id=1,13 do
 end
 save()
 assert(M.list()[1].towns==13)
+-- The play seal resumes the last saved journal even after rapid slot
+-- changes, a cold launch and a phone clock adjustment.
+local clock=os.time
+local now=clock()+1000
+os.time=function() return now end
+local first,second=G.new(9001),G.new(1094)
+local a=assert(M.save(2,first,cam))
+local b=assert(M.save(3,second,cam))
+local _,latest=M.list()
+assert(latest.slot==3 and latest.name==second.name and b.stamp>a.stamp,"Resume chose an older journal")
+now=now-3600
+local cold=dofile("main/storage.lua")
+local c=assert(cold.save(2,first,cam,a.stamp))
+local slots,current=cold.list()
+assert(current.slot==2 and c.stamp>b.stamp and slots[3].name==second.name)
+assert(cold.load(3).seed==second.seed)
+os.time=clock
 for f in pairs(created) do os.remove(f);os.remove(f..".tmp") end
 os.remove(prefix)
 print("13 towns · two independent copies · unchanged archives skipped · 4 interrupted or damaged writes recovered")
+print("Resume follows the last write across three journals and a clock change")
