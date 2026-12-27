@@ -1,0 +1,122 @@
+-- A fast carrier can cross several cobbled tiles per tick, including
+-- both corners at the end of a bridge.
+local G=require("sim.game")
+local W,E,H=G.world,G.work,G.hamlets
+local Stride=require("view.stride")
+local abs=math.abs
+local function sample(s,p,f,x,y)
+    local u,v=Stride.sample(s,p,f)
+    assert(abs(u-x)+abs(v-y)<1e-6,("at %g expected %g,%g got %g,%g"):format(f,x,y,u,v))
+end
+do
+    local s=G.new()
+    local p=s.people[1]
+    p.path={W.key(0,1),W.key(1,1),W.key(2,1),W.key(2,2)}
+    p.to=p.path[4]
+    p.stepFrom=W.center;p.px=0;p.py=.5
+    p.k=p.path[3];p.at=4;p.pace=.5
+    local last=p.path[4]
+    s.roads[last]=nil;W.change(s,last,0)
+    sample(s,p,0,0,.5)
+    sample(s,p,1/6,0,1)
+    sample(s,p,.5,1,1)
+    sample(s,p,5/6,2,1)
+    sample(s,p,1,2,1.5)
+    -- Switch jobs partway along an edge. Come back to the turn first.
+    p.px=-.5;p.py=0
+    sample(s,p,0,-.5,0)
+    sample(s,p,.125,0,0)
+    sample(s,p,.375,0,1)
+    sample(s,p,.875,2,1)
+    sample(s,p,1,2,1.5)
+    p.stepFrom=p.path[2];p.px=1.25;p.py=1
+    p.k=last;p.at=5;p.pace=0
+    sample(s,p,0,1.25,1)
+    sample(s,p,3/7,2,1)
+    sample(s,p,1,2,2)
+    local saved=G.restore(G.pack(s))
+    sample(saved,saved.people[1],3/7,2,1)
+end
+
+-- An old path approached the bridge from the side, leaving two empty
+-- squares between the lane and the far landing. Preserve only that link.
+do
+    local s=G.new(32935,3,2,5)
+    local k=W.key(9,34)
+    assert(E.place(s,"bridge",W.key(6,0),true))
+    local span=W.span(s,W.key(6,0))
+    local entry=W.key(7,1)
+    local last=W.key(7,0)
+    assert(span.far==W.key(8,0) and W.railing(s.map,last,entry))
+    assert(E.place(s,"hamlet",k,true))
+    local hall=s.map.build[k]
+    local function lay(x,y)
+        local key=W.key(x,y)
+        if not s.map.build[key] then W.change(s,key,0);W.set_road(s,key,true) end
+    end
+    for x=1,5 do lay(x,0) end
+    lay(7,1)
+    local lane=assert(W.survey_path(s,entry,k,function(_,t)
+        if t.y>0 and not t.wet and t.x~=8 then return 1 end
+        if t.y>2 and not t.wet then return 1 end
+    end))
+    for _,v in ipairs(lane) do lay(W.xy(v)) end
+    W.index(s)
+    assert(not s.map.roadsHome[k])
+    local function aligned(path,prev)
+        for _,q in ipairs(path) do assert(not W.railing(s.map,prev,q));prev=q end
+    end
+    aligned(assert(W.path(s,W.center,entry)),W.center)
+    local route=assert(G.paths.plan(s,W.center,entry))
+    aligned(route.steps,W.center)
+    assert(route.marks[span.far])
+    hall.approach=nil;hall.journey=.5
+    local p=s.people[1]
+    p.k=last;p.path={entry};p.to=entry;p.at=1;p.pace=.1
+    s=G.restore(G.pack(s))
+    assert(not p.path and p.to==entry and p.k==last)
+    assert(s.map.build[k].journey==.5 and not s.roads[span.far])
+    aligned(assert(s.map.roadsHome[k]),k)
+    s=G.restore(G.pack(s))
+    aligned(assert(s.map.roadsHome[k]),k)
+    W.set_road(s,entry,false);W.index(s)
+    assert(not s.map.roadsHome[k] and not H.ready(s,s.map.build[k]))
+end
+
+local a={}
+local steps,decks=0,0
+for i=1,tonumber(arg[1]) or 26 do
+    local s=G.new(i*6587,1+(i-1)%4,2,1+(i-1)%13)
+    local r=W.span(s,W.center,true)
+    assert(E.place(s,"bridge",r.center,true))
+    s.tech.roads=true
+    local from,to=r.near-W.N,r.far+W.N
+    while s.map.tiles[from].wet do from=from-1 end
+    while s.map.tiles[to].wet do to=to+1 end
+    local p={id=i,k=from,sick=0,trait=1,freight=true}
+    for _,k in ipairs({from,to,r.near,r.far}) do W.set_road(s,k,true) end
+    W.index(s)
+    for _,goal in ipairs({to,from}) do
+        local lastX,lastY
+        for step=1,30 do
+            p.stepFrom=p.k;p.px,p.py=W.position(s,p)
+            local arrived=W.walk(s,p,goal)
+            for j=0,24 do
+                a.part=j/24
+                local x,y=Stride.view(a,s,p)
+                if j==0 and lastX then assert(abs(x-lastX)+abs(y-lastY)<1e-6) end
+                lastX,lastY=x,y
+                local center,width=W.river(s,y)
+                if abs(x-center)<width then
+                    assert(abs(y)<=.22 and x>=s.map.tiles[r.near].x-.22 and x<=s.map.tiles[r.far].x+.22)
+                    decks=decks+1
+                end
+                steps=steps+1
+            end
+            if arrived then break end
+        end
+        assert(p.k==goal)
+    end
+end
+assert(decks>0)
+print(steps.." samples, "..decks.." over water, job changes, bridge turns and legacy carts checked")

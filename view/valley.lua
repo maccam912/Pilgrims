@@ -47,20 +47,7 @@ function F.center(a,k,offset)
     c.dx=0;c.dy=0
     c.goal={(x-y)*72+(offset or 0)/c.z,(x+y)*36-27}
 end
--- Camera and sprite share the same sub-tick position. Camera damping handles
--- high-speed changes of direction without losing the selected resident.
-local function steps(a,s,p)
-    local x,y=W.position(s,p)
-    local dx,dy=x-(p.px or x),y-(p.py or y)
-    local travel=abs(dx)+abs(dy)>.004
-    local frac=min(1,a.part or 1)
-    x=x-dx*(1-frac);y=y-dy*(1-frac)
-    local building=s.map.build[p.k]
-    local off=((p.id*147)%19-9)*.015
-    x=x+off+.07; y=y-off+.101
-    if not travel and building and building.type~="bridge" then y=y+.52; x=x+.18 end
-    return x,y,dx,dy,travel
-end
+local steps=require("view.stride").view
 function F.update(a,dt)
     Light.advance(a,dt)
     Air.advance(a,dt)
@@ -169,6 +156,7 @@ local function track(u,s,t,x,y,z,snow)
     local width=19+9*f
     local function link(d,dx,dy)
         local n=k+d
+        if abs(d)==W.N and s.map.tiles[n] and s.map.tiles[n].wet then return end
         if s.roads[n] or s.map.build[n] or d>0 and (s.tracks[n] or 0)>=W.faint_marks then
             local strength=min(f,((s.tracks[n] or 0)>0 and s.tracks[n] or W.path_marks)/W.path_marks)
             u:box(snow and "tracks_snow" or "tracks",x+dx*z,y+dy*z,90*z,width*z,"FFFFFF",.44+.5*strength,nil,dx*dy<0 and 26.565 or -26.565)
@@ -181,8 +169,10 @@ end
 -- still connect to the lane even when their footprints cover the end.
 local function road(u,s,t,x,y,z,snow)
     local k,b,r=t.k,s.map.build,s.roads
+    local up,down=b[k-W.N],b[k+W.N]
     local mask=((b[k+1] or r[k+1]) and 1 or 0)+((b[k-1] or r[k-1]) and 2 or 0)
-        +((b[k+W.N] or r[k+W.N]) and 4 or 0)+((b[k-W.N] or r[k-W.N]) and 8 or 0)
+        +((down and down.type~="bridge" or r[k+W.N]) and 4 or 0)
+        +((up and up.type~="bridge" or r[k-W.N]) and 8 or 0)
     local id=s.tech.roads and "cobbles" or "lane"
     u:box((snow and "frost_" or "")..id..mask,x,y,144*z,72*z,nil,.98)
 end
@@ -229,7 +219,7 @@ local function people(a,s,rows,u)
         local sx,sy=F.view(a,x,y)
         if sx>=-60 and sy>=-60 and sx<u.w+60 and sy<u.h+70 then
             local back=dy+dx<0 and "1" or "0"
-            local step=travel and floor((a.walktime*9+p.id)%8) or 2
+            local step=travel and not a.settings.still and floor(((a.scenery or 0)*10+p.id)%8) or 2
             local id="walker"..p.outfit..back..step
             local rz=z*(C.adult(s,p) and .9 or .702)
             local key=x+y

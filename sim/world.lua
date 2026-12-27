@@ -112,6 +112,11 @@ function W.reset_paths(s)
     local m=s.map
     m.paths={};m.depots={};m.terrainChanges={}
 end
+-- Bridge decks run along X. Even at a bend, a dry tile beside the
+-- railing is not a landing. This also keeps parallel crossings separate.
+function W.railing(m,k,q)
+    return abs(k-q)==N and (m.bridges[k] or m.bridges[q])
+end
 function W.change(s,k,new)
     local m=s.map
     local t=m.tiles[k]
@@ -169,6 +174,22 @@ function W.restore(s)
         if t.kind=="ruin" then s.map.ruins[#s.map.ruins+1]=t.k end
     end
     W.index(s)
+    -- Replan only saved journeys that used a side entrance. Keep the
+    -- destination, cargo and job. The worker can resume from this tile.
+    for _,p in ipairs(s.people or {}) do
+        if p.path and p.at then
+            local k=p.k
+            for i=p.at,#p.path do
+                local q=p.path[i]
+                if W.railing(s.map,k,q) then
+                    p.path=nil;p.at=nil;p.pace=0;p.stepFrom=nil
+                    p.px,p.py=W.xy(p.k)
+                    break
+                end
+                k=q
+            end
+        end
+    end
 end
 function W.near(s,k,r,visit)
     local x,y=W.xy(k)
@@ -447,7 +468,7 @@ local function pop(size)
     end
     return size
 end
-local function search(s,from,to,survey)
+local function search(s,from,to,survey,legacy)
     local m=s.map
     local tiles,bridges,build,roads=m.tiles,m.bridges,m.build,s.roads
     if not tiles[to] or tiles[to].wet and not bridges[to] then return nil,1e6 end
@@ -478,7 +499,8 @@ local function search(s,from,to,survey)
                 local mark=marks[q]
                 if mark~=-pass then
                     local t=tiles[q]
-                    if t and abs(t.x)<R and abs(t.y)<R and (not t.wet or bridges[q]) then
+                    if t and abs(t.x)<R and abs(t.y)<R and (not t.wet or bridges[q])
+                        and (legacy or not W.railing(m,k,q)) then
                         local kind=t.kind
                         local step
                         if survey then
@@ -542,7 +564,7 @@ function W.find_rock(s,id)
                 local q=k+delta[i]
                 local v=m.tiles[q]
                 if marks[q]~=-pass and (marks[q]~=pass or nextcost<dist[q]) and v and
-                    abs(v.x)<R and abs(v.y)<R and (not v.wet or m.bridges[q]) then
+                    abs(v.x)<R and abs(v.y)<R and (not v.wet or m.bridges[q]) and not W.railing(m,k,q) then
                     marks[q]=pass;dist[q]=nextcost
                     size=push(size,q,nextcost)
                 end
@@ -554,8 +576,8 @@ function W.find_rock(s,id)
 end
 -- Survey costs must be at least .409, the lower bound in the heuristic.
 -- Surveys never populate the walking cache.
-function W.survey_path(s,from,to,weight)
-    return search(s,from,to,weight)
+function W.survey_path(s,from,to,weight,legacy)
+    return search(s,from,to,weight,legacy)
 end
 -- Only an expanded square or one of its four neighbours could have
 -- affected the search. The cheapest step is .409, so even a perfectly

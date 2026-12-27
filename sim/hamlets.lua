@@ -40,6 +40,7 @@ function H.spot(s,b,id)
 end
 function H.start(b,site)
     b.source=site
+    b.approach=false
     b.sales={0,0}
     b.bundles={}
 end

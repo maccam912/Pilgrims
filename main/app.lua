@@ -12,7 +12,7 @@ App.__index=App
 function App.new()
     local self=setmetatable({},App)
     self.ui=Draw.new(); self.settings=Storage.settings()
-    self.ambient=0; self.walktime=0; self.time=0; self.part=0
+    self.ambient=0; self.time=0; self.part=0
     self.page=nil; self.stack={}; self.flash=0; self.speed=1;self.before=1
     self.camera=Valley.origin(); self.flashes={}
     self.seed=7346;self.mode=2;self.region=1;self.group=1;self.tab=1;self.index=1
@@ -232,7 +232,6 @@ function App:update(dt)
     Valley.update(self,dt)
     if not wasPaused then
         self.part=self.part+dt*self.speed*D.ticks/D.day_seconds
-        self.walktime=self.walktime+dt*self.speed
         if not self.settings.still then self.scenery=(self.scenery or 0)+dt*(self.speed>1 and 1.38 or 1) end
         while not self.page do
             if s.blueprint and s.blueprint.pause and Plans.pause(self) then

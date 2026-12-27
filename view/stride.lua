@@ -1,0 +1,79 @@
+-- A courier on cobbles can take several turns in one simulation tick.
+-- Trace those exact tiles without copying paths or running another search.
+local W=require("sim.world")
+local abs,floor,min,max=math.abs,math.floor,math.min,math.max
+local M={}
+
+function M.sample(s,p,f)
+    local x,y=W.position(s,p)
+    local px,py=p.px or x,p.py or y
+    local dx,dy=x-px,y-py
+    local from,path=p.stepFrom,p.path
+    -- Also covers the first frame after loading an earlier save.
+    if not from or not path or not p.at or from==p.k and (dx==0 or dy==0) then
+        return px+dx*f,py+dy*f,dx,dy
+    end
+
+    -- The origin is omitted from a fresh path. Otherwise it is at most
+    -- this tick's travel behind the cursor.
+    local first=p.at
+    while first>1 and path[first-1]~=from do first=first-1 end
+    local ox,oy=W.xy(from)
+    local kx,ky=W.xy(p.k)
+    local finish=p.at-first+abs(x-kx)+abs(y-ky)
+    local start=abs(px-ox)+abs(py-oy)
+    if start>0 and path[first] then
+        local nx,ny=W.xy(path[first])
+        -- On reassignment, finish retracing the abandoned edge before
+        -- starting down the new one.
+        if (nx-ox)*(px-ox)+(ny-oy)*(py-oy)<=0 then start=-start end
+    end
+    local pos=start+(finish-start)*f
+    if pos<0 then
+        return ox+(ox-px)*pos/(-start),oy+(oy-py)*pos/(-start),ox-px,oy-py
+    end
+    local i=first+floor(pos)
+    if i>=p.at and not path[i] then i=i-1 end
+    if i<first or not path[i] then return x,y,dx,dy end
+    if i>first then ox,oy=W.xy(path[i-1]) end
+    local nx,ny=W.xy(path[i])
+    local t=pos-(i-first)
+    return ox+(nx-ox)*t,oy+(ny-oy)*t,nx-ox,ny-oy
+end
+
+-- Interpolate the same stance at either end of a step. Stop outside
+-- doors, but stay between the rails across the entire bridge and apron.
+local function stance(s,x,y,lane)
+    local m=s.map
+    local k=W.key(x,y)
+    local t=m.tiles[k]
+    if not t then return x,y end
+    if m.bridges[k] then return x,y+lane end
+    local u,v=x+lane+.07,y-lane+.101
+    if m.build[k] then u=u+.18;v=v+.52 end
+    if t.shore<1.75 then
+        if t.bank and (m.bridges[k+1] or m.bridges[k-1]) then
+            u=x;v=y+lane
+        else
+            v=min(v,y+.37)
+        end
+        local center,width=W.river(s,v)
+        if t.far then u=max(u,center+width+.06)
+        else u=min(u,center-width-.06) end
+    end
+    return u,v
+end
+function M.view(a,s,p)
+    local x,y,dx,dy=M.sample(s,p,min(1,a.part or 1))
+    local ix,iy=floor(x),floor(y)
+    local lane=((p.id*147)%19-9)*.015
+    local u,v=stance(s,ix,iy,lane)
+    if ix~=x or iy~=y then
+        local nx,ny=stance(s,math.ceil(x),math.ceil(y),lane)
+        local f=max(x-ix,y-iy)
+        u=u+(nx-u)*f
+        v=v+(ny-v)*f
+    end
+    return u,v,dx,dy,abs(dx)+abs(dy)>.004
+end
+return M

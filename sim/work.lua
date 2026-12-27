@@ -640,9 +640,16 @@ local function gather_resource(s,p,o)
 end
 function E.tick(s)
     if s.reassign then E.assign(s) end
+    -- A woodcutter can clear another walker's next tile during this
+    -- shift. Capture all the starting positions before costs change.
     for _,p in ipairs(s.people) do
         if not p.away then
+            p.stepFrom=p.k
             p.px,p.py=W.position(s,p)
+        end
+    end
+    for _,p in ipairs(s.people) do
+        if not p.away then
             local working=false
             local wear=1
             if p.drop then
