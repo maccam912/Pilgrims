@@ -242,6 +242,28 @@ function S.permitted(s,r)
     if not ok then return false,"Short "..n.." "..D.item[missing].name:lower() end
     return true
 end
+local function add_guest(s)
+    return C.add_person(s,17+W.rand(s,18))
+end
+local function can_welcome(s,choice)
+    if not S.permitted(s,choice) then return false end
+    -- Predict the same guests and beds as a manual welcome. Only the preview
+    -- advances its random stream, assigns addresses and counts residents.
+    local map=setmetatable({build={},bytype={}},{__index=s.map})
+    local town=setmetatable({map=map,people={}},{__index=s})
+    for i,p in ipairs(s.people) do town.people[i]=setmetatable({},{__index=p}) end
+    for _,id in ipairs(D.homes) do
+        local homes={}
+        for i,b in ipairs(s.map.bytype[id] or {}) do
+            homes[i]=setmetatable({},{__index=b})
+            map.build[b.k]=homes[i]
+        end
+        map.bytype[id]=homes
+    end
+    for i=1,choice.guests do add_guest(town) end
+    C.house(town)
+    return C.days(town)>=21 and s.stock.firewood>=C.forecast(town,16)
+end
 function S.choose(s,i)
     if not s.event then return false end
     if s.event.almanac then return Almanac.choose(s,i) end
@@ -252,7 +274,7 @@ function S.choose(s,i)
     C.pay(s,r.cost,"visitors"); C.give(s,r.reward,"visitors"); C.knowledge(s,r.ideas)
     s.cheer=C.clamp(s.cheer+r.cheer,-26,26)
     for _=1,r.guests or 0 do
-        local p=C.add_person(s,17+W.rand(s,18))
+        local p=add_guest(s)
         C.log(s,p.name.." has settled here.","people",W.center)
     end
     if r.guests then C.house(s) end
@@ -289,10 +311,16 @@ function S.day(s)
         if s.policy.arrivals and #s.people<min(D.population_limit,C.beds(s)) then
             s.event=visitors(s)
             if s.policy.arrivals=="safe" then
-                if C.days(s)>21 and s.mood>=57 and s.warm>=.99 and s.stock.firewood>=C.forecast(s,16) then
-                    S.choose(s,S.permitted(s,s.event.choices[1]) and 1 or 2)
-                    s.map.milestone="Visitors welcomed"
-                else s.event=nil end
+                if s.mood>=57 and s.warm>=.99 and C.days(s)>21 then
+                    for i=1,2 do
+                        if can_welcome(s,s.event.choices[i]) then
+                            S.choose(s,i)
+                            s.map.milestone="Visitors welcomed"
+                            break
+                        end
+                    end
+                end
+                s.event=nil
             end
         end
     elseif d==13 and s.day>96 or d==49 or d==81 then
