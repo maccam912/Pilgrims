@@ -4,6 +4,8 @@ local C=require("sim.core")
 local D=require("sim.data")
 local W=require("sim.world")
 local S=require("sim.story")
+local E=require("sim.work")
+local Q=require("sim.supply")
 local O={keys={"food","firewood","tools","coat"},names={"Food","Firewood","Tools","Coats"},span=12}
 local floor,min,max,ceil=math.floor,math.min,math.max,math.ceil
 function O.life(s)
@@ -113,8 +115,10 @@ local function propose(s,id,note)
         if b.type==id and not b.done then return d.name.." under construction. Prioritise it to finish sooner.","look:"..b.k,"Find site","site" end
     end
     local ok,item,n=C.can(s,d.cost)
-    if not ok and (item=="stone" or item=="log" or item=="ore") then
-        return "A "..d.name:lower().." needs "..n.." more "..D.item[item].name:lower()..".",find(s,item)
+    if not ok then
+        local missing="A "..d.name:lower().." needs "..n.." more "..D.item[item].name:lower().."."
+        if item=="stone" or item=="log" or item=="ore" then return missing,find(s,item) end
+        return missing,"supply:"..item,"Supply",item
     end
     return note,"browse:"..id,"Build "..d.name:lower(),"tool_build"
 end
@@ -125,59 +129,133 @@ local function source(s,kind)
     end
     return b
 end
-local function hire(b,reason)
+-- A post cannot raise production above a player's limit. Include deliveries
+-- on the way, just as the workers do before starting the next batch.
+local function at_target(s,id)
+    return s.stock[id]+(s.map.cargo[id] or 0)>=C.target(s,id)-.01
+end
+local function capped(s,id)
+    return s.limits[id] and s.limits[id]<C.limit(s,id) and at_target(s,id)
+end
+local function target(s,id)
+    local name,n=D.item[id].name:lower(),C.target(s,id)
+    local note=n==0 and "Your "..name.." target is zero. Raise it or choose Auto to restart production."
+        or "Stock and incoming deliveries meet your "..name.." target of "..n..". Review it before adding workers."
+    return note,"stock:"..id,"Review target",id
+end
+local function vacancy(s,b)
+    return b.staff<b.want and not E.block(s,b) and C.summary(s).idle==0
+end
+local function staffing(b)
+    return "The "..D.building[b.type].name:lower().." already has an open post. Free a worker at another site or give this one priority.",
+        "work","Review jobs","people"
+end
+local function hire(s,b,reason)
     local d=D.building[b.type]
-    if b.want<d.jobs then return reason,"plus:"..b.k,"Add "..d.role:lower(),"plus" end
-    return reason,"look:"..b.k,"Find "..d.name:lower(),"target"
+    if vacancy(s,b) then return staffing(b) end
+    local id=Q.first(s,b)
+    if at_target(s,id) then return target(s,id) end
+    local recipe=Q.recipe(s,b)
+    if not C.can(s,recipe.need,true) or (b.want>0 and E.block(s,b,id)) then
+        return "Check the "..d.name:lower().." and its supplies before opening another post.","supply:"..id,"Check supply",id
+    end
+    if b.want>=d.jobs then return reason,"look:"..b.k,"Find "..d.name:lower(),"target" end
+    if C.summary(s).idle==0 then
+        return "No adults are idle. Open a post, then free a worker at another site if it stays empty.",
+            "plus:"..b.k,"Open "..d.role:lower().." post","plus"
+    end
+    return reason,"plus:"..b.k,"Add "..d.role:lower(),"plus"
+end
+local function protected_input(s,recipe)
+    if not recipe or not s.rules then return end
+    for _,id in ipairs(D.stock_order) do
+        local need=recipe.need[id]
+        local keep=C.reserve(s,id)
+        if need and keep>0 and C.spare(s,id)<need and (s.stock[id]>=need or keep+need>C.target(s,id)) then
+            return id,need,keep
+        end
+    end
 end
 function O.quote(s)
     local price,_,left=S.market(s,"ore")
     local n=min(6,left,floor(C.spare(s,"coin")/price))
-    if n+s.stock.ore>=2 and n>0 then return n,price*n end
+    if n+s.stock.ore-C.reserve(s,"ore")>=2 and n>0 then return n,price*n end
 end
 function O.advice(s,id)
     if id=="food" then
+        if C.food(s)>=C.foodcap(s) then return propose(s,"barn","Your food stores are full. A granary adds room and slows spoilage.") end
+        if capped(s,"fish") then return target(s,"fish") end
+        if capped(s,"meat") then return target(s,"meat") end
         if s.stock.tools<1 then return "Without tools every worker is 39% slower. Restore your smiths first.","outlook:3","Check tools","tools" end
         local f=source(s,"fish")
         local h=source(s,"hunt")
         if not f then return propose(s,"fish","A fishing pier feeds people through the winter. Assign two fishers.") end
-        if f.want<2 and not (h and C.season(s)==4) then return hire(f,"An extra fisher can bring in fresh meals even when the berries stop.") end
+        if f.want<2 and not (h and C.season(s)==4) then return hire(s,f,"An extra fisher can bring in fresh meals even when the berries stop.") end
         if not h then return propose(s,"hunt","Hunters bring back meat and hides in every season.") end
-        if h.want<2 then return hire(h,"Hunting near a wood is especially productive in winter.") end
-        if f.want<3 then return hire(f,"An extra fisher can bring in fresh meals through the winter.") end
+        if h.want<2 then return hire(s,h,"Hunting near a wood is especially productive in winter.") end
+        if f.want<3 then return hire(s,f,"An extra fisher can bring in fresh meals through the winter.") end
+        if vacancy(s,h) then return staffing(h) end
+        if vacancy(s,f) then return staffing(f) end
+        if s.day%D.year_length>=36 then
+            if s.policy.ration>1 then return "Sowing is over until spring. Choose Lean meals to stretch supplies or trade for roots and fish.","policy","Meal policy","food" end
+            return "Sowing is over until spring. Keep hunters near woodland and check the caravan for food.","trade","Check caravan","tool_trade"
+        end
         return "Fields supply a larger harvest. Smoke fish and meat for long storage.","farms","Farm book","field"
     end
+    if capped(s,id) then return target(s,id) end
+    -- Use the same active method as Supply, including automatic smiths and
+    -- blast furnaces. A furnace set to smelt steel cannot forge tools.
+    local route,b=Q.select(s,id)
+    if b and not Q.matches(b,route) then b=nil end
+    local recipe=b and Q.recipe(s,b)
+    local input,need,keep=protected_input(s,recipe)
+    if input then
+        return "You reserved "..keep.." "..D.item[input].name:lower()..". Each batch needs "..need.." free. Lower the reserve or bring in more.",
+            "instructions:"..input,"Review reserve",input
+    end
+    if b and vacancy(s,b) then return staffing(b) end
     if id=="firewood" then
-        local b=source(s,"cutter")
         if not b then return propose(s,"cutter","Split two logs into ten firewood before the first frost.") end
         if C.spare(s,"log")<2 then return "Your woodcutters need two available logs per batch.",find(s,"log") end
-        if b.want<2 then return hire(b,"Add a woodcutter before a cold spell. Leave logs available.") end
+        if b.want<2 then return hire(s,b,"Add a woodcutter before a cold spell. Leave logs available.") end
         return "Coats, stone homes and tile stoves reduce the need for fuel.","supply:firewood","Supply","firewood"
     end
     if id=="tools" then
-        local b=source(s,"smith")
         if not b then
-            for _,v in ipairs(s.map.bytype.steelworks or {}) do
-                if v.recipe==2 then return "The furnace uses steel and planks for tool sets.","supply:tools","Supply","tools" end
-            end
             return propose(s,"smith","Forge iron tools with ore and logs. The smithy can use charcoal to get twice as many tools from the same iron.")
         end
-        if b.want==0 then return hire(b,"Your smithy needs someone to forge replacement tools.") end
-        if s.stock.ore<2 and W.count(s,"mine")==0 then
+        if b.type=="steelworks" then
+            if b.want==0 then return hire(s,b,"The furnace needs a worker to forge tool sets.") end
+            return "The furnace uses two steel and one plank to forge seven tools.","supply:tools","Supply","tools"
+        end
+        if C.spare(s,"ore")<2 then
+            local mine=source(s,"mine")
+            if mine then
+                if capped(s,"ore") then return target(s,"ore") end
+                if mine.want==0 then return hire(s,mine,"Your mine is paused. A smith needs two iron ore per batch.") end
+                return "Smiths need two free iron ore per batch. Check the mine and its deliveries.","supply:ore","Iron supply","ore"
+            end
             local ore=O.nearest(s,"ore")
             if ore then return "Smiths use two iron ore per batch. Leave a deposit for a future mine.","look:"..ore,"Find iron ore","ore" end
             local n,price=O.quote(s)
             local message="No free iron deposit is reachable. Trade for ore or extend a bridge for access."
             if n then return message,"buy_ore","Buy "..n.." ore for "..price.." silver","ore" end
+            if C.reserve(s,"ore")>0 then
+                return "A smith needs two ore above your reserve. Check the reserve before buying more.","instructions:ore","Review reserve","ore"
+            end
             return message,"trade","Trade","tool_trade"
         end
-        if s.stock.log<1 and b.recipe~=2 then return "Iron tools need logs. Choose steel tools to use charcoal instead.",find(s,"log") end
+        if recipe.need.log and C.spare(s,"log")<1 then return "Iron tools need logs. Choose steel tools to use charcoal instead.",find(s,"log") end
+        if recipe.need.coal and C.spare(s,"coal")<2 then
+            if C.spare(s,"log")>=1 then return "Steel tools need two charcoal. Switch to Iron tools to use a log instead.","supply:tools","Compare recipes","tools" end
+            return "Steel tools need two charcoal per batch. Check the kiln and its deliveries.","supply:coal","Charcoal supply","coal"
+        end
+        if b.want==0 then return hire(s,b,"Your smithy needs someone to forge replacement tools.") end
         return "Check the smithy’s supply and priority. Steel tools double the return on iron.","supply:tools","Supply","tools"
     end
-    local b=source(s,"tailor")
     if not b then return propose(s,"tailor","Coats last three years and cut fuel use. A tailor can sew hides or woven cloth.") end
-    if b.want==0 then return hire(b,"Put a tailor to work before the next freeze.") end
-    if b.recipe==1 and W.count(s,"hunt")==0 then return propose(s,"hunt","Hunting supplies both meat and hides for warm clothes.") end
+    if b.recipe==1 and C.spare(s,"hide")<2 and W.count(s,"hunt")==0 then return propose(s,"hunt","Hunting supplies both meat and hides for warm clothes.") end
+    if b.want==0 then return hire(s,b,"Put a tailor to work before the next freeze.") end
     return "Check for spare hides or cloth. Woven coats come in pairs.","supply:coat","Supply","coat"
 end
 return O
