@@ -87,12 +87,16 @@ function M.charter(a)
         u:rect(xx,y+517,segment-5,11,i<s.chapter and B.green or i==s.chapter and B.gold or "CFAB76",1,4)
         if i==s.chapter then u:box("lozenge",xx,y+517,14,9,B.cream) end
     end
+    local beginner=s.chapter<=6
+    local offset=beginner and (w-76)/3 or 176
+    local width=beginner and offset-18 or 319
     if focus then
-        B.button(a,focus.action,cx-176,y+h-74,319,69,focus.label,focus.site and "target" or focus.icon,"gold")
+        B.button(a,focus.action,cx-offset,y+h-74,width,69,focus.label,focus.site and "target" or focus.icon,"gold")
     else
-        B.button(a,"return_village",cx-176,y+h-74,319,69,"Back to town","home","gold")
+        B.button(a,"return_village",cx-offset,y+h-74,width,69,"Back to town","home","gold")
     end
-    B.button(a,"council",cx+176,y+h-74,319,69,"Council","hall")
+    if beginner then B.button(a,"guide",cx,y+h-74,width,69,"Field guide","tool_help") end
+    B.button(a,"council",cx+offset,y+h-74,width,69,"Council","hall")
     B.done(a)
 end
 function M.knowledge(a)

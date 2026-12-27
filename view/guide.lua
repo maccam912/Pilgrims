@@ -1,17 +1,19 @@
 local B=require("view.widgets")
+local G=require("sim.game")
 local M={}
 local topics={
     {"First spring","hall","Your first settlement",{
-        "Twelve people begin with eight beds. Tap the mallet and saw, choose a log cabin, tap clear land and confirm. A crew brings the materials.",
-        "Add a fishing pier on the highlighted bank. Tap it and use + for a second fisher. Place a hunting lodge beside the woods.",
-        "Build a woodcutter and a forester. Gatherers stop in winter. Have spare food, logs and firewood before snow arrives."}},
+        "Twelve people start with eight beds. Tap the mallet and saw, choose a cabin and build on clear land.",
+        "Put a pier on the bank. Tap it and use + for a second fisher. Add a hunting lodge near trees before winter.",
+        "Keep a worker free to build. A forester supplies logs for a woodcutter to split into firewood.",
+        "When tools run low, tap the warning and choose Review. A smithy makes tools from ore and logs."}},
     {"Controls","compass","Move and inspect",{
         "Hold a tool until its name appears. Slide to read the others and release safely. Drag land to pan. Pinch to zoom. The eye reveals footprints. The house finds the hall.",
         "Tap a building for staffing and recipes. Select the star for priority. Use the axe to tap or brush trees, rocks and ruins. Tap again to unmark.",
         "The clock pauses inside menus. Use the top right controls to pause or cycle 1×, 3× and 8×. Swipe across long lists for the next page."}},
     {"Workers","people","Hands and hauling",{
         "Available adults build and gather. Priority jobs fill first, then reserved work crews, then regular jobs. A spare worker can help at a site.",
-        "Workers walk every load to a store. Paths shorten the trip. Add a storehouse, market or granary near distant producers.",
+        "Workers carry loads to a store. Busy routes wear into faster paths. Add a storehouse, market or granary near distant producers.",
         "Jobs release workers while inputs are missing, the season is wrong or stocks are full. Tap a good in Stores to change its target."}},
     {"Winter","cutter","Before the first frost",{
         "The food basket shows days of meals and a heat forecast. Households eat fresh fish, meat and fruit first. Smoke the surplus. Cold reduces spoilage.",
@@ -130,10 +132,44 @@ local topics={
         "The figures use current stores, population and building count. Test different plans before saving. Local crews use your materials and spare hands. Hired crews bring their own.",
         "Changes begin next season. The plan repeats every year. Service benefits arrive one season after the work, so seal roofs in autumn to save fuel in winter."}}
 }
-local pictures={
-    {"tool_build","cabin","fish","hunt","cutter","forester"},
-    {"tool_build","i_axe","tool_road","i_people","tool_stores","tool_council","tool_trade","tool_map"}
-}
+local tools={"tool_build","i_axe","tool_road","i_people","tool_stores","tool_council","tool_trade","tool_map"}
+local first={"cabin","fish","hunt","cutter","forester","smith"}
+local function opening(s,id)
+    if not s then return end
+    local building
+    if id=="cabin" and G.core.beds(s)<#s.people then
+        building=G.story.charter.housing(s)
+    else
+        for i=#s.buildings,1,-1 do
+            local b=s.buildings[i]
+            if b.type==id then
+                building=b
+                if b.done or id=="cabin" then break end
+            end
+        end
+    end
+    if not building then return "browse:"..id,"Plan" end
+    return "look:"..building.k,building.done and "Visit" or "Worksite",building.done
+end
+local function first_spring(a,x,y,width)
+    local u=a.ui
+    local step=(width+10)/3
+    for i,id in ipairs(first) do
+        local key,label,done=opening(a.s,id)
+        local xx=x+((i-1)%3)*step
+        local yy=y+math.floor((i-1)/3)*92
+        local w=step-10
+        local name=G.data.building[id].name
+        B.card(u,xx+w*.5,yy,w,83,key and B.down(a,key) and B.mid or done and B.leaf or B.base,done and B.green or B.edge)
+        u:figure(id,xx+40,yy,65)
+        u:text(name,xx+80,yy-(key and 13 or 0),21,B.text,"bold","left",w-91)
+        if key then
+            u:text(label,xx+80,yy+15,19,done and B.green or B.gold,"bold","left",w-123)
+            u:icon(done and "target" or "next",xx+w-23,yy+14,27,done and B.green or B.gold)
+            u:hit(key,xx+w*.5,yy,w,83,nil,nil,label.."  ·  "..name)
+        end
+    end
+end
 function M.guide(a)
     local u=a.ui
     local x,y,w,h,cx=B.start(a,"Field guide",1090,675,"tool_help")
@@ -148,13 +184,16 @@ function M.guide(a)
     local t=topics[a.tab]
     local tx=x+374; local width=w-424
     u:text(t[3],tx,y+131,32,B.light,"serif","left",width)
-    local yy=y+204
+    local startHere=a.tab==1
+    local yy=y+(startHere and 186 or 204)
     for i,paragraph in ipairs(t[4]) do
         u:box("lozenge",tx-14,yy,10,10,B.gold)
-        yy=u:wrap(paragraph,tx+7,yy,width,22,B.text,"regular","left",5,27)+28
+        yy=u:wrap(paragraph,tx+7,yy,width,startHere and 21 or 22,B.text,"regular","left",5,startHere and 25 or 27)+(startHere and 14 or 28)
     end
-    local list=pictures[a.tab]
-    if list then
+    if startHere then
+        first_spring(a,tx,y+h-172,width)
+    elseif a.tab==2 then
+        local list=tools
         local step=width/#list
         u:box("panel_oak",tx+width*.5,y+583,width+16,106,nil,1,19)
         for i,id in ipairs(list) do u:figure(id,tx+step*(i-.5),y+583,math.min(step-4,83)) end
