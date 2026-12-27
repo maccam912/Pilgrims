@@ -19,6 +19,37 @@ do
     assert(not ok and changed and not changed.marks[side] and not changed.marks[k],why)
     assert(P.lay(s,changed) and not s.roads[k] and not s.roads[side])
 end
+-- Two short storehouse links finish the chapter. The northern one uses
+-- a tool to cross the ridge. The other only needs a tree cut.
+do
+    local s=G.new(7346,1,2,7)
+    s.chapterwork.stage=3;s.tech.roads=true;s.stock.tools=1
+    local east,north=W.key(3,0),W.key(1,-3)
+    assert(E.place(s,"shed",east,true) and E.place(s,"shed",north,true))
+    local rock=W.key(1,-2)
+    s.map.tiles[rock].kind="ridge"
+    W.change(s,W.key(2,0),-1)
+    W.set_road(s,W.key(1,0),true,1)
+    for _,k in ipairs({north,east}) do
+        for _,dir in ipairs({1,-1,W.key(0,1)-W.center,W.key(0,-1)-W.center}) do
+            local side=k+dir
+            if side~=rock and side~=W.key(2,0) then s.tracks[side]=-1 end
+        end
+    end
+    local remaining=B.report(s).need
+    for k,t in ipairs(s.map.tiles) do
+        if remaining<=1 then break end
+        if t.x< -7 and W.allowed(s,"road",k) and not s.roads[k] then
+            W.set_road(s,k,true,1);remaining=remaining-1
+        end
+    end
+    W.index(s)
+    local book=B.report(s)
+    local first,second=book.routes[1].plan,book.routes[2].plan
+    assert(book.need==1 and first.to==east and first.tree==1 and first.stairs==0)
+    assert(second.to==north and second.stairs==1 and second.add==first.add)
+    assert(P.lay(s,first) and s.stock.tools==1)
+end
 for i=1,tonumber(arg[1]) or 8 do
     local s=G.new(7346*i,1+(i-1)%4,2,7)
     s.chapterwork.stage=3

@@ -1319,6 +1319,12 @@ for _,size in ipairs({{2400,1080},{1024,768},{1365,768}}) do
     end
     page("projects",4);tap("pathbook")
     assert(a.topic.need==156)
+    tap("back")
+    W.set_road(v,k,true,1);W.index(v)
+    tap("pathbook");tap("tab:2")
+    assert(#a.topic.formed==1 and #a.topic.tracks==0)
+    tap("survey_route:1");assert(a.page=="survey_map" and a.survey.add>0)
+    tap("back");assert(a.page=="pathbook" and a.tab==2)
     tap("back");assert(a.page=="projects" and a.tab==4)
     tap("tab:5")
     for _,hit in ipairs(a.ui.hits) do assert(hit.key~="pathbook") end

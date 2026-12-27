@@ -53,6 +53,8 @@ function M.draw(a)
         or "A daily work trip forms a path in 32 days. Learn Cobbled paths to speed it up."
     if a.tab==3 then
         hint=C.units(#list,"tile").." formed by foot traffic since records began. Newest first."
+    elseif a.tab==2 and #list==0 and #r.formed>0 then
+        hint=C.units(#r.formed,"path tile").." already worn in by foot traffic."
     elseif paths and r.need and a.index==1 and list[1] then
         local left=r.need-list[1].plan.add
         hint=C.units(r.need,"more tile").." needed. "..(left<=0 and "The first route would meet the goal once work is complete."
@@ -74,8 +76,15 @@ function M.draw(a)
         local msg=paths and "No new routes here yet. Choose your own destination on the map."
             or "No worn grass yet. Check back after a few days of regular trips across open land."
         if a.tab==3 then msg="New paths will appear here when enough people walk the same ground. Follow their progress in Footprints." end
-        u:icon(paths and "tool_map" or "tool_road",cx,y+h*.45,99)
-        u:wrap(msg,cx,y+h*.61,w*.68,24,B.sub,"regular","center",3,31)
+        if a.tab==2 and #r.formed>0 then
+            msg="No new patches of worn grass today. See New paths to find routes the town already uses."
+            if r.need and r.routes[1] then
+                msg="No worn grass right now. You need "..C.units(r.need,"more tile")..". Try the route to the "..r.routes[1].name:lower().."."
+                B.button(a,"survey_route:1",cx,y+h*.79,360,64,"Preview route","tool_map","green")
+            end
+        end
+        u:icon(paths and "tool_map" or "tool_road",cx,y+h*.43,99)
+        u:wrap(msg,cx,y+h*.55,w*.76,24,B.sub,"regular","center",3,31)
     end
     B.button(a,a.tool=="road" and "back" or "road",x+148,by,230,66,"Draw paths","path")
     B.button(a,"survey_route",x+w-148,by,230,66,"Pick on map","target","gold")

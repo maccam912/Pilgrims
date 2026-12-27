@@ -44,6 +44,10 @@ local function routes(s,need)
         if a.priority~=b.priority then return a.priority<b.priority end
         local pc,qc=p.clear+p.stairs,q.clear+q.stairs
         if pc~=qc then return pc<qc end
+        -- On routes with the same crew count, avoid spending a tool and
+        -- several days on steps when a normal clearance would do.
+        if p.stairs~=q.stairs then return p.stairs<q.stairs end
+        if p.tree~=q.tree then return p.tree>q.tree end
         if p.add~=q.add then return p.add<q.add end
         return p.to<q.to
     end)
