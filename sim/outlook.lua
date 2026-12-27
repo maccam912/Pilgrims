@@ -133,6 +133,50 @@ local function find(s,id)
     if k then return "look:"..k,"Find "..(id=="log" and "trees" or D.item[id].name:lower()),id end
     return "trade","Trade","tool_trade"
 end
+-- Assignment gives starred jobs first pick, then reserves hands for building
+-- and gathering. Raising the crew setting cannot pull someone off a star.
+local function waiting(s,name,order)
+    local m=C.summary(s)
+    local star,regular
+    for _,b in ipairs(s.buildings) do
+        if b.done and b.staff>0 then
+            if b.priority then
+                if not star or b.staff>star.staff then star=b end
+            elseif not regular or b.staff>regular.staff then regular=b end
+        end
+    end
+    local note="No worker to gather "..name..". "
+    if star and m.builders<s.policy.builders then
+        return note.."Tap a gold star to give crews priority over that job.",
+            "work","Review jobs","people",star.k
+    end
+    if regular and m.builders>=s.policy.builders and m.builders<3 then
+        return note.."Crews are busy. Set Work crews to "..(m.builders+1).." to move a worker from regular jobs.",
+            "policy","Work crews","hall"
+    end
+    if regular or star then
+        return note.."Crews are busy with earlier work. Wait or close a post to free a worker.",
+            "work","Review jobs","people",(regular or star).k
+    end
+    return note.."Construction and earlier gathering orders come first.","look:"..order.k,"View order","axe"
+end
+local function gather(s,id,missing,note)
+    local cargo=s.map.cargo[id] or 0
+    if cargo>=missing then
+        return "Workers are bringing "..C.amount(id,cargo)..". Wait for delivery before marking more.",
+            "stock:"..id,"Check delivery",id
+    end
+    local kind=id=="log" and "tree" or id
+    for _,o in ipairs(s.orders) do
+        if o.kind==kind then
+            local name=D.item[id].name:lower()
+            if not o.worker then return waiting(s,name,o) end
+            return "A worker is assigned to gather "..name..". Allow time for the trip back.",
+                "look:"..o.k,"View order","axe"
+        end
+    end
+    if note then return note,find(s,id) end
+end
 local function propose(s,id,note)
     local d=D.building[id]
     for _,b in ipairs(s.buildings) do
@@ -141,7 +185,7 @@ local function propose(s,id,note)
     local ok,item,n=C.can(s,d.cost)
     if not ok then
         local missing="A "..d.name:lower().." needs "..C.amount(item,n,true).."."
-        if item=="stone" or item=="log" or item=="ore" then return missing,find(s,item) end
+        if item=="stone" or item=="log" or item=="ore" then return gather(s,item,n,missing) end
         return missing,"supply:"..item,"Supply",item
     end
     return note,"browse:"..id,"Build "..d.name:lower(),"tool_build"
@@ -333,7 +377,9 @@ function O.advice(s,id,production)
     if b and vacancy(s,b) then return staffing(b) end
     if id=="firewood" then
         if not b then return propose(s,"cutter","Split two logs into ten firewood before the first frost.") end
-        if C.spare(s,"log")<2 then return "Your woodcutters need two available logs per batch.",find(s,"log") end
+        if C.spare(s,"log")<2 then
+            return gather(s,"log",2+C.reserve(s,"log")-s.stock.log,"Your woodcutters need two available logs per batch.")
+        end
         if b.want<2 then return hire(s,b,"Add a woodcutter before a cold spell. Leave logs available.") end
         return "Coats, stone homes and tile stoves reduce the need for fuel.","supply:firewood","Supply","firewood"
     end
@@ -352,6 +398,8 @@ function O.advice(s,id,production)
                 if mine.want==0 then return hire(s,mine,"Your mine is paused. A smith needs two iron ore per batch.") end
                 return "Smiths need two free iron ore per batch. Check the mine and its deliveries.","supply:ore","Iron supply","ore"
             end
+            local text,key,label,icon,site=gather(s,"ore",2+C.reserve(s,"ore")-s.stock.ore)
+            if key then return text,key,label,icon,site end
             local ore=O.nearest(s,"ore")
             if mine and ore then
                 return "Your mines have run out of iron. Keep an outcrop beside a new mine for a steady supply.",
@@ -367,7 +415,9 @@ function O.advice(s,id,production)
             end
             return message,"trade","Trade","tool_trade"
         end
-        if recipe.need.log and C.spare(s,"log")<1 then return "Iron tools need logs. Choose steel tools to use charcoal instead.",find(s,"log") end
+        if recipe.need.log and C.spare(s,"log")<1 then
+            return gather(s,"log",1+C.reserve(s,"log")-s.stock.log,"Iron tools need logs. Choose steel tools to use charcoal instead.")
+        end
         if recipe.need.coal and C.spare(s,"coal")<2 then
             if C.spare(s,"log")>=1 then return "Steel tools need two charcoal. Switch to Iron tools to use a log instead.","supply:tools","Compare recipes","tools" end
             return "Steel tools need two charcoal per batch. Check the kiln and its deliveries.","supply:coal","Charcoal supply","coal"

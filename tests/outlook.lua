@@ -113,6 +113,58 @@ s.limits.meat=0;expect("food","stock:meat")
 s.limits.fish=0;expect("food","stock:fish")
 s.stock.roots=C.foodcap(s);expect("food","supply:plank")
 print("Manual targets, ingredient reserves, ore quotes, recipes, vacant posts and sowing deadlines passed")
+-- Follow a stopped smith's ore from a mark through assignment and delivery.
+-- A starred workplace takes even the last adult ahead of a reserved crew.
+do
+    s=G.new(7355)
+    build("smith",2,0)
+    s.stock.ore=0
+    local hut=s.map.bytype.gather[1]
+    hut.priority=true
+    for i=2,#s.people do s.people[i].away=true end
+    local k=O.nearest(s,"ore")
+    assert(E.mark(s,k,true));E.assign(s)
+    local note,key,_,_,site=O.advice(s,"tools")
+    assert(not s.map.queue[k].worker and key=="work" and site==hut.k and note:find("gold star"))
+    s.limits.tools=0
+    expect("tools","stock:tools")
+    s.limits.tools=nil
+    hut.priority=false;E.assign(s)
+    assert(s.map.queue[k].worker)
+    expect("tools","look:"..k)
+    for _=1,100 do
+        E.tick(s)
+        if not s.map.queue[k] then break end
+    end
+    assert(s.stock.ore==0 and s.map.cargo.ore==5)
+    expect("tools","stock:ore")
+end
+-- With a regular job and one crew already on another order, increasing the
+-- crew setting actually assigns a second worker. At the limit, free a post.
+for _,hands in ipairs({1,3}) do
+    s=G.new(7355)
+    build("cutter",2,0)
+    s.stock.log=0;s.policy.builders=hands
+    for i=hands+2,#s.people do s.people[i].away=true end
+    for _=1,hands do assert(E.mark(s,O.nearest(s,"stone"),true)) end
+    local k=O.nearest(s,"tree")
+    E.assign(s)
+    expect("firewood","look:"..k) -- A stone queue cannot supply logs.
+    assert(E.mark(s,k,true));E.assign(s)
+    assert(not s.map.queue[k].worker)
+    local note,key,_,_,site=O.advice(s,"firewood")
+    if hands==1 then
+        assert(key=="policy" and note:find("Work crews to 2"))
+        s.policy.builders=2
+    else
+        assert(key=="work" and site==s.map.bytype.gather[1].k)
+        assert(E.staff(s,s.map.build[site],-1))
+    end
+    E.assign(s)
+    assert(s.map.queue[k].worker)
+    expect("firewood","look:"..k)
+end
+print("Gathering advice follows starred jobs, reserved crews, active marks and deliveries")
 local n=tonumber(arg[1]) or 0
 local controls=arg[2]=="controls"
 local function react(t,action)
