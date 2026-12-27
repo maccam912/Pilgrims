@@ -18,6 +18,16 @@ function M.frame(a,k)
     local z=min(c.z,(bottom-top)/(width*.5),(right-left)/width)
     local x=C.clamp(c.x,(fx-fy)*72-(right-u.w*.5)/z,(nx-ny)*72-(left-u.w*.5)/z)
     local y=C.clamp(c.y,(fx+fy)*36-(bottom-u.h*.5)/z,(nx+ny)*36-(top-u.h*.5)/z)
+    -- At the tips of the valley an otherwise valid framing can put the
+    -- camera outside the playable diamond. The normal camera clamp would
+    -- then push a landing under the controls. Centre on the crossing there.
+    if math.abs(x)+2*math.abs(y)>144*(W.R-1) then
+        x=(nx+fx-2*ny)*36
+        y=(nx+fx+2*ny)*18
+        z=min(z,(u.w-2*left)/width,(2*bottom-u.h)*2/width,
+            (2*right-u.w)/width,(u.h-2*top)*2/width)
+    end
+    c.goal=nil;c.dx=0;c.dy=0
     if a.settings.still then c.x=x;c.y=y;c.z=z
     else c.goal={x,y,z} end
 end

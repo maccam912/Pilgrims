@@ -612,6 +612,36 @@ do
     tap("materials");tap("locate:log");assert(v.map.tiles[a.sel].kind=="tree")
     assert(not select(3,E.available(v,"camp")))
 end
+-- Clamping the camera at either end of the valley must leave room for
+-- the flags above the construction bar, even after selecting an outer tile.
+do
+    local Bridge=require("view.bridge")
+    local u=a.ui
+    for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
+        ww,hh=unpack(size);draw()
+        for seed=1,15 do
+            local probe={s=G.new(seed*7346,4),ui=u,settings={still=true}}
+            for _,row in ipairs({-63,63,-62,62,-61,61,-60,60}) do
+                local span=W.span(probe.s,W.key(1,row),true)
+                for _,k in ipairs({span.tiles[1],span.tiles[#span.tiles]}) do
+                    local x,y=W.xy(k)
+                    for _,z in ipairs({.56,1,1.68,2.38}) do
+                        for _,px in ipairs({-.3,0,.3}) do for _,py in ipairs({-.23,0,.23}) do
+                            local c={x=(x-y)*72+px*u.w/z,y=(x+y)*36+py*u.h/z,z=z,dx=10,dy=10}
+                            probe.camera=c
+                            F.clamp(c);Bridge.frame(probe,k);F.clamp(c)
+                            assert(c.dx==0 and c.dy==0 and not c.goal)
+                            for _,q in ipairs({span.near,span.far}) do
+                                local xx,yy=F.view(probe,W.xy(q))
+                                assert(xx>u.pad+80 and xx<u.w-u.pad-40 and yy>u.top+95 and yy<u.h-u.bottom-120)
+                            end
+                        end end
+                    end
+                end
+            end
+        end
+    end
+end
 -- Tap the opposite edges of a wide channel. The preview and the construction
 -- site must cover exactly the same four tiles, including in winter.
 do
