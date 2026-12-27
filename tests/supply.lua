@@ -83,6 +83,83 @@ growing.sown=1;growing.growth=.7;growing.priority=true
 ripe.sown=1;ripe.growth=1
 assert(O.plan(s,"roots",5).posts[1]==ripe)
 assert(Q.use(s,growing.k,"flax",1) and growing.next_crop=="flax" and growing.crop=="roots")
+-- A planting shift produces no logs. Follow the first sapling through a
+-- save, its last day of growth and the crew's first cut.
+do
+    local P=require("tests.play")
+    s=G.new(7346)
+    local k=W.key(2,0)
+    local trees=W.tree_options(s,k)
+    assert(#trees>0)
+    for _,t in ipairs(trees) do assert(E.mark(s,t,true)) end
+    assert(E.place(s,"forester",k))
+    local b=s.map.build[k]
+    local function idle(label)
+        local status,ready=Q.status(s,"log",E)
+        assert(status==label and not ready,status)
+        return select(2,Q.forester(s,b,E.block(s,b)))
+    end
+    P.run(s,2)
+    assert(b.done and b.staff==1 and idle("Planting"))
+    P.run(s,6)
+    assert(b.cycle>1 and not b.produced.log)
+    local due=math.huge
+    W.near(s,k,D.building.forester.radius,function(t)
+        if t.grows then due=math.min(due,t.grows) end
+    end)
+    assert(due<math.huge and idle("Tree in "..C.units(due-s.day,"day")):find("planting"))
+    s=G.restore(G.pack(s));b=s.map.build[k]
+    assert(E.staff(s,b,-1));idle("Paused")
+    assert(E.staff(s,b,1))
+    s.limits.log=0;E.assign(s);idle("Stock target met")
+    s.limits.log=nil;idle("Needs workers")
+    E.assign(s)
+    P.run(s,due-s.day-1)
+    assert(idle("Tree in 1 day"):find("matures in 1 day") and not b.produced.log)
+    P.run(s,1)
+    assert(select(2,Q.status(s,"log",E)))
+    P.run(s,3)
+    assert(b.produced.log>=6)
+end
+-- Distinguish blocked land and marked trees from a deliberate switch
+-- to planting only. Clearing a mark restores the live source at once.
+do
+    s=G.new(7346)
+    local b=build("forester",2,0)
+    local trees,ground=Q.tree_options(s,b)
+    for _,k in ipairs(trees) do assert(E.mark(s,k,true)) end
+    E.assign(s)
+    assert(Q.status(s,"log",E)=="Planting")
+    assert(select(2,Q.forester(s,b)):find("Unmark"))
+    assert(E.mark(s,trees[1],false) and select(2,Q.status(s,"log",E)))
+    assert(E.cycle(s,b) and Q.status(s,"log",E)=="Plant only")
+    assert(E.cycle(s,b) and select(2,Q.status(s,"log",E)))
+    assert(E.mark(s,trees[1],true) and Q.status(s,"log",E)=="Trees marked")
+    for _,k in ipairs(trees) do assert(E.mark(s,k,false));W.change(s,k,0) end
+    assert(Q.status(s,"log",E)=="No trees to cut")
+    assert(E.cycle(s,b))
+    for _,k in ipairs(trees) do s.tracks[k]=-1 end
+    for _,k in ipairs(ground) do s.tracks[k]=-1 end
+    E.assign(s)
+    assert(Q.status(s,"log",E)=="No planting space")
+    s.tracks[ground[1]]=nil
+    W.change(s,ground[1],s.day+7)
+    assert(Q.status(s,"log",E)=="Tree in 7 days")
+    assert(E.cycle(s,b) and Q.status(s,"log",E)=="No planting space")
+end
+-- Saplings across the river cannot be cut, even inside the work radius.
+do
+    s=G.new(7346)
+    local span=W.span(s,W.key(0,-1),true)
+    local b=build("forester",W.xy(span.near))
+    local trees,ground=Q.tree_options(s,b)
+    for _,k in ipairs(trees) do assert(E.mark(s,k,true)) end
+    assert(W.within(span.near,span.far,D.building.forester.radius))
+    W.change(s,span.far,s.day+1)
+    W.change(s,ground[1],s.day+8)
+    E.assign(s)
+    assert(Q.status(s,"log",E)=="Tree in 8 days")
+end
 -- Trees already marked for builders cannot feed a forester's guild order.
 s=G.new(7346)
 local close=build("forester",2,0)

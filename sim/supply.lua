@@ -65,6 +65,47 @@ end
 function Q.tree_options(s,b)
     return W.tree_options(s,b.k)
 end
+-- A planting shift makes no logs. Count down to the next usable tree
+-- without promising when a crew will cut or deliver it.
+function Q.forester(s,b,wait)
+    if not b or b.type~="forester" or not b.done then return end
+    local trees,empty=Q.tree_options(s,b)
+    if #trees>0 and b.recipe~=2 then return end
+    local far=s.map.tiles[b.k].far
+    local nextTree,marked
+    W.near(s,b.k,D.building.forester.radius,function(t)
+        if t.far~=far or t.wet or t.site or s.map.build[t.k] or s.roads[t.k] then return end
+        if s.map.queue[t.k] then
+            if t.kind=="tree" then marked=true end
+        elseif t.kind=="sapling" and t.grows then
+            nextTree=min(nextTree or t.grows,t.grows)
+        end
+    end)
+    local remaining=nextTree and C.units(nextTree-s.day,"day")
+    local growth=remaining and "The next tree matures in "..remaining.."."
+    local blocked=wait~="Waiting for trees" and wait
+    if not wait and b.staff<1 then blocked="Needs workers" end
+    if b.recipe==2 then
+        return blocked or "Plant only","Plant only yields no logs. Choose a cutting method."..(growth and " "..growth or "")
+    end
+    local planting=not blocked and b.recipe==1 and #empty>0
+    if growth then
+        if marked then growth=growth.." Unmark a tree to allow an earlier cut." end
+        return blocked or "Tree in "..remaining,planting and "The crew is planting. "..growth or growth
+    end
+    if marked then
+        return blocked or (planting and "Planting" or "Trees marked"),
+            "Nearby trees are marked for gathering. Unmark a tree to let the forester cut it."
+    end
+    if #empty==0 then
+        return blocked or "No planting space","Leave open ground near the forester for new trees."
+    end
+    if b.recipe==3 then
+        return blocked or "No trees to cut","Clear-cut leaves no saplings. Use Thin & plant to grow new trees."
+    end
+    return blocked or "Planting",planting and "The crew is planting saplings. Logs must wait for a mature tree."
+        or "The crew must plant saplings before it can harvest logs."
+end
 function Q.field_status(s,b)
     local day=s.day%96
     if day>=72 then return "Winter rest" end
@@ -192,11 +233,16 @@ function Q.status(s,id,work)
         if tech and not s.tech[tech] then return "Learn "..D.tech[tech].name end
         return "Build "..D.building[r.kind].name:lower()
     end
-    if not Q.matches(b,r) then
+    -- A forester set to Plant only can still report when the trees mature.
+    if not Q.matches(b,r) and b.type~="forester" then
         if b.type=="field" and b.next_crop==id then return "Next spring" end
         return "Change recipe"
     end
     local reason=work.block(s,b,id)
+    if b.type=="forester" then
+        local state=Q.forester(s,b,reason)
+        if state then return state end
+    end
     if reason then return reason end
     if b.staff<1 then return "Needs workers" end
     return D.building[b.type].name.." working",true

@@ -23,6 +23,7 @@ local function recipe(a,f,x,y,w)
     local items=#f.inputs
     local yc=y+358
     local ox=x+w-70
+    local output=f.output and "+"..f.output or "Harvest"
     if items>0 then
         local width=w-187
         local step=min(91,315/items)
@@ -52,12 +53,18 @@ local function recipe(a,f,x,y,w)
         local kind=B.source(f.kind,f.id)
         u:figure(kind,x+w*.304,yc-39,155)
         u:icon("arrow",x+w*.623,yc-39,42,B.gold)
-        u:wrap(f.building.desc,mid,yc+69,w-45,21,B.sub,"regular","center",3,26)
+        local desc=f.building.desc
+        local b=f.example
+        if f.kind=="forester" and b and (Q.matches(b,f.route) or b.recipe==2) then
+            local _,advice=Q.forester(s,b,E.block(s,b))
+            if advice then desc=advice;output=f.output.." per cut" end
+        end
+        u:wrap(desc,mid,yc+69,w-45,21,B.sub,"regular","center",3,26)
         yc=yc-39
     end
     u:box("glow",ox,yc-14,153,158,"FFF5C1",.81)
     u:icon(f.id,ox,yc-22,94)
-    u:text(f.output and "+"..f.output or "Harvest",ox,yc+53,26,B.light,"bold",nil,132)
+    u:text(output,ox,yc+53,26,B.light,"bold",nil,132)
     u:hit("stock:"..f.id,ox,yc,137,164,nil,nil,"Production target")
     local free=floor(C.spare(s,f.id))
     local reserve=C.reserve(s,f.id)
@@ -163,6 +170,9 @@ local function works(a,f,x,y,w)
         if not matched then
             label=f.kind=="field" and D.item[b.crop].name or f.building.recipes[b.recipe].label
             col=B.sub
+        elseif b.type=="forester" then
+            local state=Q.forester(s,b,wait)
+            if state then label=state;col=B.gold end
         end
         u:text(label,x+19,yy-21,21,col,"bold","left",w-188)
         local px,py=W.xy(b.k)
