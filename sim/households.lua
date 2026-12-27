@@ -58,6 +58,25 @@ local function space(b,group)
     for _,p in ipairs(group) do if p.home~=b.k then need=need+1 end end
     return need
 end
+-- A newborn may be housed elsewhere while a parent keeps a fixed address.
+-- A split household can release that pin or move together, never pin by mistake.
+function H.shared_home(s,group)
+    local b=s.map.build[group[1].home]
+    local pinned=false
+    for _,p in ipairs(group) do
+        if b and p.home~=b.k then b=nil end
+        if p.pinned then pinned=true end
+    end
+    return b,pinned
+end
+function H.pin(s,p,keep)
+    if not p then return false,"Choose a resident" end
+    local group=H.group(s,p)
+    local b=H.shared_home(s,group)
+    if keep and not (b and b.done and D.building[b.type].beds) then return false,"Choose a home for everyone first" end
+    for _,q in ipairs(group) do q.pinned=keep and b.k or nil end
+    return true,keep and "Home pinned" or "May move into new warmer homes"
+end
 function H.addresses(s,p)
     local group=H.group(s,p)
     local list={}

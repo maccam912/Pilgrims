@@ -162,9 +162,8 @@ function M.act(a,key,arg,x,y)
         a.camera.z=choices.path==2 and .84 or 1.12
         a.camera.x=(xx-yy)*72;a.camera.y=(xx+yy)*36-13
         a.camera.goal=nil
-    elseif key=="unpin_home" then
-        for _,p in ipairs(G.homes.group(s,C.getperson(s,a.person))) do p.pinned=nil end
-        a:toast("May move into new warmer homes");a:changed()
+    elseif key=="pin_home" or key=="unpin_home" then
+        if a:result(G.homes.pin(s,C.getperson(s,a.person),key=="pin_home")) then a:changed() end
     elseif action=="relocate" then
         local p=C.getperson(s,a.person)
         if a:result(G.homes.move(s,p,n)) then

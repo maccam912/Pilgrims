@@ -95,8 +95,18 @@ function M.move_home(a)
     local skill,path=a.topic.skill,a.topic.path
     local r=K.get(s,skill)
     local list,group=a.topic.list,a.topic.group
-    local x,y,w,h,cx=B.start(a,"Choose a home",1010,639,"home",C.units(#group,"person","people"))
+    local current,pinned=H.shared_home(s,group)
+    local status=C.units(#group,"person","people")
+    if pinned then status=status..(current and "  ·  PINNED" or "  ·  PARTLY PINNED")
+    elseif current then status=status.."  ·  AUTO MOVES" end
+    local x,y,w,h,cx=B.start(a,"Choose a home",1010,639,"home",status)
     local note=group[1].name..(#group>1 and " and "..C.units(#group-1,"child","children") or "")
+    if current then
+        local xx,yy=W.xy(current.k)
+        note=note.."   ·   "..D.building[current.type].name.." ("..xx..", "..yy..")"
+    else
+        note=note..(#group>1 and "   ·   No shared home" or "   ·   No bed")
+    end
     u:text(note,cx,y+120,26,B.light,"serif","center",w-72)
     local message="Chosen homes stay fixed. Distance is measured from work, or the hall if idle."
     if skill then
@@ -124,7 +134,8 @@ function M.move_home(a)
         B.button(a,"relocate:"..b.k,x+w-132,yy,154,60,"Move","home","green")
     end
     if #list==0 then u:wrap("No other home has enough free beds. Build more housing to move this family together.",cx,y+311,w*.65,26,B.sub,"regular","center",3,32) end
-    if group[1].pinned then B.button(a,"unpin_home",x+162,y+h-57,248,65,"Allow upgrades","loop") end
+    if pinned then B.button(a,"unpin_home",x+162,y+h-57,248,65,"Allow upgrades","loop")
+    elseif current then B.button(a,"pin_home",x+162,y+h-57,248,65,"Keep this home","home","green") end
     B.button(a,"browse:cabin",x+w-159,y+h-57,242,65,"Build housing","cabin")
     B.done(a)
 end

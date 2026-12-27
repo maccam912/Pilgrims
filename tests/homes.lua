@@ -69,6 +69,41 @@ local r=H.relatives(s,C.getperson(s,12))
 assert(r[1].p==migrant and r[1].province==2)
 validate(s)
 print("Stable beds, family lessons, pinning, relocation, deaths, parents and cross-valley relatives passed")
+-- The starting family can keep its cabin without a single spare bed. Either
+-- record controls the whole household, even after saving and loading.
+for _,id in ipairs({1,11}) do
+    local town=G.new(7346)
+    local parent,child=town.people[1],town.people[11]
+    local home=parent.home
+    assert(home==child.home and #H.addresses(town,child)==0)
+    local before=town.map.build[home].residents
+    assert(H.pin(town,town.people[id],true))
+    assert(parent.pinned==home and child.pinned==home and town.map.build[home].residents==before)
+    town=G.restore(G.pack(town))
+    parent,child=town.people[1],town.people[11]
+    local current,kept=H.shared_home(town,H.group(town,child))
+    assert(current.k==home and kept)
+    build(town,"house");build(town,"house")
+    assert(parent.home==home and child.home==home)
+    assert(H.pin(town,id==1 and child or parent,false))
+    assert(not parent.pinned and not child.pinned)
+    local nextHome=build(town,"house")
+    assert(parent.home==nextHome.k and child.home==nextHome.k)
+    validate(town)
+end
+do
+    local town=G.new()
+    local alone
+    for _,q in ipairs(town.people) do
+        if q.home==0 then
+            assert(not H.pin(town,q,true) and not q.pinned)
+        elseif #H.group(town,q)==1 then alone=q end
+    end
+    assert(alone and H.pin(town,alone,true) and alone.pinned==alone.home)
+    assert(H.pin(town,alone,false) and not alone.pinned)
+    validate(town)
+end
+print("Keeping an existing home from parent and child records, restoring and allowing upgrades passed")
 -- A closer cabin must not hide a suitable stone house from a growing family.
 for _,scenario in ipairs({"move","pinned","no room","reunite"}) do
     local town=G.new(7346)
@@ -113,6 +148,10 @@ for _,scenario in ipairs({"move","pinned","no room","reunite"}) do
         local built=place("house",-13)
         if scenario=="pinned" then
             assert(parent.home==first.k and baby.home==cabin.k and parent.pinned==first.k)
+            local shared,pinned=H.shared_home(town,H.group(town,baby))
+            assert(not shared and pinned)
+            assert(not H.pin(town,baby,true) and not baby.pinned and parent.pinned==first.k)
+            assert(H.pin(town,baby,false) and not parent.pinned)
         else
             assert(parent.home==built.k and baby.home==parent.home)
         end
