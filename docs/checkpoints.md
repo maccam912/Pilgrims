@@ -290,3 +290,11 @@ In Android 15, started with no planks and pinned the bridge at (7, −2). Follow
 - Community 1026 resumed Loam with the far field 45% sown. Added a farmer and took 18 charcoal from the old kiln. Followed the last tool to Supply, pinned a mine at (2, −3) and gathered the missing six stone. Pause when ready fired at eight. The urgent mine was staffed by Summer 2. By Summer 10 there were 12 tools and the field had reached 89% growth.
 - The Mistwater campaign on map 843912 completed all 78 chapters across 13 towns. Residents delivered 260 shipments over 1,646 town winters, with 1,593 prosperous years. One 39-tile survey in Glass Tarn supplemented natural paths.
 - All 32 local suites passed, including 8,724 GUI frames. Verified the signed update over 1.33 and resumed Kingswood in the third slot.
+
+## A clear approach · Android 1.35.0
+
+- In 48 towns, automatic paths respected every opt-out across 192 seasonal checks. All 800 formation dates matched and no tracks appeared on bridge decks. The bridge inspector’s suggested route crossed a protected square in all 48 targeted cases. It now [detours around the leaf](kept-clear.png) in all 48. Drew across the square by hand and undid the stroke in each town. Keep clear survived all 48.
+- On Android, followed [View landing](landing.png) to a protected bank, allowed paths there and surveyed six tiles around a different protected square. A mill roof hid the leaf in the first preview. Moved the marker above roofs. In the 43 cases where the player built a storehouse on a protected tile, the Path book found the route again and demolition restored all 43 opt-outs.
+- Before the change foresters blocked 16 of 48 far approaches and 35 of 37 home approaches with saplings. Replayed both sets with zero obstructions. Pinning the first crossing also prevented 34 conflicts in 37 planting trials. Existing saplings finish growing. In the old save the inspector showed 21 days and led to the far bank.
+- Community 1027 resumed the field at 89% growth. [Furrow and sheaf](loam-harvest.png) completed by Summer 19. Pinned a market with no stone in store, gathered six stone and ordered it at (−2, 2). Saved on Summer 23.
+- All 32 suites passed with 8,735 GUI frames. Verified the signed update over 1.34 and reopened Kingswood.
