@@ -43,15 +43,17 @@ end
 
 -- The rendered shore is continuous and can fall between a tile centre
 -- and its edge. Short timber aprons join the end boards to dry ground.
-function M.apron(u,s,k,x,y,z,snow)
+function M.apron(u,s,k,x,y,z,snow,image)
     local span=W.span(s,k)
     local function endpiece(dir)
-        local length=.77-s.map.tiles[k+dir].shore
-        if length<=0 then return end
-        local offset=dir*(.47+length*.5)
-        local px,py=x+offset*72*z,y+offset*36*z
-        u:box("beam",px,py,86*length*z,30*z,"543522",1,nil,-26.565)
-        u:box("beam",px,py-2*z,85*length*z,23*z,snow and "E2E5E3" or "C18B54",1,nil,-26.565)
+        -- Fourteen boards per full tile. Add three at a time until the
+        -- last board rests at least an eighth of a tile past the shore.
+        local step=3/14
+        local count=math.ceil((.625-s.map.tiles[k+dir].shore)/step)
+        for i=1,count do
+            local offset=dir*(.5+(i-.5)*step)
+            image(u,snow and "apron_snow" or "apron",x+offset*72*z,y+offset*36*z,z)
+        end
     end
     if k==span.near+1 then endpiece(-1) end
     if k==span.far-1 then endpiece(1) end
@@ -65,7 +67,7 @@ function M.preview(a,view,image)
         local x,y=view(a,W.xy(k))
         u:box("lozenge",x,y,144*z,72*z,"7BF0AC",.54)
         u:box("tileline",x,y,146*z,73*z,"F6FFC5",.98)
-        M.apron(u,s,k,x,y,z,snow)
+        M.apron(u,s,k,x,y,z,snow,image)
     end
     for _,k in ipairs(span.tiles) do
         local x,y=view(a,W.xy(k))

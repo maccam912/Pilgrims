@@ -607,26 +607,45 @@ BUILDINGS.update({f.__name__:f for f in [field,orchard,fold,hives,mill,kiln,smit
 BUILDINGS.update({'rootsplot':lambda:field('roots'),'flaxplot':lambda:field('flax'),'furrows':lambda:field(stage=0),'greenplot':lambda:field(stage=.47)})
 for step in range(1,12):BUILDINGS['mill%02d'%step]=lambda t=step:mill(t)
 
-def wheel(x,y,z,r,steps=12,width=.56,plank=True):
+def wheel(x,y,z,r,steps=12,width=.56,plank=True,angle=0):
     pole((x-width*.89,y,z),(x+width*.89,y,z),r*.12,TIMBER,12)
     for i in range(steps):
-        a=i*2*pi/steps
+        a=i*2*pi/steps+angle
         yy=y+cos(a)*r
         zz=z+sin(a)*r
         if i%2==1:beam((x,y,z),(x,yy,zz),r*.115,'A06534')
         for s in [-1,1]:box(x+s*width*.44,yy,zz,.11,r*2.1*sin(pi/steps),r*.14,'60331E',(a+pi/2,0,0))
         if plank:box(x,yy,zz,width,.109,r*.31,'AB6635',(a+pi/2,0,0))
-def sawyer():
+def sawyer(step=0):
+    # Only the wheel and blade move. Keep every shingle and plank in place.
+    random.seed("sawyer")
     old=shift(-.64,.511)
     scaffold(3.35,3.03,2.724)
     roof(3.46,3.12,2.741,1.55,BARK)
     logs(0,.42,0,5,.26,1.76)
     restore(old)
-    wheel(1.771,.58,1.715,1.526,16,.99)
+    angle=step*pi/32
+    wheel(1.771,.58,1.715,1.526,16,.99,angle=angle)
     for i in range(6): box(-.55,-1.842,.14+i*.19,4.131,.747,.177,choice(THATCH),(0,0,rand(-.07,.07)))
     for i in [-1,1]:
         box(-.61+i*.738,-.851,1.31,.165,.158,2.234,TIMBER)
-    box(-.61,-.87,1.8,.16,.71,1.51,'98AEB7')
+    box(-.61,-.87,1.8-.45*sin(angle*8),.16,.71,1.51,'98AEB7')
+    # Masonry millrace. The lower paddles run just below the surface.
+    box(1.77,.58,.083,1.56,4.23,.29,'1D727E')
+    for side in (-1,1):
+        for j in range(6):
+            x=1.77+side*.84
+            y=.58+(j-2.5)*.719
+            box(x,y,.127,.242,.697,.52,choice(['6C7070','827D74','AFA994']))
+            if winter():box(x,y,.424,.252,.657,.096,SNOW)
+    for j in range(11):
+        # Two paddle impacts per eight-frame cycle.
+        f=(step/4+j*.37)%1
+        x=1.77+.57*cos(j*2.46)
+        y=.62+1.94*f
+        box(x,y,.244+.043*sin(f*pi),.119,.38-.21*f,.051,'9CE9E6' if j%2 else 'DAFFFF')
+        blob(x,y,.27+.31*sin(f*pi),.067,.094,.069,'DBF8EA',.08)
+for step in range(1,8):BUILDINGS['sawyer%02d'%step]=lambda t=step:sawyer(t)
 def weave():
     old=shift(-.79,.68)
     lodge(3.12,3.42,2.77,1.51,SAGE,IVORY,True,'5D727D')

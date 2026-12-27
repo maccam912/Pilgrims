@@ -169,7 +169,34 @@ def person(costume,back,step):
         blob(0,.146,2+lift,.487,.444,.368,IVORY if costume!=5 else cloth,.051,2)
         blob(0,.412,1.775+lift,.243,.245,.326,hair,.05,2)
     restore(old)
-WILDS={'fir1':lambda:fir(0),'fir2':lambda:fir(1),'fir3':lambda:fir(2),'oak':lambda:oak(0),'birch':lambda:oak(1),
+def apron():
+    # Three boards with the same spacing and edge beams as the bridge.
+    for i in (-1,0,1):
+        x=i*6/14
+        box(x,0,.095,6/14-.016,2.64,.21,choice(WOOD))
+        for side in (-1,1):
+            box(x,side*1.28,-.089,.456,.22,.246,TIMBER)
+            if winter():box(x,side*1.07,.235,.4,rand(.28,.48),.07,SNOW)
+
+def jetty(count):
+    # Both ends tie into the fishing shed's 46 cm boardwalk. Alternate
+    # lengths keep the timber at the same scale on shallow and deep banks.
+    length=count*.38
+    for side in (-1,1):
+        box(0,side*.754,.23,length,.19,.28,TIMBER)
+        for end in (-1,1):
+            x=end*(length*.5-.27)
+            y=side*.94
+            cyl(x,y,.19,.143,1.42,TIMBER)
+            for z in (.59,.71):cyl(x,y,z,.159,.081,'DAAD6C')
+            cyl(x,y,.94,.151,.095,SNOW if winter() else 'F8CD88')
+    for j in range(count):
+        x=(j+.5)*.38-length*.5
+        box(x,0,.46,.357,rand(1.84,1.94),.2,choice(WOOD))
+        if winter():box(x,.32,.583,.35,rand(.77,1.25),.061,SNOW)
+
+WILDS={'apron':apron,'jettyshort':lambda:jetty(6),'jetty':lambda:jetty(10),'jettylong':lambda:jetty(15),
+       'fir1':lambda:fir(0),'fir2':lambda:fir(1),'fir3':lambda:fir(2),'oak':lambda:oak(0),'birch':lambda:oak(1),
        'russet':lambda:oak(1,True),'golden':lambda:oak(0,True),'boulder':rocks,'ironstone':lambda:rocks(True),
        'flowers':lambda:flowers(0),'bush':lambda:flowers(1),'pebble':lambda:flowers(2),'reeds':lambda:flowers(3),
        'deer':stag,'ruin':ruin,'passx':lambda:steps(0),'passy':lambda:steps(1)}

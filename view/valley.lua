@@ -5,6 +5,7 @@ local masks=require("view.shapes")
 local V=require("sim.wards")
 local Survey=require("view.survey")
 local Bridge=require("view.bridge")
+local River=require("view.riverfront")
 local ridge=require("view.ridges")
 local Wildlife=require("view.wildlife")
 local Light=require("view.light")
@@ -127,11 +128,14 @@ local function visual(s,b,anim)
         if b.growth<.71 then return "greenplot" end
         return b.crop=="grain" and "field" or b.crop.."plot"
     end
-    if b.type=="mill" and b.staff>0 then
-        local t=floor(anim*10)%12
-        if t>0 then return string.format("mill%02d",t) end
+    if b.type=="mill" or b.type=="sawyer" then
+        return River.frame(s,b,anim)
     end
     return b.type
+end
+local function jetty(u,s,t,x,y,z,snow,tint,alpha)
+    local id,offset=River.jetty(s,t,snow)
+    if id then image(u,id,x+72*offset*z,y+36*offset*z,z,false,tint,alpha) end
 end
 local function art(s,t,anim,snow)
     local b=s.map.build[t.k]
@@ -308,13 +312,11 @@ local function live(a,s,u,c)
             if t then
                 local sx,sy=u.w*.5+(j*72-c.x)*z,u.h*.5+(i*36-c.y)*z
                 local b=m.build[k]
-                local id,scale=art(s,t,a.walktime,snow)
+                local id,scale=art(s,t,a.scenery or 0,snow)
                 if not b and id and t.kind~="ridge" and not t.site then
                     sx=sx+z*(t.flavor-.5)*28;sy=sy+z*(t.alt-.5)*17
                 end
-                if b and b.type=="bridge" then
-                    Bridge.apron(u,s,k,sx,sy,z,snow)
-                elseif b and not t.wet then
+                if b and not t.wet then
                     if street then
                         u:box("lozenge",sx,sy,138*z,68*z,b.done and "284139" or "964C2F",.87)
                     else
@@ -421,6 +423,11 @@ local function live(a,s,u,c)
                 -- foreground roofs. Adjacent streets keep their full colour.
                 local obscures=min(1,((a.follow and 28 or 53)-dx/z)/25,((watched.fade and 38 or 26)-dy/z)/24)
                 if obscures>0 then alpha=alpha*(1-(watched.fade and .85*watched.fade or .81)*obscures) end
+            end
+            if b and b.type=="bridge" then
+                Bridge.apron(u,s,k,x,y,sz,snow,image)
+            elseif b and b.done and b.type=="fish" and not street then
+                jetty(u,s,t,x,y,sz,snow,tint,alpha)
             end
             image(u,id,x,y,sz,false,tint,alpha)
             if not b and t.kind=="tree" then Air.leaves(a,u,id,x,y,sz,t) end
@@ -546,6 +553,9 @@ function F.draw(a)
         local ok=W.allowed(s,a.tool,a.sel)
         local clr=ok and "93FFB1" or "FF8270"
         u:box("lozenge",x,y,144*c.z,72*c.z,clr,.41)
+        if ok and a.tool=="fish" then
+            jetty(u,s,s.map.tiles[a.sel],x,y,c.z,false,clr,.82)
+        end
         image(u,a.tool,x,y,c.z,false,clr,.82)
         u:box("tileline",x,y,146*c.z,73*c.z,clr,1)
     end

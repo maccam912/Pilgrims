@@ -3,6 +3,8 @@ inner_padding: 0
 margin: 0
 images { image: "/assets/sprites/apothecary.png" }
 images { image: "/assets/sprites/apothecary_snow.png" }
+images { image: "/assets/sprites/apron.png" }
+images { image: "/assets/sprites/apron_snow.png" }
 images { image: "/assets/sprites/artificers.png" }
 images { image: "/assets/sprites/artificers_snow.png" }
 images { image: "/assets/sprites/bakery.png" }
@@ -254,6 +256,12 @@ images { image: "/assets/sprites/inkshop.png" }
 images { image: "/assets/sprites/inkshop_snow.png" }
 images { image: "/assets/sprites/ironstone.png" }
 images { image: "/assets/sprites/ironstone_snow.png" }
+images { image: "/assets/sprites/jetty.png" }
+images { image: "/assets/sprites/jetty_snow.png" }
+images { image: "/assets/sprites/jettylong.png" }
+images { image: "/assets/sprites/jettylong_snow.png" }
+images { image: "/assets/sprites/jettyshort.png" }
+images { image: "/assets/sprites/jettyshort_snow.png" }
 images { image: "/assets/sprites/kiln.png" }
 images { image: "/assets/sprites/kiln_snow.png" }
 images { image: "/assets/sprites/lamp.png" }
@@ -422,6 +430,20 @@ images { image: "/assets/sprites/sailmaker_snow.png" }
 images { image: "/assets/sprites/saltpan.png" }
 images { image: "/assets/sprites/saltpan_snow.png" }
 images { image: "/assets/sprites/sawyer.png" }
+images { image: "/assets/sprites/sawyer01.png" }
+images { image: "/assets/sprites/sawyer01_snow.png" }
+images { image: "/assets/sprites/sawyer02.png" }
+images { image: "/assets/sprites/sawyer02_snow.png" }
+images { image: "/assets/sprites/sawyer03.png" }
+images { image: "/assets/sprites/sawyer03_snow.png" }
+images { image: "/assets/sprites/sawyer04.png" }
+images { image: "/assets/sprites/sawyer04_snow.png" }
+images { image: "/assets/sprites/sawyer05.png" }
+images { image: "/assets/sprites/sawyer05_snow.png" }
+images { image: "/assets/sprites/sawyer06.png" }
+images { image: "/assets/sprites/sawyer06_snow.png" }
+images { image: "/assets/sprites/sawyer07.png" }
+images { image: "/assets/sprites/sawyer07_snow.png" }
 images { image: "/assets/sprites/sawyer_snow.png" }
 images { image: "/assets/sprites/school.png" }
 images { image: "/assets/sprites/school_snow.png" }
