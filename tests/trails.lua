@@ -109,6 +109,31 @@ do
     print("Healthy population, available scouts and idle-first selection passed")
 end
 do
+    -- The party takes provisions. Do not hide a low pantry behind yesterday's
+    -- hunger or advise heating the house of someone still away.
+    local s=G.new()
+    place(s,"camp",2)
+    local ok,_,p,q=S.can_travel(s,1)
+    assert(ok)
+    p.hunger=.4;p.cold=.5;p.health=86
+    q.hunger=.3
+    assert(S.travel(s,1))
+    s=reload(s)
+    for _,id in ipairs(G.data.food) do s.stock[id]=0 end
+    s.stock.roots=C.consumption(s)*5
+    local m,t=C.summary(s),G.life.care(s)
+    assert(m.away==2 and m.hungry==0 and m.freezing==0 and m.chilled==0)
+    assert(t.hungry==0 and t.cold==0 and #t.patients==0)
+    local alert
+    for _,a in ipairs(G.warnings(s)) do if a.icon=="food" then alert=a.text end end
+    assert(alert and alert:find("days of food"))
+    P.run(s,S.routes[1].days,function() return 0 end)
+    p=C.getperson(s,p.id)
+    assert(not p.away and p.hunger==.4 and p.cold==.5)
+    assert(C.summary(s).hungry>=2 and G.life.care(s).cold>=1)
+    print("Household alerts exclude scouts until they return")
+end
+do
     -- In older saves a scout might already be away with a load. The original
     -- party and its payment stand. The courier finishes once they return.
     local s,p=courier()

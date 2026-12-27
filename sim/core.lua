@@ -245,11 +245,14 @@ function C.summary(s)
             elseif p.job<0 or s.map.build[p.job] and not s.map.build[p.job].done then m.builders=m.builders+1
             else m.workers=m.workers+1 end
         end
-        if p.cold>.16 then m.freezing=m.freezing+1 end
-        if p.cold>0 and not p.away then m.chilled=m.chilled+1 end
-        if p.hunger>.16 then m.hungry=m.hungry+1 end
+        -- A scout's last meal and exposure are frozen until the party returns.
+        if not p.away then
+            if p.cold>.16 then m.freezing=m.freezing+1 end
+            if p.cold>0 then m.chilled=m.chilled+1 end
+            if p.hunger>.16 then m.hungry=m.hungry+1 end
+            if p.sick>0 then m.sick=m.sick+1 end
+        end
         if p.coat>0 then m.clothed=m.clothed+1 end
-        if p.sick>0 then m.sick=m.sick+1 end
         m.hp=m.hp+p.health
     end
     m.hp=m.hp/max(1,#s.people)

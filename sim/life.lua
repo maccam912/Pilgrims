@@ -66,16 +66,16 @@ function L.care(s)
     -- Keep the order of treatment at dawn separate from display order.
     for i=#s.people,1,-1 do
         local p=s.people[i]
-        if p.sick>0 then
-            t.sick=t.sick+1
-            if p.treated then t.treated=t.treated+1 end
-            local id=remedy(p,s.stock.tonic-t.tonics)
-            if id=="tonic" then t.tonics=t.tonics+1
-            elseif id=="herbs" then t.herbs=t.herbs+1 end
-        end
-        if p.hunger>0 then t.hungry=t.hungry+1 end
-        if p.cold>0 then t.cold=t.cold+1 end
-        if p.sick>0 or p.hunger>0 or p.cold>0 or p.health<100 then
+        if not p.away and (p.sick>0 or p.hunger>0 or p.cold>0 or p.health<100) then
+            if p.sick>0 then
+                t.sick=t.sick+1
+                if p.treated then t.treated=t.treated+1 end
+                local id=remedy(p,s.stock.tonic-t.tonics)
+                if id=="tonic" then t.tonics=t.tonics+1
+                elseif id=="herbs" then t.herbs=t.herbs+1 end
+            end
+            if p.hunger>0 then t.hungry=t.hungry+1 end
+            if p.cold>0 then t.cold=t.cold+1 end
             t.patients[#t.patients+1]=p
         end
     end

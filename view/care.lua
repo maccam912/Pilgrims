@@ -79,7 +79,7 @@ function Care.draw(a)
     local split=x+w*.536
     local lw=split-left-24
     local mid=left+lw/2
-    u:text("Residents",left,y+124,28,B.light,"serif","left",lw*.47)
+    u:text(s.trip and "At home" or "Residents",left,y+124,28,B.light,"serif","left",lw*.47)
     local summary=t.sick.." sick   ·   "..t.treated.." treated"
     if t.sick==0 then summary=t.hungry.." hungry   ·   "..t.cold.." cold" end
     u:text(summary,left+lw,y+124,21,B.sub,"bold","right",lw*.54)
@@ -98,7 +98,7 @@ function Care.draw(a)
     end
     if #t.patients==0 then
         u:icon("well",mid,y+310,112)
-        u:text("Everyone is well.",mid,y+410,26,B.green,"serif")
+        u:text(s.trip and "Everyone at home is well." or "Everyone is well.",mid,y+410,26,B.green,"serif")
     end
     u:rect(split,y+h*.553,2,h-151,B.edge,.92)
     local rx=split+27
