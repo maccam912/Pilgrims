@@ -47,7 +47,9 @@ Open Stores, select a good, then choose [Supply](docs/supply.png). Each material
 
 Tap a [workshop sign](docs/ore-sign.png) and follow the missing ingredient to its source. A [full granary](docs/pier-stores.png) can stop every pier even if you have very little fish. Out of tools and short of ore? Check [Store forecast → Tools](docs/tools-rescue.png). Tap a marked resource to check the [worker and progress](docs/gather-order.png). If no one can take the order, review job priorities or reserve more hands for work crews. A blast furnace can turn two steel and a plank into seven tools.
 
-Try [Find site](docs/lodge-site.png) for a hunting lodge, gathering hut, herbalist or forester. Compare the nearby trees and the walk to storage before you build. When a forester runs out of trees, tap the building to see [when the saplings will mature](docs/forest-regrowth.png).
+When placing a [market or well](docs/market-reach.png), green numbers count the people gaining access and brown numbers show households already served. The morale estimate counts only the additional benefit. Check the [resident goal](docs/visitor-date.png) in the charter for the next visit and how many beds to build.
+
+Try [Find site](docs/lodge-site.png) for a hunting lodge, gathering hut, herbalist or forester. Compare the nearby trees and the walk to storage before you build. Choose [Plant only](docs/plant-only.png) to find space for new trees. When a forester runs out of trees, tap the building to see [when the saplings will mature](docs/forest-regrowth.png).
 
 For mines and quarries, [Find site](docs/mine-site.png) suggests ground near an outcrop with a short walk to storage. Gold markers show which deposits support that spot. Tap another tile to compare. The site is only a preview until you choose Build. If you pin it, path surveys spare its last outcrop. You can still [gather the rock yourself](docs/pinned-ore.png) and choose another site.
 

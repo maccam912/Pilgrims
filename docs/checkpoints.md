@@ -298,3 +298,11 @@ In Android 15, started with no planks and pinned the bridge at (7, −2). Follow
 - Before the change foresters blocked 16 of 48 far approaches and 35 of 37 home approaches with saplings. Replayed both sets with zero obstructions. Pinning the first crossing also prevented 34 conflicts in 37 planting trials. Existing saplings finish growing. In the old save the inspector showed 21 days and led to the far bank.
 - Community 1027 resumed the field at 89% growth. [Furrow and sheaf](loam-harvest.png) completed by Summer 19. Pinned a market with no stone in store, gathered six stone and ordered it at (−2, 2). Saved on Summer 23.
 - All 32 suites passed with 8,735 GUI frames. Verified the signed update over 1.34 and reopened Kingswood.
+
+## Homes and neighbours · Android 1.36.0
+
+- Compared 2,040 market and well previews to the village morale ledger, including 1,168 overlaps and 699 sites outside the reach of any resident. All matched. In a 12-person town on Android a [second market](market-reach.png) reached eight additional residents. The ledger showed six points, up from two.
+- Replayed 32 maps with [Plant only](plant-only.png). Suggested sites averaged 26.6 saplings after 16 days in new towns and 27.4 in cleared towns, up from 19.2 and 11.8. Clear-cut suggestions require trees. Manually placed sites can still wait for trees to grow.
+- At 15 residents and 16 beds, followed the [18-person goal](visitor-date.png) to a cabin, then to the crew and finally to visitor policy. Two of eight campaign towns reached 18 people 33 days sooner. Three reached 30 people 24 to 39 days earlier. In a separate Loam save, Auto declined visitors because food for day 21 would spoil. Verified the reason survived a reload.
+- In Foxmere, the second plot had flax scheduled while the first grew roots. Supply now shows Next spring. In Community 1028, completed the market, built two cabins and welcomed Adrien and Basil. Saved Loam on Autumn 15 with 14 residents and 20 beds.
+- All 32 local suites passed with 8,746 GUI frames. Rechecked arrivals and charter guidance after refining the spoilage notice. Verified and installed the signed update over 1.35 and reopened Kingswood.
