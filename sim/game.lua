@@ -86,6 +86,12 @@ function G.restore(s)
     if not s.snowpack then s.snowpack=C.snowcover(s) end
     W.restore(s);G.almanac.init(s); C.house(s)
     G.keepsakes.reconcile(s);E.assign(s);L.morale(s,true)
+    -- Older towns could fall at the thaw before the year's subtotal
+    -- was settled. Close it while the town is still marked lost. This
+    -- also covers towns first restored when a relief party arrives.
+    if s.over and s.day>0 and s.day%D.year_length==0 and s.chapterwork.healthy>0 then
+        G.prosperity.day(s)
+    end
     return s
 end
 function G.step(s)

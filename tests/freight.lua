@@ -75,7 +75,7 @@ end
 
 -- The final day of a lost town must not leave prosperous days to count
 -- again after reopening it. Cargo waits until the relief party gets there.
-for _,healthy in ipairs({74,77}) do
+for _,healthy in ipairs({74,77,78}) do
     local v,due,town=shipment()
     P.run(v,due-1)
     town.day=95;town.chapterwork.healthy=healthy
@@ -88,20 +88,26 @@ for _,healthy in ipairs({74,77}) do
     assert(v.winters==1 and v.history[1].day==96 and v.history[1].people==0)
     assert(v.purse==98 and v.bought.stone==1 and not v.trades)
     assert(v.chapterwork.years==(healthy>=75 and 1 or 0) and v.chapterwork.healthy==0)
-    if healthy==74 then
-        -- An older journal missing its final winter.
+    if healthy~=78 then
+        -- An older journal missing its final winter and year close.
         v.winters=0;v.history={}
+        v.chapterwork.healthy=healthy;v.chapterwork.yearbook=nil;v.chapterwork.years=0
+        if healthy==74 then v=G.restore(G.pack(v)) end
     end
     assert(R.visit(v,1))
     for i=1,24 do C.add_person(v,22) end
     for key,n in pairs(R.fare(v,2,1)) do v.stock[key]=math.max(n,v.stock[key]) end
     assert(R.found(v,2,1))
     assert(v.chapterwork.healthy==0 and #v.realm.freight==0 and v.chapterwork.received.stone==10)
+    local last=G.prosperity.report(v,1)
+    assert(last.good==healthy and last.elapsed==96 and last.marks[96]>=32)
+    assert(G.prosperity.report(v).good==0 and v.chapterwork.years==(healthy>=75 and 1 or 0))
     assert(v.stock.stone==49 and v.trades.total==0 and v.purse==110 and not v.bought.stone)
     assert(v.winters==1 and #v.history==1 and v.history[1].day==96 and v.history[1].people==0)
     assert(v.entries["+found"].stone==39 and v.entries["+import"].stone==10)
     assert(G.story.trade(v,"stone",1,true))
     assert(R.visit(v,1) and R.visit(v,2))
+    assert(#v.chapterwork.yearbook==1 and v.chapterwork.years==(healthy>=75 and 1 or 0))
     assert(v.bought.stone==1 and v.stock.stone==50 and #v.history==1)
 end
 do
