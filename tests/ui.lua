@@ -555,6 +555,29 @@ for _,size in ipairs({{2400,1080},{1024,768}}) do
     tap("almanac:2");tap("custom:1");tap("custom:1");tap("back")
 end
 -- Check every manufacturing route in both orientations of the book.
+do
+    local v=G.new(7346)
+    local last
+    for i=1,7 do
+        local ok,_,b=E.place(v,"smith",W.key(-i,3),true)
+        assert(ok);last=b
+    end
+    local _,_,clinic=E.place(v,"clinic",W.key(0,3),true)
+    v.stock.ore=0
+    E.assign(v)
+    a:start(v,1,nil,20)
+    a:inspect(last.k);draw();tap("supply:ore")
+    assert(a.item=="ore" and a.page=="supply")
+    tap("back");tap("supply:tools")
+    assert(a.index==3 and a.topic.site==last.k)
+    tap("prev");draw();assert(a.index==2)
+    tap("next");tap("star:"..last.k);assert(last.priority and a.index==3)
+    tap("look:"..last.k);assert(a.sel==last.k)
+    a:inspect(clinic.k);draw();tap("work")
+    assert(a.index==2 and a.topic.vacancy==clinic.k)
+    tap("look:"..clinic.k);assert(a.sel==clinic.k)
+    a:start(winter,1,nil,20);draw()
+end
 for _,size in ipairs({{2400,1080},{1024,768}}) do
     ww,hh=unpack(size)
     for _,id in ipairs(D.stock_order) do

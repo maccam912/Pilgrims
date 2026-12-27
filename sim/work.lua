@@ -175,6 +175,7 @@ end
 E.field_status=Supply.field_status
 -- A joint recipe can keep its crew busy while one particular output is full.
 -- The supply book asks about that output. Assignment asks about the whole job.
+-- Return the missing item separately so signs can lead to its supply page.
 function E.block(s,b,output)
     if not b.done then return end
     local id=b.type
@@ -186,7 +187,7 @@ function E.block(s,b,output)
         if (b.quality or 0)<1 then return "Needs neighbours" end
         local ok,key=C.can(s,V.program(b,true).cost,true)
         if key=="firewood" and C.home_reserve(s)>C.reserve(s,key) then return "Home fuel reserved" end
-        if not ok then return "Needs "..D.item[key].name:lower() end
+        if not ok then return "Needs "..D.item[key].name:lower(),key end
         return
     end
     if id=="field" or id=="orchard" then
@@ -204,21 +205,21 @@ function E.block(s,b,output)
     if E.services[id] then
         local f=E.services[id]
         if (b.until_day or 0)>s.day then return "Active for "..C.units(b.until_day-s.day,"day") end
-        if C.spare(s,f.good)<1 then return "Needs "..D.item[f.good].name:lower() end
+        if C.spare(s,f.good)<1 then return "Needs "..D.item[f.good].name:lower(),f.good end
     end
     if id=="college" then
-        if C.spare(s,"folio")<1 then return "Needs books" end
         if (b.until_day or 0)>s.day then return "In session" end
+        if C.spare(s,"folio")<1 then return "Needs books","folio" end
     end
     if id=="bath" or id=="tavern" then
         local need=id=="bath" and "firewood" or "ale"
         if s.buff[id]>3 then return "Serving the village" end
         if id=="bath" and C.fuel_reserved(s,2) then return "Home fuel reserved" end
-        if C.spare(s,need)<2 then return "Needs "..D.item[need].name:lower() end
+        if C.spare(s,need)<2 then return "Needs "..D.item[need].name:lower(),need end
     end
     if id=="clinic" then
-        if C.spare(s,"herbs")<1 then return "Needs herbs" end
         if s.buff.clinic>3 then return "Patients resting" end
+        if C.spare(s,"herbs")<1 then return "Needs herbs","herbs" end
     end
     if d.terrain=="ore" or d.terrain=="stone" then
         if b.quality==0 then return "Rock exhausted" end
@@ -249,7 +250,7 @@ function E.block(s,b,output)
     if not ok then
         local label=D.item[missing].name
         if s.stock[missing]>=r.need[missing] then return label.." reserved" end
-        return "Needs "..label:lower()
+        return "Needs "..label:lower(),missing
     end
     if r.need.ore and id~="smith" and s.stock.ore-r.need.ore<6 and
        s.stock.tools<min(C.target(s,"tools"),max(4,ceil(#s.people/6))) then
@@ -258,6 +259,19 @@ function E.block(s,b,output)
         end
     end
     if s.map.workorder then return Guild.blocks(s,b,r) end
+end
+-- The stock book should open on a good the crew can still deliver.
+-- Keep the usual primary output for food forecasts and recipes.
+function E.product(s,b)
+    local id=Supply.first(s,b)
+    if not id or not outputfull(s,id) then return id end
+    local r=E.recipe(s,b)
+    if r and not E.block(s,b) and E.block(s,b,id) then
+        for _,key in ipairs(D.stock_order) do
+            if r.out[key] and not E.block(s,b,key) then return key end
+        end
+    end
+    return id
 end
 function E.rate(s,b,p)
     local speed=(s.stock.tools>=1 and 1 or .61)*(s.mood<27 and .83 or s.mood>82 and 1.09 or 1)

@@ -90,8 +90,14 @@ local function works(a,f,x,y,w)
         u:text(f.started>0 and "A crew is building here" or ok and "Ready to build" or reason,mid,y+448,23,ok and B.green or B.red,"bold",nil,w-35)
         B.cost(u,f.building.cost,mid,y+504,w-13,40,s,true)
     end
-    local first,last=B.pages(a,#sites,3,mid,y+547,286)
-    if #sites<=3 and #sites>0 then
+    local per=3
+    local target=a.topic and a.topic.site
+    if target and a.topic.jump then
+        for i,b in ipairs(sites) do if b.k==target then a.index=math.ceil(i/per);break end end
+        a.topic.jump=false
+    end
+    local first,last=B.pages(a,#sites,per,mid,y+547,286)
+    if #sites<=per and #sites>0 then
         u:text(floor(s.stock[f.id]).." stored    ·    Target "..C.target(s,f.id),mid,y+545,21,B.sub,"regular",nil,w-20)
     end
     if #sites==1 then
@@ -122,7 +128,8 @@ local function works(a,f,x,y,w)
         local right=x+w
         local matched=Q.matches(b,f.route)
         local wait=E.block(s,b,matched and f.id or nil)
-        B.card(u,mid,yy,w,97,B.ink,B.edge)
+        local selected=b.k==target
+        B.card(u,mid,yy,w,97,selected and B.mid or B.ink,selected and B.gold or B.edge)
         local label=wait or (b.staff>0 and C.units(b.staff,"worker") or "Needs workers")
         local col=wait and B.gold or (b.staff>0 and B.green or B.red)
         if not matched then
@@ -149,7 +156,7 @@ local function works(a,f,x,y,w)
 end
 function M.supply(a)
     local u,s,id=a.ui,a.s,a.item
-    local f=Q.details(s,id,a.tab,a.topic)
+    local f=Q.details(s,id,a.tab,a.topic and a.topic.site)
     local produced=floor(s.totals[id] or 0).." MADE HERE"
     local x,y,w,h,cx=B.start(a,"Supply  ·  "..D.item[id].name,1134,678,id,produced)
     local left=x+31

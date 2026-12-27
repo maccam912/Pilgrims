@@ -145,7 +145,7 @@ function M.act(a,key,arg,x,y)
         if top and top.page==action and top.item==val then a:back();return end
         a:open(action);a.item=val
         if action=="supply" then
-            a.topic=arg
+            a.topic=arg and {site=arg,jump=true}
             a.tab=G.supply.select(s,val,nil,arg).index
         end
     elseif action=="method" then

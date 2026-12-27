@@ -256,6 +256,16 @@ local function wagons(a,s,rows,u)
     end
     return watched
 end
+local function sign_for(s,b)
+    if b.staff>0 or D.building[b.type].jobs==0 then return end
+    if b.want==0 then return "pause" end
+    if not b.wait then return "people" end
+    if b.wait=="Rock exhausted" or b.wait=="Needs neighbours" then return "alert" end
+    if b.wait:find("Needs") then
+        local _,missing=E.block(s,b)
+        if missing then return missing,true end
+    end
+end
 local function live(a,s,u,c)
     local z=c.z
     local snow=(s.snowpack or 0)>=.42
@@ -413,8 +423,9 @@ local function live(a,s,u,c)
                     if not lite and doors[b.type] and snow and s.warm>.7 and (b.residents or b.staff)>0 then
                         u:box("glow",x-17*z,y-8*z,62*z,38*z,"FFB348",.32)
                     end
-                    if not street and D.building[b.type].jobs>0 and b.staff==0 and (b.wait=="Paused" or not b.wait or b.wait:find("Needs") or b.wait=="Rock exhausted") then
-                        hilites[#hilites+1]={x,y+top*sz-6,0,b.wait=="Paused" and "pause" or (b.wait and "alert" or "people"),b.k}
+                    if not street then
+                        local icon,short=sign_for(s,b)
+                        if icon then hilites[#hilites+1]={x,y+top*sz-6,0,icon,b.k,short=short} end
                     end
                 elseif b and not street then
                     if b.type~="bridge" or id=="bridgeworks" or id=="bridgeworks_snow" then
@@ -446,7 +457,12 @@ local function live(a,s,u,c)
     if comparing then return end
     for _,r in ipairs(hilites) do
         local x,y=r[1],r[2]
-        if r[4]=="path" then
+        if r.short then
+            local size=lite and 35 or 44
+            u:box("coinback",x,y,size,size,"F5C177")
+            u:box("coinback",x,y,size-4,size-4,"742D1E")
+            u:icon(r[4],x,y,size-10)
+        elseif r[4]=="path" then
             -- Even at low zoom, show why an unfinished lane has a gap.
             u:box("coinback",x,y,36,36,"523317",.96)
             u:icon("path",x,y,24,"FFDA79")

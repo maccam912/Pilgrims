@@ -115,13 +115,28 @@ s=G.new(7346)
 local sheep=build("fold",1,0)
 s.stock.roots=C.foodcap(s);E.assign(s)
 assert(sheep.staff==1 and Q.status(s,"meat",E)=="Food storage full")
+assert(Q.first(s,sheep)=="meat" and E.product(s,sheep)=="wool")
 assert(select(2,Q.status(s,"wool",E)))
 for _=1,60 do E.tick(s);if s.stock.wool>0 then break end end
 assert(s.stock.wool==2 and s.stock.meat==0 and not sheep.produced.meat)
 s.stock.roots=0;s.limits.meat=0
 assert(Q.status(s,"meat",E)=="Stock target met" and not E.block(s,sheep))
+assert(E.product(s,sheep)=="wool")
 s.limits.meat=nil
-assert(select(2,Q.status(s,"meat",E)))
+assert(select(2,Q.status(s,"meat",E)) and E.product(s,sheep)=="meat")
+-- The first session and treatment used the last supplies. The village
+-- still has the benefits until staff are needed for the next batch.
+do
+    s=G.new(7346)
+    local college=build("college",1,0)
+    local clinic=build("clinic",0,1)
+    s.stock.folio=1;s.stock.herbs=1
+    require("tests.play").run(s,3)
+    assert(s.stock.folio==0 and s.stock.herbs==0)
+    assert(E.block(s,college)=="In session" and E.block(s,clinic)=="Patients resting")
+    require("tests.play").run(s,6)
+    assert(select(2,E.block(s,college))=="folio" and select(2,E.block(s,clinic))=="herbs")
+end
 print("Seasonal alternatives, salt delivery by a single worker and joint output limits passed")
 s=G.new(1)
 for k in pairs(s.stock) do s.stock[k]=0 end

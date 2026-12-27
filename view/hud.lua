@@ -398,7 +398,8 @@ local function inspector(a)
     local outpost=b.type=="hamlet"
     u:figure(outpost and G.hamlets.figure(b) or b.type,x+67,y+70,99)
     u:text(outpost and G.hamlets.name(s,b) or d.name,x+130,y+52,31,B.text,"serif","left",w-186)
-    local state=not b.done and "Construction" or b.wait or (d.jobs>0 and (b.staff>0 and "Working" or "Needs workers") or d.beds and (b.residents or 0).." / "..d.beds.." beds filled" or "In service")
+    local wait,missing=E.block(s,b)
+    local state=not b.done and "Construction" or wait or (d.jobs>0 and (b.staff>0 and "Working" or "Needs workers") or d.beds and (b.residents or 0).." / "..d.beds.." beds filled" or "In service")
     if outpost then state=G.hamlets.status(s,b) end
     if d.ward then state=V.status(s,b,C) end
     local span=b.type=="bridge" and W.span(s,b.k)
@@ -409,8 +410,17 @@ local function inspector(a)
             or "Builders work from the home bank. The crossing opens when the last planks are in place."
     end
     local serving=d.ward and V.active(s,b)
-    local waiting=not serving and (b.wait or d.ward and b.staff==0)
-    u:text(state,x+131,y+91,21,waiting and B.gold or B.green,"bold","left",w-158)
+    local waiting=not serving and (wait or d.jobs>0 and b.staff==0)
+    if missing and G.supply.sources[missing] then
+        local width=w-151
+        B.card(u,x+128+width/2,y+97,width,44,B.base,B.edge)
+        u:icon(missing,x+153,y+97,32)
+        u:text(state,x+176,y+97,21,B.red,"bold","left",width-84)
+        u:icon("next",x+w-43,y+97,19,B.gold)
+        u:hit("supply:"..missing,x+128+width/2,y+97,width,55)
+    else
+        u:text(state,x+131,y+91,21,waiting and B.gold or B.green,"bold","left",w-158)
+    end
     B.line(u,cx,y+128,w-39)
     u:wrap(desc,x+23,y+158,w-46,21,B.sub,"regular","left",3,25)
     local base=y+245
@@ -429,7 +439,7 @@ local function inspector(a)
         B.button(a,"less",x+54,base+19,65,61,false,"minus")
         B.button(a,"more",x+w-54,base+19,65,61,false,"plus")
         local assignment=b.want.." / "..d.jobs.." assigned"
-        local working=b.staff.." working"
+        local working=wait and b.staff>0 and C.units(b.staff,"worker").." on shift" or b.staff.." working"
         if d.ward then
             assignment=b.want==0 and "Renewal off" or "Renewal on"
             working=serving and "Steward released" or b.staff>0 and "Steward working" or "No steward on duty"
@@ -455,7 +465,12 @@ local function inspector(a)
         elseif b.type=="field" or b.type=="orchard" then
             local status=b.type=="orchard" and (s.day%96<48 and "Tending" or "Picking") or b.sown<1 and "Sowing" or b.growth<1 and "Growing" or "Harvesting"
             local f=b.type=="orchard" and (s.day%96<48 and b.care/9 or b.harvest) or b.sown<1 and b.sown or b.growth<1 and b.growth or b.harvest
-            u:text(status.."  "..floor(f*100).."%",x+24,base+85,21,B.text,"bold","left",w-211)
+            local label=status.."  "..floor(f*100).."%"
+            if b.harvest>=1 or s.day%96>=72 then
+                label="Picked "..G.crops.picked(b)
+                f=b.harvest
+            end
+            u:text(label,x+24,base+85,21,B.text,"bold","left",w-211)
             B.progress(u,x+w-108,base+85,164,14,f)
         else u:text("Each shift serves the village",cx,base+90,21,B.sub) end
         local change=b.type=="field" or d.recipes and #d.recipes>1
@@ -496,13 +511,13 @@ local function inspector(a)
         local act=d.ward and "districts" or b.type=="trade" and "trade" or b.type=="camp" and "trails" or b.type=="school" and "knowledge" or d.jobs>0 and "work" or "stores"
         local text=({trade="Trade",trails="Trails",knowledge="Learn",work="Jobs",stores="Stores",districts="Districts"})[act]
         B.button(a,"remove",cx-w*.208,footer,w*.488,62,b.done and "Dismantle" or "Cancel build",nil,"red")
-        local product=b.done and G.supply.first(s,b)
+        local product=b.done and E.product(s,b)
         if outpost then
             B.button(a,"hamlet:"..b.source,cx+w*.258,footer,w*.391,62,"Hamlet","hamlet","green")
         elseif b.done and (b.type=="field" or b.type=="orchard") then
             B.button(a,"farms",cx+w*.258,footer,w*.391,62,"Farm book",product,"green",b.k)
         elseif product then B.button(a,"supply:"..product,cx+w*.258,footer,w*.391,62,"Supply",product,"green",b.k)
-        else B.button(a,act,cx+w*.258,footer,w*.391,62,text) end
+        else B.button(a,act,cx+w*.258,footer,w*.391,62,text,nil,nil,act=="work" and b.k or nil) end
     end
 end
 function H.draw(a)
