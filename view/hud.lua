@@ -511,7 +511,7 @@ local function inspector(a)
         desc=b.priority and "Other urgent sites and starred jobs can take every builder. Check jobs or reserve more hands in Policies."
             or "Make urgent to move this home ahead of ordinary construction. Reserve more hands in Policies."
     end
-    local obstacle,visit
+    local obstacle,visit,connection
     if span then
         state=(b.done and "Open" or "Building").."   ·   "..C.units(#span.tiles,"river tile")
         desc=b.done and "People and freight can cross here. A path to the far bank can speed up deliveries."
@@ -534,6 +534,28 @@ local function inspector(a)
                     break
                 elseif W.site_landing(s,k) then
                     desc="A path across this landing keeps the "..W.land.sites[s.map.tiles[k].site].name:lower().." available for future work."
+                end
+            end
+            if not obstacle then
+                -- Recheck on a changed road network, not every rendered frame.
+                local cache=a.bridgePath
+                if not cache or cache.k~=b.k or cache.revision~=s.map.revision or cache.orders~=#s.orders then
+                    cache={k=b.k,revision=s.map.revision,orders=#s.orders,
+                        plan=G.paths.plan(s,W.center,span.far,true,b.k)}
+                    a.bridgePath=cache
+                end
+                local p=cache.plan
+                if p and p.add==0 then
+                    local count=G.paths.waiting(s,p)
+                    if count>0 then
+                        connection="Check path work"
+                        desc=C.units(count,"unfinished job").." on the path from the hall to the far bank."
+                    else
+                        local walked,roads=G.paths.existing(s,p)
+                        connection="View hall path"
+                        desc="The hall has a path across this bridge."
+                        if walked>0 then desc=desc.." Foot traffic formed "..walked.." of "..roads.." path tiles." end
+                    end
                 end
             end
         end
@@ -584,7 +606,7 @@ local function inspector(a)
         if obstacle then
             B.button(a,"look:"..obstacle,cx,base+126,w-48,64,visit,visit=="Find ruins" and "ruin" or "target","green")
         else
-            B.button(a,"survey_to",cx,base+126,w-48,64,"Plan path from hall","path","green",span.far)
+            B.button(a,"survey_to",cx,base+126,w-48,64,connection or "Plan path from hall","path","green",span.far)
         end
     elseif outpost then
         if delivery then

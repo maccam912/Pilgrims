@@ -122,6 +122,20 @@ function P.waiting(s,a)
     end
     return n,first
 end
+-- A finished survey is useful for tracing a route, even when there's
+-- nothing to lay. Count just the ground tiles, separate from decks and yards.
+function P.existing(s,a)
+    local walked,roads,decks,yards=0,0,0,0
+    for _,k in ipairs(a.steps) do
+        if s.map.bridges[k] then decks=decks+1
+        elseif s.map.build[k] then yards=yards+1
+        elseif s.roads[k] then
+            roads=roads+1
+            if W.formed(s,k) then walked=walked+1 end
+        end
+    end
+    return walked,roads,decks,yards
+end
 function P.ready(s,a)
     if not a then return false,"Choose both ends" end
     if a.add<1 then

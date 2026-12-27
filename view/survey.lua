@@ -47,17 +47,23 @@ local function prompt(a)
     if p.add==0 then
         local _,note,k=G.paths.ready(a.s,p)
         if k then return "Waiting for crews",note end
+        local walked,roads=G.paths.existing(a.s,p)
+        local length=C.units(#p.steps-1,"step")
+        if roads>0 then length=length.."  ·  "..walked.." / "..roads.." path tiles worn in" end
+        return "Already connected",length
     end
     local info=C.units(p.tree,"tree").."  ·  "..C.units(p.stone+p.ore,"rock").."  ·  "..
         (p.stairs>0 and C.units(p.stairs,"tool") or C.units(p.yards,"yard"))
     if p.stairs>0 and not a.s.tech.roads then info="Learn Cobbled paths for steps" end
-    return p.add==0 and "Already connected" or C.units(p.add,"new path tile"),info
+    return C.units(p.add,"new path tile"),info
 end
 local function confirm(a,x,y,w,h)
     local ok,_,k=G.paths.ready(a.s,a.survey)
     if k then
         local b=a.s.map.build[k]
         B.button(a,"look:"..k,x,y,w,h,b and "View site" or "View order",b and "build" or "axe","green")
+    elseif a.survey and a.survey.add==0 then
+        B.button(a,"finish",x,y,w,h,"Done","check","green")
     else
         B.button(a,"survey_lay",x,y,w,h,"Lay path","check",ok and "gold" or "muted")
     end
@@ -142,6 +148,10 @@ function M.chart(a)
             local t=s.map.tiles[k]
             rows={{"Unfinished jobs",n,"waiting"},{b and D.building[b.type].name or "Path clearance",
                 "("..t.x..", "..t.y..")","waiting"}}
+        elseif p.add==0 then
+            local walked,roads,decks,yards=G.paths.existing(s,p)
+            rows={{"Worn by walkers",walked,"reuse"},{"Other path tiles",roads-walked,"reuse"},
+                {"Bridge tiles",decks,"reuse"},{"Building yards",yards,"reuse"}}
         end
         for i,row in ipairs(rows) do
             u:rect(rx+10,y+268+i*40,19,19,colors[row[3]],1,3)
@@ -150,6 +160,8 @@ function M.chart(a)
         local ok,note=G.paths.ready(a.s,p)
         if k and p.add==0 then
             u:wrap("The route will open when crews finish the work marked in red.",rx,y+416,rw,21,B.sub,"regular","left",3,26)
+        elseif p.add==0 then
+            u:text(C.units(#p.steps-1,"step").." from start to finish",rx,y+474,20,B.sub,"regular","left",rw)
         else
             u:text(ok and (k and "Red sections are waiting for work to finish." or "Blue links reuse paths, crossings and yards.") or note,rx,y+474,19,ok and B.sub or B.gold,"regular","left",rw)
         end

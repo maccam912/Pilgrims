@@ -1711,6 +1711,28 @@ do
     assert(a.survey.crossing==span.center)
     for _,key in ipairs(span.tiles) do assert(a.survey.marks[key]=="reuse") end
 end
+-- A connection worn in entirely by walkers is inspectable without a
+-- redundant construction action. Lifting a tile must refresh that report.
+do
+    local v=G.new(607844,3,2)
+    local span=W.span(v,S.charter.first_span(v))
+    assert(E.place(v,"bridge",span.center,true))
+    a:start(v,1,nil,20);draw();a:inspect(span.center);draw()
+    local p=a.bridgePath.plan
+    assert(p.add==4 and p.new==4)
+    for k,mark in pairs(p.marks) do if mark=="new" then v.tracks[k]=W.path_marks end end
+    assert(W.paths_at_dawn(v));draw()
+    assert(a.bridgePath.plan.add==0)
+    tap("survey_to")
+    local walked,paths,deck,yards=G.paths.existing(v,a.survey)
+    assert(walked==4 and paths==4 and deck==2 and yards==1)
+    tap("survey_map");tap("finish")
+    assert(not a.tool and not a.page)
+    a:inspect(span.center);draw()
+    local k=span.near
+    assert(E.road(v,k,false));draw();tap("look:"..k);tap("toggle_track")
+    a:inspect(span.center);draw();assert(a.bridgePath.plan.add==1)
+end
 -- A protected landing offers a way to allow paths again. A protected
 -- meadow along the approach must be bypassed even after confirmation.
 do
