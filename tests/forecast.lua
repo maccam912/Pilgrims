@@ -1,5 +1,4 @@
--- Follow the First spring guide through the first thaw. Forecasts assume
--- today's homes and clothes, so keep those fixed throughout the test.
+-- Follow the First spring guide through the first thaw. Keep homes fixed.
 local G,P=require("sim.game"),require("tests.play")
 local C,E,O=G.core,G.work,G.outlook
 local function opening(s,event)
@@ -30,3 +29,52 @@ for i=1,maps do
     end
 end
 print(maps,"first winters matched both heat forecasts and all six planning horizons")
+
+local function pantry(region,day)
+    local s=G.new(13562,region,2)
+    s.day=day;s.temp,s.sky,s.weather=C.weather(s)
+    s.policy.arrivals=false;s.policy.family=false;s.policy.quiet=true
+    s.stock.firewood=1000
+    for _,k in ipairs(G.data.food) do s.stock[k]=0 end
+    s.map.bytype.gather[1].want=0
+    assert(E.place(s,"cabin",G.world.key(2,0),true))
+    C.house(s);E.assign(s)
+    return s
+end
+for _,wear in ipairs({0,1,2,10,50}) do
+    for _,spares in ipairs({0,3,12}) do
+        local s=pantry(2,72)
+        s.stock.honey=260;s.stock.coat=spares
+        for _,p in ipairs(s.people) do p.coat=wear end
+        local series={}
+        local prediction=C.forecast(s,24,series)
+        local chart=O.report(s,"firewood")
+        assert(chart.demand==math.ceil(prediction) and #series==24)
+        assert(s.stock.coat==spares)
+        for _,p in ipairs(s.people) do assert(p.coat==wear) end
+        local spent=0
+        for day=1,24 do
+            P.run(s,1)
+            spent=spent+s.fuel
+            assert(math.abs(spent-series[day])<1e-7)
+            assert(math.abs(s.stock.firewood-chart.series[chart.days+1+day])<1e-7)
+        end
+    end
+end
+print("Coat wear and rationed replacements matched all 360 dawns")
+-- Relatives at camp don't consume a replacement during the journey.
+do
+    local s=pantry(2,72)
+    s.stock.honey=200;s.stock.coat=1;s.stock.smoked=14
+    for _,p in ipairs(s.people) do p.coat=80 end
+    assert(E.place(s,"camp",G.world.key(1,0),true))
+    assert(G.story.travel(s,1))
+    for _,p in ipairs(s.people) do if p.away then p.coat=1 end end
+    local coats,heat=O.report(s,"coat"),O.report(s,"firewood")
+    assert(coats.demand==2 and coats.zero==14)
+    for day=1,24 do
+        P.run(s,1)
+        assert(s.stock.coat==coats.series[coats.days+1+day])
+        assert(math.abs(s.stock.firewood-heat.series[heat.days+1+day])<1e-7)
+    end
+end

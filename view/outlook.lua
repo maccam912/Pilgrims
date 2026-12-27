@@ -5,7 +5,7 @@ local M={}
 local floor,min,max=math.floor,math.min,math.max
 local assumptions={
     "Today’s meals, before spoilage and cooking.",
-    "Home heating with today’s clothes, homes and the forecast weather.",
+    "Home heating accounts for weather, coat wear and spare coats.",
     "Breakage at the recent pace of work. At zero, all jobs slow by 39%.",
     "Unclothed people and coats wearing out in the coming season."
 }

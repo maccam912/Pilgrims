@@ -72,15 +72,17 @@ function O.report(s,id)
     local wear=tool_rate(s)
     local life=O.life(s)
     local used=0
+    local heat={}
+    if id=="firewood" then C.forecast(s,24,heat) end
     for i=1,24 do
         if id=="food" then used=daily*i
-        elseif id=="firewood" then
-            local day=s.day+i
-            local temp=C.weather(s,day)
-            for _,p in ipairs(s.people) do if not p.away then used=used+C.heat(s,p,temp,day) end end
+        elseif id=="firewood" then used=heat[i]
         elseif id=="coat" then
             used=0
-            for _,p in ipairs(s.people) do if not p.away and p.coat<=i then used=used+1 end end
+            for _,p in ipairs(s.people) do
+                local wear=p.away and s.trip and s.day+i-s.trip.due or i
+                if C.at_home(s,p,s.day+i) and p.coat<=wear then used=used+1 end
+            end
         else used=floor((s.wear+wear*i)/life) end
         if now-used<.001 and not t.zero then t.zero=i end
         t.series[#t.series+1]=max(0,now-used)

@@ -252,7 +252,16 @@ function C.sheltered(s,temp,day)
     if q and q.plan==1 and day>=q.start and day<q.finish then return temp+q.temp-q.climate end
     return temp
 end
-function C.heat(s,p,temp,day)
+-- Scouts eat and dress at home from the dawn after their return.
+function C.at_home(s,p,day)
+    return not p.away or s.trip and day>s.trip.due
+end
+function C.dress(coat,spares)
+    if coat>0 then coat=coat-1 end
+    if coat==0 and spares>=1 then return 288,true end
+    return coat,false
+end
+function C.heat(s,p,temp,day,coat)
     temp=temp or s.temp
     if p.home~=0 then temp=C.sheltered(s,temp,day or s.day) end
     local cold=C.clamp((9-temp)/17,0,1.75)
@@ -265,17 +274,26 @@ function C.heat(s,p,temp,day)
         local q=s.almanac and s.almanac.front
         fuel=(s.map.baseheat or 1)*(q and day>=q.start and day<q.finish and q.heat or 1)
     end
-    return fuel*.611*cold*home*(p.coat>0 and .71 or 1)*(p.trait==2 and .75 or 1)*(1-V.power(s,p.home,"hearthcourt",1))
+    return fuel*.611*cold*home*((coat or p.coat)>0 and .71 or 1)*(p.trait==2 and .75 or 1)*(1-V.power(s,p.home,"hearthcourt",1))
         *(s.tech.stoves and .8 or 1)*(s.policy.heat==1 and .8 or s.policy.heat==3 and 1.16 or 1)
         *D.modes[s.mode].needs*district*(1-.22*(s.benefits and s.benefits.hearth or 0))
         *(W.neighbour(s,p,"Wood") and .75 or 1)
 end
-function C.forecast(s,days)
-    local f=0
+function C.forecast(s,days,series)
+    local f,coats,spares=0,{},s.stock.coat
     -- Today's fuel was charged at dawn. Count the next N dawns.
     for i=1,days do
-        local temp=C.weather(s,s.day+i)
-        for _,p in ipairs(s.people) do if not p.away then f=f+C.heat(s,p,temp,s.day+i) end end
+        local day=s.day+i
+        local temp=C.weather(s,day)
+        for j,p in ipairs(s.people) do
+            if C.at_home(s,p,day) then
+                local coat,took=C.dress(coats[j] or p.coat,spares)
+                coats[j]=coat
+                if took then spares=spares-1 end
+                f=f+C.heat(s,p,temp,day,coat)
+            end
+        end
+        if series then series[i]=f end
     end
     return f
 end

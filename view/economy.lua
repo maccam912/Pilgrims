@@ -89,7 +89,9 @@ function M.food(a)
     B.button(a,"outlook:1",x+w-247,y+40,286,57,"Store forecast","tool_stores","green")
     local half=w*.485
     local food=C.food(s);local heat=s.stock.firewood
-    local use=C.consumption(s);local forecast=C.forecast(s,24)
+    local use=C.consumption(s);local fuel={}
+    C.forecast(s,48,fuel)
+    local forecast=fuel[24]
     local left=x+31;local right=cx+26
     local width=half-46
     u:rect(cx,y+342,1.6,463,B.edge)
@@ -105,11 +107,11 @@ function M.food(a)
     for i,r in ipairs({{"Daily meals",string.format("%.1f",use)},{"Food storage",floor(food).." / "..C.foodcap(s)},{"Foods on hand",s.variety},{"Spoiled this season",amt(s.spoiled)},{"Going hungry",m.hungry}}) do
         B.choices(u,left,y+264+42*(i-1),r[1],r[2],width)
     end
-    for i,r in ipairs({{"Daily household fuel",string.format("%.1f",s.fuel)},{"Next 48 days",ceil(C.forecast(s,48))},{"Spare coats",floor(s.stock.coat)},{"Wearing coats",m.clothed.." / "..#s.people},{"Cold settlers",m.freezing}}) do
+    for i,r in ipairs({{"Daily household fuel",string.format("%.1f",s.fuel)},{"Next 48 days",ceil(fuel[48])},{"Spare coats",floor(s.stock.coat)},{"Wearing coats",m.clothed.." / "..#s.people},{"Cold settlers",m.freezing}}) do
         B.choices(u,right,y+264+42*(i-1),r[1],r[2],width)
     end
     u:wrap("Estimates use current meals, without new deliveries or spoilage. Smoke fish and meat for winter.",left,y+478,width,20,B.sub,"regular","left",3,23)
-    u:wrap("Heat depends on weather, housing and clothing. Forecasts exclude industrial fuel and coat wear.",right,y+478,width,20,B.sub,"regular","left",3,23)
+    u:wrap("Home heating includes coat wear and replacements from stores. Workshops use extra fuel.",right,y+478,width,20,B.sub,"regular","left",3,23)
     local step=(w-44)/4
     B.button(a,"stores",cx-1.5*step,y+h-54,step-10,64,"Stores","tool_stores")
     B.button(a,"farms",cx-.5*step,y+h-54,step-10,64,"Farm book","field","green")

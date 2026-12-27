@@ -29,10 +29,9 @@ local function supply(s)
     for _,id in ipairs(D.food) do if s.stock[id]>=1 then variety=variety+1 end end
     for _,p in ipairs(s.people) do
         if not p.away then
-            if p.coat>0 then p.coat=p.coat-1 end
-            if p.coat==0 and s.stock.coat>=1 then
-                C.adjust(s,"coat",-1,"clothing"); p.coat=288
-            end
+            local coat,took=C.dress(p.coat,s.stock.coat)
+            p.coat=coat
+            if took then C.adjust(s,"coat",-1,"clothing") end
             need=need+C.needs(s,p)
             heat=heat+C.heat(s,p)
         end
