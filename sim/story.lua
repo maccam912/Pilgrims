@@ -233,6 +233,12 @@ local tales={
     event("The last sleigh","The pass is closing. A driver will leave her spare cargo if she can feed the team for the climb.","trade",{
         offer("Give grain",{grain=7},{coat=2,tools=1}),offer("Buy her load",{coin=26},{firewood=24,smoked=15}),offer("Wish her well",nil,nil,2)}),
 }
+local summer_visit,autumn_visit=28,61
+function S.next_visit(s)
+    local d=s.day%D.year_length
+    local next_day=d<summer_visit and summer_visit or d<autumn_visit and autumn_visit or D.year_length+summer_visit
+    return s.day-d+next_day
+end
 local function visitors(s)
     local n=min(5,2+floor(C.year(s)/3))
     if s.mood<38 then n=1 end
@@ -306,20 +312,46 @@ function S.gate(s,count,pick)
     local town,guests=with_guests(s,count,pick)
     return {people=guests,beds=C.beds(town)-#town.people,food=C.days(town),fuel=C.forecast(town,16)}
 end
-local function can_welcome(s,choice)
-    if not S.permitted(s,choice) then return false end
+local function welcome_blocker(s,choice)
+    local ok,why=S.permitted(s,choice)
+    if not ok then return why end
     local town=with_guests(s,choice.guests)
-    if C.days(town)<21 or s.stock.firewood<C.forecast(town,16) then return false end
+    if C.days(town)<21 then return "Need 21 days of food" end
+    if s.stock.firewood<C.forecast(town,16) then return "Need 16 days of firewood" end
     -- The manual preview quotes today's rate. Auto also needs 21 full meals
     -- from this pantry, including scouts from the dawn after they return.
-    local pantry={}
+    local pantry,spoiled={},0
     for _,id in ipairs(D.food) do pantry[id]=s.stock[id] end
     for day=s.day+1,s.day+21 do
         local need=C.consumption(town,day)
-        if C.eat(town,need,nil,pantry)<need-1e-6 then return false end
-        C.preserve(town,day,pantry)
+        local eaten=C.eat(town,need,nil,pantry)
+        if eaten<need-1e-6 then
+            if eaten+spoiled>=need-1e-6 then return "Food for day "..(day-s.day).." would spoil" end
+            return "Food runs short on day "..(day-s.day)
+        end
+        spoiled=spoiled+C.preserve(town,day,pantry)
     end
-    return true
+end
+local function auto_visit(s)
+    local why
+    if s.mood<57 then why="Need 57 morale"
+    elseif s.warm<.99 then why="Homes too cold"
+    elseif C.days(s)<=21 then why="Need 21 days of food"
+    else
+        -- Try a single guest before reporting why nobody could stay.
+        for i=1,2 do
+            why=welcome_blocker(s,s.event.choices[i])
+            if not why then
+                S.choose(s,i)
+                C.announce(s,"Visitors welcomed","people",true)
+                return
+            end
+        end
+    end
+    s.event=nil
+    local text="Auto declined visitors · "..why
+    C.log(s,text,"people")
+    C.announce(s,text,"people")
 end
 -- Morale moves toward a target. A choice changes the temporary events
 -- part of that target, which is capped and rounded to whole points.
@@ -378,7 +410,7 @@ function S.open_season(s)
     if s.boons.stars then C.knowledge(s,2) end
 end
 function S.day(s)
-    local d=s.day%96
+    local d=s.day%D.year_length
     if s.day%24==0 then S.open_season(s) end
     if s.trip and s.day>=s.trip.due then S.home(s) end
     if d==42 and s.day>96 then threat(s) end
@@ -389,21 +421,10 @@ function S.day(s)
             s.event=event(tales[1].name,tales[1].text,tales[1].icon,{
                 tales[1].choices[1],tales[1].choices[2],offer("Show the bridge",nil,nil,1)})
         end
-    elseif d==28 or d==61 then
+    elseif d==summer_visit or d==autumn_visit then
         if s.policy.arrivals and #s.people<min(D.population_limit,C.beds(s)) then
             s.event=visitors(s)
-            if s.policy.arrivals=="safe" then
-                if s.mood>=57 and s.warm>=.99 and C.days(s)>21 then
-                    for i=1,2 do
-                        if can_welcome(s,s.event.choices[i]) then
-                            S.choose(s,i)
-                            C.announce(s,"Visitors welcomed","people",true)
-                            break
-                        end
-                    end
-                end
-                s.event=nil
-            end
+            if s.policy.arrivals=="safe" then auto_visit(s) end
         end
     elseif d==13 and s.day>96 or d==49 or d==81 then
         local low,high=2,14

@@ -138,14 +138,14 @@ function M.far_site(s)
     return best
 end
 
-local function link(s,g)
+local function link(s,g,need)
     local function build(id,b)
         b=b or site(s,id)
         if b then return "look:"..b.k,"View site",b end
         return "browse:"..id,D.building[id].name
     end
-    if g==beds or g.read==population and C.beds(s)<=#s.people then
-        local b=M.housing(s,g.read==population and 1 or 0)
+    if g==beds or g.read==population and C.beds(s)<need then
+        local b=M.housing(s,need-#s.people)
         if b then return build(b.type,b) end
         return "browse:cabin","Log cabin"
     end
@@ -167,8 +167,9 @@ function M.report(s)
     local rows,focus={}
     for i,g in ipairs(c.goals) do
         local n,need=g.read(s),target(g,s)
-        local action,label,b=link(s,g)
+        local action,label,b=link(s,g,need)
         local row={name=g.name,icon=g.icon,n=n,need=need,ready=n>=need,action=action,label=label,site=b}
+        if g.read==population then row.beds=C.beds(s) end
         rows[i]=row
         if not row.ready and (not focus or c.any and (b or n/need>focus.n/focus.need)) then focus=row end
     end

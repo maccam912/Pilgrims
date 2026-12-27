@@ -801,6 +801,25 @@ do
     tap("buy_ore");tap("back");assert(coast.stock.ore==1)
     tap("buy_ore");tap("confirm");assert(coast.stock.ore==1+n and coast.stock.coin==120-cost)
 end
+-- One empty bed is not enough to complete Welcome 18 settlers. After
+-- ordering sufficient housing, follow the crew before tuning visitor policy.
+do
+    local v=G.new(607844,3,2)
+    v.chapter=9
+    for i=1,3 do C.add_person(v,24) end
+    assert(E.place(v,"market",W.key(-2,2),true))
+    assert(E.place(v,"cabin",W.key(0,2),true))
+    assert(E.place(v,"cabin",W.key(2,0),true))
+    C.house(v)
+    assert(#v.people==15 and C.beds(v)==16)
+    a:start(v,1,nil,20);draw();tap("charter");tap("goal:2")
+    assert(a.page=="build" and a.plan=="cabin")
+    tap("prepare");local k=W.key(1,0);a.sel=k;draw();tap("place")
+    tap("charter");tap("goal:2");assert(a.sel==k and not a.page)
+    local b=v.map.build[k]
+    b.done=true;b.remaining=0;W.index(v);C.house(v,b)
+    tap("cancel");tap("charter");tap("goal:2");assert(a.page=="policy")
+end
 -- Choose a first crop before builders leave, even when the site is
 -- pinned through a shortage and revisited after a save.
 for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do

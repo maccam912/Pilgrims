@@ -44,19 +44,50 @@ local food0,food1,food2=C.consumption(none)*21,C.consumption(one)*21,C.consumpti
 local heat0,heat1,heat2=C.forecast(none,16),C.forecast(one,16),C.forecast(both,16)
 assert(heat0>0 and heat1>heat0 and heat2>heat1)
 same(gate("safe"),both)
-same(gate("safe",(food1+food2)/2),one)
+local partial=gate("safe",(food1+food2)/2)
+same(partial,one)
+assert(#partial.journal==#one.journal and partial.map.news[1].text=="Visitors welcomed")
 same(gate("safe",nil,(heat1+heat2)/2),one)
-same(gate("safe",(food0+food1)/2),none)
-same(gate("safe",nil,(heat0+heat1)/2),none)
-same(gate("safe",nil,nil,nil,56),none)
-same(gate("safe",nil,nil,nil,57,.98),none)
+local function declined(s,reason)
+    same(s,none)
+    local message="Auto declined visitors · "..reason
+    assert(#s.journal==#none.journal+1 and #s.map.news==#none.map.news+1)
+    assert(s.map.news[1].text==message)
+    for _,row in ipairs(s.journal) do
+        if row.text==message and row.day==s.day then return end
+    end
+    error("Missing journal record for "..message)
+end
+declined(gate("safe",1),"Need 21 days of food")
+declined(gate("safe",(food0+food1)/2),"Need 21 days of food")
+declined(gate("safe",nil,(heat0+heat1)/2),"Need 16 days of firewood")
+declined(gate("safe",nil,nil,nil,56),"Need 57 morale")
+declined(gate("safe",nil,nil,nil,57,.98),"Homes too cold")
+-- The gate preview quotes more than 21 days at today's rate, yet enough
+-- fresh fish spoils to leave even the single visitor short on day 21.
+local fish=village("safe",0)
+fish.stock.fish=food1+1
+assert(S.gate(fish,1).food>21)
+S.day(fish)
+declined(fish,"Food for day 21 would spoil")
+assert(fish.stock.fish==food1+1 and fish.spoiled==0)
 -- An empty bed can admit one guest. Ask still lets the council make the
 -- decision even if food and firewood are scarce.
 local extra=C.beds(none)-#none.people-1
 local ask=gate(true,1,0,extra)
 assert(not S.choose(ask,1) and ask.event and S.choose(ask,2))
 same(gate("safe",nil,nil,extra),ask)
-same(gate("safe",nil,nil,extra+1),gate(false,nil,nil,extra+1))
+local full=gate("safe",nil,nil,extra+1)
+same(full,gate(false,nil,nil,extra+1))
+assert(#full.journal==#none.journal)
+for _,days in ipairs({{27,28},{28,61},{61,124},{124,157}}) do
+    local s=village(true)
+    s.day=days[1]
+    s.day=S.next_visit(s)
+    assert(s.day==days[2])
+    S.day(s)
+    assert(s.event and s.event.choices[1].guests)
+end
 print("Auto reserves after arrivals, single guests, declined groups, full homes and manual choices passed")
 -- The Salt road party returns two days after the visitors arrive. Its grain
 -- cannot feed anyone directly. Honey isolates the cost of the scouts' meals.
@@ -77,6 +108,11 @@ do
     local single=returning(true,"honey",need-1)
     assert(S.gate(single,2).food>21 and S.choose(single,2))
     same(returning("safe","honey",need-1),single)
+    -- Honey keeps. The returning scouts' meals alone can also leave day 21 short.
+    local one_need=2*C.consumption(single)+19*C.consumption(single,64)
+    local denied=returning("safe","honey",one_need-1)
+    assert(S.gate(denied,1).food>21 and #denied.people==12)
+    assert(denied.map.news[1].text=="Auto declined visitors · Food runs short on day 21")
     local exact=returning("safe","honey",need)
     same(exact,full)
     -- With no new deliveries, the last ration runs out on the 21st dawn.

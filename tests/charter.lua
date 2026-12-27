@@ -96,3 +96,29 @@ check(17)
 S.advance(s)
 assert(s.chartered and not S.charter.report(s))
 print("17 charter chapters, target boundaries, alternatives, planned sites and completed charter passed")
+-- One free bed is not enough to reach these population goals. Only direct
+-- the player to a planned home when the plans cover the whole shortfall.
+for _,goal in ipairs({{9,15,16,18},{13,27,28,30},{17,51,52,55}}) do
+    local town=G.new()
+    town.chapter=goal[1]
+    town.winters=8
+    assert(E.place(town,"market",P.site(town,"market"),true))
+    while #town.people<goal[2] do C.add_person(town,26) end
+    local function homes(n)
+        while C.beds(town)<n do assert(E.place(town,"cabin",P.site(town,"cabin"),true)) end
+    end
+    local function advice(action)
+        local _,focus=S.charter.report(town)
+        assert(focus.action==action and focus.need==goal[4] and focus.beds==C.beds(town))
+    end
+    homes(goal[3]-4)
+    local plan=assert(P.place(town,"cabin"))
+    advice("browse:cabin")
+    homes(goal[3])
+    advice("look:"..plan.k)
+    assert(E.remove(town,plan.k))
+    advice("browse:cabin")
+    homes(goal[4])
+    advice("policy")
+end
+print("Population goals plan enough housing for 18, 30 and 55 residents")

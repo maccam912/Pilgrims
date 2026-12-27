@@ -76,6 +76,15 @@ function M.charter(a)
         line=D.building[b.type].name.."   ·   "..floor(100*(1-b.remaining/b.work)).."% built   ·   "..C.units(b.staff,"builder")
         if a.speed==0 then line=line.."   ·   Press play to work" end
         ink=B.green
+    elseif focus.beds then
+        local arrivals=s.policy.arrivals
+        line=focus.beds.." beds for "..focus.need.." settlers   ·   Visitors "
+        if arrivals then
+            local day=S.next_visit(s)
+            line=line..(arrivals=="safe" and "Auto" or "Ask").."   ·   "..C.date({day=day}).." in "..C.units(day-s.day,"day")
+        else
+            line=line.."Off   ·   Enable visitors in Policies"
+        end
     else
         local after=S.chapters[s.chapter+1]
         line=after and "Next   ·   "..after.tip or "Last chapter   ·   Seal the charter"
@@ -223,7 +232,7 @@ function M.policy(a)
         if q[1]=="arrivals" and p then status=p=="safe" and "Auto" or "Ask" end
         B.button(a,"policyset:"..q[1],x+(i-.5)*w/3,y+h-90,w*.286,62,q[2].."  "..status,nil,p and "green" or nil)
     end
-    u:text("Auto welcomes visitors with spare beds, food for 21 days, fuel for 16 days and good morale.",cx,y+h-34,19,B.sub,nil,nil,w-68)
+    u:text("Auto needs beds, warm homes, 57 morale, 21 days of food after spoilage and 16 days of fuel.",cx,y+h-34,19,B.sub,nil,nil,w-68)
     B.done(a)
 end
 function M.trails(a)
