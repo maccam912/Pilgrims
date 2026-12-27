@@ -2,6 +2,35 @@
 -- Depart in that gap and check both the town and the returning scouts.
 local G,P=require("sim.game"),require("tests.play")
 local E,W,S,C=G.work,G.world,G.story,G.core
+-- Optional campaign comparison. Run with a map count on either build.
+-- Observe departures without changing the steward's decisions.
+if tonumber(arg[1]) then
+    local trips,couriers,units,days,complete=0,0,0,0,0
+    for seed=1,tonumber(arg[1]) do
+        local s=G.new(seed*7346,(seed-1)%4+1,2)
+        local play=require("tests.steward").player({max=115,cadence=3,extra=require("tests.crafts").manage})
+        P.run(s,12*96,function(t,choice)
+            local before=t.trip
+            local decision=play(t,choice)
+            if t.trip and not before then
+                trips=trips+1
+                for _,id in ipairs({t.trip.first,t.trip.second}) do
+                    local p=C.getperson(t,id)
+                    if p.load and next(p.load) then
+                        couriers=couriers+1
+                        days=days+t.trip.due-t.day
+                        for _,n in pairs(p.load) do units=units+n end
+                    end
+                end
+            end
+            return decision
+        end)
+        assert(not s.over,s.over)
+        if s.relics==#S.routes then complete=complete+1 end
+    end
+    print("Expeditions",trips,"loaded scouts",couriers,"units",units,"scout days",days,"all relics",complete)
+    return
+end
 local function reload(s)
     local f=os.tmpname()
     require("tests.export")(s,f)
