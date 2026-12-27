@@ -454,10 +454,28 @@ function W.depot(s,k)
     -- Another store could become nearer, so check distance from the
     -- start only, regardless of which store won the previous search.
     if prior and not affected(m.terrainChanges,prior,k,nil,prior.cost) then return prior.k,prior.cost end
+    -- Start with a short route to bound the search. An older hall may
+    -- be across the valley. Still resolve exact ties in building order.
+    local nearest,distance=nil,1e6
+    for _,a in ipairs(m.stores) do
+        local d=W.distance(k,a)
+        if d<distance then nearest,distance=a,d end
+    end
+    local bound=1e6
+    if nearest then
+        local _,length=W.path(s,k,nearest)
+        bound=length
+    end
     local goal,cost=W.center,1e6
-    for _,a in ipairs(s.map.stores) do
-        if W.distance(k,a)*cobbled<cost then
-            local _,length=W.path(s,k,a)
+    local pace=W.road_cost(s)
+    for _,a in ipairs(m.stores) do
+        local lower=W.distance(k,a)*pace
+        if lower<=math.min(cost,bound)+1e-7 then
+            local length=bound
+            if a~=nearest then
+                local _,n=W.path(s,k,a)
+                length=n
+            end
             if length<cost then cost=length; goal=a end
         end
     end

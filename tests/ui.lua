@@ -325,6 +325,23 @@ for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
     tap("council");tap("knowledge");tap("examine:feasts");tap("learn:feasts")
     assert(not a.page and a.speed==8 and v.research.id=="feasts" and v.ideas==0)
 end
+-- Paused redraws reuse the same forecast. Back from Policies must
+-- reflect new rations and household heating without passing a day.
+do
+    local v=G.new()
+    v.day=68
+    a:start(v,1,nil,20);draw();tap("food")
+    local f=a.pantry
+    draw();assert(f and f==a.pantry)
+    tap("policy");tap("policy_ration:1");tap("policy_heat:1");tap("back")
+    assert(a.page=="food" and f~=a.pantry and a.pantry.use<f.use)
+    local fuel={}
+    C.forecast(v,48,fuel)
+    assert(a.pantry.fuel[48]==fuel[48] and fuel[48]<f.fuel[48])
+    assert(a.pantry.meals.demand==G.outlook.report(v,"food").demand)
+    f=a.pantry
+    tap("back");tap("food");assert(f~=a.pantry)
+end
 -- The actual cost and coverage change with the ration. A new job
 -- must stay available immediately after a confirmed food purchase.
 for _,r in ipairs({{27033,3,20,"buy_meal",7,28},{13562,2,44,"extra_meal",10,30}}) do

@@ -11,6 +11,36 @@ local function npaths(s)
     for _ in pairs(s.roads) do n=n+1 end
     return n
 end
+-- A store close by in a straight line can be a long walk. Compare
+-- against every actual route, including ties and a new crossing.
+do
+    local s=G.new(9248,4)
+    assert(W.depot(s,W.key(0,-1))==W.center)
+    local span=W.span(s,W.key(math.floor(W.river(s,0)+.5),0),true)
+    local x=W.xy(span.center)
+    assert(E.place(s,"market",W.key(-9,-5),true))
+    assert(E.place(s,"barn",W.key(x+4,0),true))
+    local function check()
+        for y=-7,5 do for i=-12,x+5 do
+            local k=W.key(i,y)
+            if not s.map.tiles[k].wet or s.map.bridges[k] then
+                local depot,cost=W.depot(s,k)
+                local best,least=W.center,1e6
+                for _,dest in ipairs(s.map.stores) do
+                    local _,n=W.path(s,k,dest)
+                    if n<least then best,least=dest,n end
+                end
+                assert(best==depot and least==cost)
+            end
+        end end
+    end
+    check()
+    assert(bridge(s,0))
+    check()
+    s.tech.roads=true
+    W.index(s)
+    check()
+end
 for i=1,count do
     local s=G.new(i*6229,1+(i-1)%4,2,1+(i-1)%13)
     for _,k in ipairs(s.map.sites) do

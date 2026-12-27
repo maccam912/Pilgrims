@@ -38,6 +38,7 @@ function App:save(manual)
     return true
 end
 function App:open(name,replace)
+    if name=="food" then self.pantry=nil end
     if self.page and not replace then
         self.stack[#self.stack+1]={page=self.page,index=self.index,tab=self.tab,group=self.group,
             plan=self.plan,item=self.item,person=self.person,topic=self.topic,focus=self.focus,anchor=self.anchor}
@@ -101,6 +102,7 @@ function App:ask(name,summary,action,icon,fn)
 end
 function App:start(s,slot,camera,stamp)
     self:clear()
+    self.pantry=nil;self.provisions=nil
     self.s=s; self.slot=slot; self.flashes={}; self.savedAt=stamp or 0
     self.camera=camera or Valley.origin()
     self.part=s.tick_part or 0;self.group=1;self.plan="cabin";self.warnings=G.warnings(s)
@@ -140,7 +142,7 @@ function App:pick_plan(id)
     end end
 end
 function App:changed()
-    self.provisions=nil
+    self.provisions=nil;self.pantry=nil
     self.book=nil;self.yearQuote=nil
     local s=self.s
     if s.reassign then E.assign(s) end

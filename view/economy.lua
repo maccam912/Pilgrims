@@ -89,10 +89,16 @@ function M.food(a)
     B.button(a,"outlook:1",x+w-247,y+40,286,57,"Store forecast","tool_stores","green")
     local half=w*.485
     local food=C.food(s);local heat=s.stock.firewood
-    local use=C.consumption(s);local fuel={}
-    C.forecast(s,48,fuel)
+    -- The calendar is paused. Recalculate on entry and when an action
+    -- changes the settlement, including a policy change one page deeper.
+    if not a.pantry then
+        local fuel={}
+        C.forecast(s,48,fuel)
+        a.pantry={fuel=fuel,meals=G.outlook.report(s,"food"),use=C.consumption(s),summary=C.summary(s)}
+    end
+    local use,fuel=a.pantry.use,a.pantry.fuel
     local forecast=fuel[24]
-    local r=G.outlook.report(s,"food")
+    local r=a.pantry.meals
     local lasts=r.short==1 and "Short at the next meal"
         or r.short and C.units(r.short-1,"full day").." of meals"
         or "At least 24 days of meals"
@@ -108,7 +114,7 @@ function M.food(a)
         u:text(entry[3],xx+109,y+178,20,B.gold,"bold","left",width-106)
         B.progress(u,xx+width/2,y+223,width,15,entry[4],i==1 and B.green or "E0A463")
     end
-    local m=C.summary(s)
+    local m=a.pantry.summary
     for i,r in ipairs({{"Daily meals",string.format("%.1f",use)},{"Food storage",floor(food).." / "..C.foodcap(s)},{"Foods on hand",C.variety(s)},{"Spoiled this season",amt(s.spoiled)},{"Going hungry",m.hungry}}) do
         B.choices(u,left,y+264+42*(i-1),r[1],r[2],width)
     end
