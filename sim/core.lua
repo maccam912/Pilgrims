@@ -17,6 +17,15 @@ function C.log(s,text,kind,k)
     table.insert(s.journal,1,{day=s.day,text=text,kind=kind,k=k})
     if #s.journal>64 then table.remove(s.journal) end
     s.notice=s.notice+1
+    return s.journal[1]
+end
+-- Short-lived banners share the map's lifetime. The journal is the
+-- permanent record, including for towns running without a display.
+function C.announce(s,text,icon,chime)
+    local queue=s.map.news
+    if not queue then queue={};s.map.news=queue end
+    if #queue==6 then table.remove(queue,1) end
+    queue[#queue+1]={text=text,icon=icon,chime=chime}
 end
 function C.fx(s,k,id,n)
     local a=s.map.effects

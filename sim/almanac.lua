@@ -207,7 +207,7 @@ local function finish(s,q)
     if paid then closing=closing.." +"..q.pay.." silver."
     elseif q.packed>0 then closing=closing.." Returned supplies." end
     C.log(s,v.title.." · "..closing,"book")
-    s.map.announcement=v.title.."  ·  "..(win and A.custom(v)[2] or "Ended")
+    C.announce(s,v.title.."  ·  "..(win and A.custom(v)[2] or "Ended"),"book")
     m.front=nil
     local rest=11+floor(W.noise(s.seed,m.n,s.province,788)*8)
     m.next=s.day+rest*24

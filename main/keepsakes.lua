@@ -28,8 +28,6 @@ local function detail(a,skill,id)
 end
 local function submit(a,ok,msg)
     if a:result(ok,msg) then
-        local s=a.s
-        if s.map.kept_news then a:toast(s.map.kept_news);s.map.kept_news=nil end
         a:changed()
         owner(a)
     end

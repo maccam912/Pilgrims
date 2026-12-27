@@ -5,7 +5,7 @@ local function xy(a,act)
     return act.x/a.ui.sx,(720-act.y)/a.ui.sy
 end
 local function begin(a,x,y)
-    if a.page then a.flash=0 end
+    if a.page and not a.bulletin then a.flash=0 end
     local hit=a.ui:pick(x,y)
     a.touch={x=x,y=y,px=x,py=y,time=a.time,began=a.time,key=hit and hit.key,hit=hit}
     -- Pausing or inspecting a button shouldn't interrupt a flight to a site.

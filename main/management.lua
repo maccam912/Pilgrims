@@ -210,6 +210,10 @@ function M.act(a,key,arg,x,y)
                 if a:result(G.training.withdraw(s,p)) then a:changed() end
             end)
         end
+    elseif action=="entry" then
+        local row=s.journal[n]
+        if row.keepsake then a:action("keepsake:"..row.keepsake)
+        elseif row.trail then a:open("trails");a.route=row.trail end
     elseif action=="person" then a:open("person");a.person=n
     elseif action=="cap" then
         if val=="auto" then s.limits[a.item]=nil

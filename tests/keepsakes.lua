@@ -228,7 +228,9 @@ do
     assert(not p.away and not r.heir and r.holder==p.id and r.count==2)
     assert(r.pages[2].day==s.day and r.pages[2].reason=="Inherited")
     assert(not K.withdraw(s,"Wild"))
-    local copy=K.get(reload(s),"Wild")
+    local saved=reload(s)
+    assert(saved.journal[1].trail==6 and saved.journal[2].keepsake=="Wild")
+    local copy=K.get(saved,"Wild")
     assert(copy.holder==r.holder and copy.count==2 and copy.pages[2].day==r.since)
     print("Combined age and term, scout succession on return and reload")
 end

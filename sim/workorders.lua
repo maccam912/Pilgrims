@@ -103,7 +103,7 @@ local function close(s,result)
     local label=result=="filled" and "delivered" or result
     local message=title.." order "..label.."  ·  "..q.done.." / "..q.amount
     C.log(s,message,q.id)
-    s.map.announcement=message
+    if result~="cancelled" then C.announce(s,message,q.id) end
     q.result=result;q.closed=s.day
     s.lastorder=q;s.workorder=nil
     s.map.workorder=nil;s.reassign=true

@@ -64,6 +64,8 @@ Each village has room for seven keepsakes. A gift helps either the keeper’s ne
 
 [Name a younger heir](docs/heir.png) and pass the gift on after two years, once they reach age 12. If the keeper dies or leaves, a named heir takes precedence over close family in the village. A child’s inheritance stays in the chest until they turn 12. The book preserves the maker and the most recent eleven keepers.
 
+When a keeper dies while the heir is on an expedition, the gift waits in the chest. Tap the time left to see [the scouts and their route](docs/trail-party.png). The heir receives the gift when they come home. In Council → [Journal](docs/return-journal.png), tap a return or inheritance to reopen the expedition or keepsake.
+
 ## A change in the wind
 
 The date opens [the long season forecast](docs/long-seasons.png). A warning gives you two seasons to prepare. Insulate the town against two dangers, take a commission and exploit a new opportunity, or see how the valley fares on its own. A commission uses surplus goods made here while the season lasts. If the order falls short the goods come back. Protecting the town or filling an order can earn a [local custom](docs/customs.png) if you keep people warm, fed, housed and in good spirits.

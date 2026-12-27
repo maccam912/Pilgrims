@@ -243,7 +243,7 @@ function H.day(s)
                         if n==1 or n==3 or n==12 then
                             local message=n==1 and note or (q.lesson.."  ·  "..(n==3 and "Learned" or "Mastered"))
                             if n~=1 then note=note.." "..message end
-                            s.map.announcement=message
+                            C.announce(s,message,"hamlet")
                             C.log(s,note,"hamlet",b.k)
                         end
                     end

@@ -20,7 +20,7 @@ function S.advance(s)
         C.log(s,c.name.." complete. +"..c.ideas.." knowledge, +"..c.silver.." silver.","book")
         C.knowledge(s,c.ideas); C.adjust(s,"coin",c.silver,"charter")
         s.chapter=s.chapter+1
-        s.map.milestone=c.name
+        C.announce(s,c.name.."  ·  Complete","scroll",true)
         c=S.chapter(s)
         if not c then s.chartered=true end
     end
@@ -154,7 +154,7 @@ function S.travel(s,i)
         p.away=true; p.job=nil; p.progress=0
     end
     s.trip={id=i,due=s.day+r.days,first=first.id,second=second.id}
-    C.log(s,first.name.." and "..second.name.." set off for "..r.name..".","compass")
+    C.log(s,first.name.." and "..second.name.." set off for "..r.name..".","compass").trail=i
     s.reassign=true
     return true,"Scouts return in "..r.days.." days"
 end
@@ -173,7 +173,8 @@ function S.home(s)
     C.give(s,r.gift,"trails"); C.knowledge(s,first and 5 or 2)
     s.boons[r.boon]=true; s.trip=nil; s.cheer=min(22,s.cheer+7)
     local text=r.name.." party returned. "..(first and r.relic.." recovered. " or "")..C.items(r.gift).."."
-    C.log(s,text,"compass"); s.map.milestone=first and r.relic or "Scouts returned"
+    C.log(s,text,"compass").trail=t.id
+    C.announce(s,first and r.relic.." recovered" or "Scouts returned from "..r.name,"compass",true)
 end
 
 local function option(label,cost,reward,cheer,ideas,extra)
@@ -321,7 +322,7 @@ function S.day(s)
                     for i=1,2 do
                         if can_welcome(s,s.event.choices[i]) then
                             S.choose(s,i)
-                            s.map.milestone="Visitors welcomed"
+                            C.announce(s,"Visitors welcomed","people",true)
                             break
                         end
                     end

@@ -442,7 +442,7 @@ function R.collect(s)
     end
     if count>0 then
         s.reassign=true
-        s.map.milestone=count==1 and "Cargo arrived" or count.." cargoes arrived"
+        C.announce(s,count==1 and "Cargo arrived" or count.." shipments arrived","cart",true)
     end
     return count
 end

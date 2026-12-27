@@ -6,7 +6,37 @@ local G=require("sim.game")
 local W,C,D,E,S=G.world,G.core,G.data,G.work,G.story
 local H={}
 local Jobs=require("view.occupations")
+local Draw=require("view.draw")
 local min,max,floor,ceil=math.min,math.max,math.floor,math.ceil
+local function inspector_width(u) return min(432,u.w*.37) end
+
+function H.banner_space(a)
+    local u=a.ui
+    if a.page then return u.w/2,u.w-2*u.pad end
+    if a.sel and not a.tool then
+        local right=u.w-inspector_width(u)-16
+        return right/2,right-2*u.pad
+    end
+    return u.w/2,u.w-2*(u.pad+108)
+end
+
+function H.news(a)
+    local u,rows=a.ui,a.bulletin
+    local width=280
+    for _,row in ipairs(rows) do width=max(width,Draw.width(row.text,22,"bold")+96) end
+    local x,limit=H.banner_space(a)
+    width=min(width,limit)
+    local y=u.h-u.bottom-145
+    local extra=(#rows-1)*40
+    u.opacity=min(1,a.flash*4.2)
+    B.card(u,x,y-extra/2,width,62+extra,B.dark,B.brass,.98,12)
+    for i,row in ipairs(rows) do
+        local yy=y-extra+(i-1)*40
+        u:icon(row.icon,x-width/2+39,yy,36)
+        u:text(row.text,x-width/2+70,yy,22,B.light,"bold","left",width-92)
+    end
+    u.opacity=1
+end
 
 function H.top(a)
     local s,u=a.s,a.ui
@@ -266,7 +296,7 @@ local function inspector(a)
     local u,s,k=a.ui,a.s,a.sel
     local b=s.map.build[k]
     local t=s.map.tiles[k]
-    local w=min(432,u.w*.37)
+    local w=inspector_width(u)
     local h=b and min(u.h-119,555) or 318
     local x=u.w-u.pad-w
     local y=u.top+94

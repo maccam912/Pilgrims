@@ -77,7 +77,18 @@ function App:back()
 end
 function App:toast(text,bad)
     if not text then return end
+    self.bulletin=nil
     self.message=text;self.flash=bad and 3.1 or 2.35;self.bad=bad
+end
+local function news(a,s)
+    local queue=s.map.news
+    if a.page or a.flash>0 or not queue or #queue==0 then return end
+    local first=table.remove(queue,1)
+    local second=#queue>0 and table.remove(queue,1)
+    a:toast(first.text)
+    a.bulletin={first,second or nil}
+    if second then a.flash=3.5 end
+    if first.chime or second and second.chime then Audio.effect(a,"chime") end
 end
 function App:result(ok,message)
     self:toast(message,not ok)
@@ -95,7 +106,7 @@ function App:start(s,slot,camera,stamp)
     self.part=s.tick_part or 0;self.group=1;self.plan="cabin";self.warnings=G.warnings(s)
     self.route=1;self.qty=1;self.miniVersion=nil
     self.placeId=s.province;self.cutaway=false;self.pack=1
-    self.flash=0;self.speed=stamp and 0 or 1;self.before=1
+    self.flash=0;self.bulletin=nil;self.speed=stamp and 0 or 1;self.before=1
     self.repeatBuild=false;self.nextwarn=1;self.lastnotice=s.notice
     self.pulse=0;self.savein=0
     if not stamp then self:save(false) end
@@ -198,7 +209,7 @@ function App:timeAction(key)
 end
 function App:update(dt)
     self.time=self.time+dt;self.ambient=self.ambient+dt
-    self.flash=math.max(0,self.flash-dt)
+    if not (self.page and self.bulletin) then self.flash=math.max(0,self.flash-dt) end
     self.openTime=(self.openTime or 0)+dt
     if not self.s then return end
     local s=self.s
@@ -215,15 +226,10 @@ function App:update(dt)
             if s.tick==0 then
                 self.warnings=G.warnings(s)
                 if s.day%3==0 then self:dirty() end
-                if s.map.kept_news and not (s.event or s.over) then
-                    self:toast(s.map.kept_news);s.map.kept_news=nil
-                elseif s.map.announcement then self:toast(s.map.announcement);s.map.announcement=nil end
-                if s.map.milestone then Audio.effect(self,"chime");self:toast(s.map.milestone.."  ·  Complete");s.map.milestone=nil end
             end
             if research and not s.research then
                 self:changed()
-                Audio.effect(self,"chime")
-                self:toast("Learned "..D.tech[research.id].name)
+                C.announce(s,"Learned "..D.tech[research.id].name,"book",true)
             end
             if s.over or s.event then
                 self.touch=nil; self.part=0
@@ -232,6 +238,7 @@ function App:update(dt)
             end
         end
     end
+    news(self,s)
     for i=#self.flashes,1,-1 do
         local f=self.flashes[i];f.life=f.life-dt*.759
         if f.life<=0 then table.remove(self.flashes,i) end

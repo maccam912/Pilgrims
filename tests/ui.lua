@@ -377,6 +377,37 @@ for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
     tap("inscription");tap("person:11");tap("my_keepsake:11");assert(a.page=="keepsake" and #a.stack==0)
     tap("watch:11");tap("nav:plus");assert(a.follow==11);tap("nav:home");assert(not a.follow)
     page("work",6);tap("keepsake:Wild");tap("inscription");tap("back")
+    page("journal")
+    tap("entry:1");assert(a.page=="keepsake" and a.focus=="Wild" and a.person==11)
+    tap("back");tap("entry:2");assert(a.page=="trails" and a.route==6)
+    tap("back");assert(a.page=="journal")
+end
+-- Several events can land on the same dawn. Preserve the pair while a
+-- menu covers the valley and leave further notices queued for their turn.
+do
+    local v=G.new(7346)
+    a:start(v,1,nil,1)
+    C.announce(v,"First","book")
+    C.announce(v,"Second","cart",true)
+    C.announce(v,"Third","compass")
+    draw()
+    assert(a.bulletin[1].text=="First" and a.bulletin[2].text=="Second")
+    local remaining=a.flash
+    tap("work");update(self,.125);tap("back")
+    assert(a.flash==remaining and #v.map.news==1)
+    a:inspect(W.center);draw()
+    local cx,w=require("view.hud").banner_space(a)
+    for _,hit in ipairs(a.ui.hits) do
+        if hit.key=="inspector" then assert(cx+w/2<hit.x-hit.w/2) end
+    end
+    for i=1,29 do update(self,.125) end
+    assert(a.message=="Third" and #a.bulletin==1 and #v.map.news==0)
+    a:toast("Site pinned")
+    assert(not a.bulletin)
+    for i=1,10 do C.announce(v,i,"book") end
+    assert(#v.map.news==6 and v.map.news[1].text==5)
+    a:start(G.new(1777),1,nil,1);draw()
+    assert(not a.bulletin and a.flash==0)
 end
 -- Every long season has a forecast, a response and a corresponding record.
 local winter=G.new(899)

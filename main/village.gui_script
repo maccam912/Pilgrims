@@ -42,12 +42,15 @@ function update(self,dt)
         if not a.page then Hud.draw(a) end
     else u:overlay();Start.title(a) end
     if a.page then screens[a.page](a) end
-    if a.flash>0 and a.message then
-        local w=math.min(u.w-2*u.pad,math.max(280,require("view.draw").width(a.message,22,"bold")+60))
-        local y=a.page and u.top+44 or u.h-156
+    if a.flash>0 and a.bulletin then
+        if not a.page then Hud.news(a) end
+    elseif a.flash>0 and a.message then
+        local x,limit=Hud.banner_space(a)
+        local w=math.min(limit,math.max(280,require("view.draw").width(a.message,22,"bold")+60))
+        local y=a.page and u.top+44 or u.h-u.bottom-145
         u.opacity=math.min(1,a.flash*4.2)
-        B.card(u,u.w/2,y,w,58,B.dark,a.bad and B.rust or B.brass,.98,12)
-        u:text(a.message,u.w/2,y,22,a.bad and B.red or B.light,"bold","center",w-32)
+        B.card(u,x,y,w,58,B.dark,a.bad and B.rust or B.brass,.98,12)
+        u:text(a.message,x,y,22,a.bad and B.red or B.light,"bold","center",w-32)
         u.opacity=1
     end
     Input.hint(a)

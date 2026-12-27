@@ -11,9 +11,9 @@ local min,max,floor=math.min,math.max,math.floor
 K.homeRadius=3
 K.workRadius=5
 K.term=192
-local function notify(s,text,obj,k)
-    C.log(s,text,obj.icon,k and k>0 and k or W.center)
-    s.map.kept_news=text
+local function notify(s,text,obj,k,manual)
+    C.log(s,text,obj.icon,k and k>0 and k or W.center).keepsake=obj.skill
+    if not manual then C.announce(s,text,obj.icon) end
 end
 function K.get(s,skill)
     return s.keepsakes and s.keepsakes[skill]
@@ -191,7 +191,9 @@ local function hand(s,r,p,reason)
     r.holder=p.id;r.heir=nil;r.since=s.day;r.count=r.count+1
     s.reassign=true
     local obj=K.books[r.skill]
-    notify(s,p.name..(last and " inherited the " or " finished the ")..obj.name:lower()..".",obj,p.home)
+    local text=p.name..(last and " inherited the " or " finished the ")..obj.name:lower().."."
+    notify(s,text,obj,p.home,reason~="Inherited")
+    return text
 end
 function K.seal(s)
     local q=s.promise
@@ -209,8 +211,7 @@ function K.seal(s)
     s.keepsakes=s.keepsakes or {}
     s.keepsakes[q.skill]=r
     s.promise=nil
-    hand(s,r,p,"Made here")
-    return true,"In the family book"
+    return true,hand(s,r,p,"Made here")
 end
 function K.choose(s,skill,id)
     local r=K.get(s,skill)
@@ -228,8 +229,7 @@ function K.choose(s,skill,id)
         return true,"Heir named"
     end
     if r.heir then return false,"An heir is waiting" end
-    hand(s,r,p,"Chosen by the village")
-    return true,"New keeper appointed"
+    return true,hand(s,r,p,"Chosen by the village")
 end
 function K.withdraw(s,skill)
     local r=K.get(s,skill)
@@ -258,8 +258,7 @@ function K.pass(s,skill)
     local ok,note=K.ready(s,skill)
     if not ok then return false,note end
     local r=K.get(s,skill)
-    hand(s,r,C.getperson(s,r.heir),"Given in person")
-    return true,"Passed to the next generation"
+    return true,hand(s,r,C.getperson(s,r.heir),"Given in person")
 end
 -- Family ties, rather than a matching surname, decide an unplanned succession.
 local function successor(s,r,last)
