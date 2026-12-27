@@ -68,16 +68,7 @@ async function draw(){
         }
         await svg(snow?'tracks_snow':'tracks',192,56,body)
     }
-    // Compact isometric path intersections. One quad per tile below street zoom.
-    for(let mask=0;mask<16;mask++){
-        const ends=['104 52','16 8','16 52','104 8']
-        const lines=ends.map((end,i)=>mask&(1<<i)?'M60 30L'+end:'').join('')||'M56 30L64 30'
-        let body=''
-        for(const [w,c,opacity] of [[17,'#856048',.57],[13,'#dbb781',1],[9,'#e5c18d',.75]]){
-            body+='<path d="'+lines+'" stroke="'+c+'" opacity="'+opacity+'" stroke-width="'+w+'" fill="none" stroke-linecap="round"/>'
-        }
-        await svg('lane'+mask,120,60,body)
-    }
+    await require("./roads.cjs")()
     for(const [id,path] of Object.entries(glyph)){
         const fill=['pause','play','fast','fastest','more','star'].includes(id)
         await svg('u_'+id,64,64,'<g '+(fill?'fill="#fff"':stroke)+'>'+path+'</g>')

@@ -149,10 +149,6 @@ local function art(s,t,anim,snow)
     if snow and id and sprites[id.."_snow"] then id=id.."_snow" end
     return id,scale
 end
-local function path(u,x,y,z,angle,snow)
-    u:box("beam",x,y,92*z,41*z,snow and "907F71" or "725031",.64,nil,angle)
-    u:box("beam",x,y-1*z,91*z,30*z,snow and "BBAA94" or "D9AC72",.9,nil,angle)
-end
 -- Narrow, translucent tracks run up to the doors and the existing path
 -- network. A pair of worn tiles shares a single connecting stroke.
 local function track(u,s,t,x,y,z,snow)
@@ -170,26 +166,14 @@ local function track(u,s,t,x,y,z,snow)
     link(1,36,18);link(-1,-36,-18);link(W.N,-36,18);link(-W.N,36,-18)
     u:box("dirt",x,y,1.8*width*z,width*z,tint,.32+.39*f)
 end
-local function road(u,s,t,x,y,z,snow,lite)
-    local k=t.k
-    if lite then
-        local b,r=s.map.build,s.roads
-        local mask=((b[k+1] or r[k+1]) and 1 or 0)+((b[k-1] or r[k-1]) and 2 or 0)
-            +((b[k+W.N] or r[k+W.N]) and 4 or 0)+((b[k-W.N] or r[k-W.N]) and 8 or 0)
-        u:box("lane"..mask,x,y,120*z,60*z,snow and "D5D7E4" or "FFFFFF",.91)
-        return
-    end
-    local function link(d,dx,dy)
-        local nx=k+d
-        if s.roads[nx] or s.map.build[nx] then
-            if d>0 or not s.roads[nx] then path(u,x+dx*z,y+dy*z,z,dx*dy<0 and 26.565 or -26.565,snow) end
-        end
-    end
-    link(1,36,18);link(-1,-36,-18);link(W.N,-36,18);link(-W.N,36,-18)
-    u:box("dirt",x,y,43*z,20*z,snow and "BBAA94" or "D0A472",.89)
-    for j=1,3 do
-        u:box("lozenge",x+sin(t.alt*100+j*34)*10*z,y+cos(t.flavor*20*j)*6*z,7*z,3*z,"DAC298",.79)
-    end
+-- A whole junction is one sprite at every zoom. Beds and workshops
+-- still connect to the lane even when their footprints cover the end.
+local function road(u,s,t,x,y,z,snow)
+    local k,b,r=t.k,s.map.build,s.roads
+    local mask=((b[k+1] or r[k+1]) and 1 or 0)+((b[k-1] or r[k-1]) and 2 or 0)
+        +((b[k+W.N] or r[k+W.N]) and 4 or 0)+((b[k-W.N] or r[k-W.N]) and 8 or 0)
+    local id=s.tech.roads and "cobbles" or "lane"
+    u:box((snow and "frost_" or "")..id..mask,x,y,144*z,72*z,nil,.98)
 end
 local function valid(s,id,t)
     local m=s.map
@@ -320,7 +304,7 @@ local function live(a,s,u,c)
                         u:box("dirt",sx,sy,132*z,65*z,snow and "D0CCBC" or "C89660",.73)
                     end
                 elseif s.roads[k] then
-                    road(u,s,t,sx,sy,z,snow,lite)
+                    road(u,s,t,sx,sy,z,snow)
                     if not lite then
                         local post=Light.onroad(s,t)
                         if post~=nil then
