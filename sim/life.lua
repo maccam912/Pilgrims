@@ -184,6 +184,13 @@ function L.summary(s)
     if #s.history>16 then table.remove(s.history) end
     s.made={}; s.used={};s.entries=nil; s.spoiled=0
 end
+-- A failed town still used supplies on its final day. Close that season
+-- before a relief party can put its own stock into the next ledger.
+function L.close_season(s)
+    if s.day==0 or s.day%24~=0 then return end
+    if not s.history[1] or s.history[1].day~=s.day then L.summary(s) end
+    s.winters=max(s.winters,floor(s.day/96))
+end
 function L.advance(s)
     s.day=s.day+1
     W.paths_at_dawn(s)
@@ -196,7 +203,7 @@ function L.advance(s)
     end
     E.fields(s)
     supply(s)
-    local adult=false
+    local adults=0
     for i=#s.people,1,-1 do
         local p=s.people[i]
         local cause=person(s,p)
@@ -207,28 +214,31 @@ function L.advance(s)
             table.insert(s.memorial,1,H.remember(s,p,cause))
             if #s.memorial>40 then table.remove(s.memorial) end
             s.last_death=cause; C.house(s)
-        elseif C.adult(s,p) then adult=true end
+        elseif C.adult(s,p) then adults=adults+1 end
     end
     morale(s)
-    if not adult then s.over="No adults remain to tend the hearths.";return end
     if s.mood<18 then s.despair=s.despair+1 else s.despair=0 end
     if s.despair>=12 then
         if #s.people>2 then
             for i,p in ipairs(s.people) do
                 if not p.away and C.adult(s,p) then
                     C.log(s,p.name.." left the valley after twelve bleak days.","heart")
-                    table.remove(s.people,i); C.house(s); break
+                    table.remove(s.people,i); adults=adults-1; C.house(s); break
                 end
             end
         end
         s.despair=0
     end
+    if adults==0 then
+        s.over="No adults remain to tend the hearths."
+        L.close_season(s)
+        return
+    end
     if s.day%24==0 then
         Training.family(s)
-        C.knowledge(s,1); L.summary(s)
+        C.knowledge(s,1); L.close_season(s)
         if s.map.count.scriptorium then C.knowledge(s,5) end
         if C.season(s)==1 then
-            s.winters=s.winters+1
             C.log(s,"Thaw. "..#s.people.." greet Year "..C.year(s)..".","people")
         end
         s.map.paths={}; s.map.depots={}

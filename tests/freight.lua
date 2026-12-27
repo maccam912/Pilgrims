@@ -79,15 +79,39 @@ for _,healthy in ipairs({74,77}) do
     local v,due,town=shipment()
     P.run(v,due-1)
     town.day=95;town.chapterwork.healthy=healthy
+    town.purse=98;town.bought={stone=1};town.stock.stone=0
+    town.chapterwork.stage=1
+    assert(G.orders.set(town,"stone",{keep=0,mode=2,line=49,volume=4,requests=false}))
     for _,p in ipairs(town.people) do p.lifespan=town.day-p.born+1 end
     assert(R.visit(v,2));P.run(v,1)
     assert(v.over and v.day==96 and v.realm.day==due and #v.realm.freight==1)
+    assert(v.winters==1 and v.history[1].day==96 and v.history[1].people==0)
+    assert(v.purse==98 and v.bought.stone==1 and not v.trades)
     assert(v.chapterwork.years==(healthy>=75 and 1 or 0) and v.chapterwork.healthy==0)
+    if healthy==74 then
+        -- An older journal missing its final winter.
+        v.winters=0;v.history={}
+    end
     assert(R.visit(v,1))
     for i=1,24 do C.add_person(v,22) end
     for key,n in pairs(R.fare(v,2,1)) do v.stock[key]=math.max(n,v.stock[key]) end
     assert(R.found(v,2,1))
     assert(v.chapterwork.healthy==0 and #v.realm.freight==0 and v.chapterwork.received.stone==10)
+    assert(v.stock.stone==49 and v.trades.total==0 and v.purse==110 and not v.bought.stone)
+    assert(v.winters==1 and #v.history==1 and v.history[1].day==96 and v.history[1].people==0)
+    assert(v.entries["+found"].stone==39 and v.entries["+import"].stone==10)
+    assert(G.story.trade(v,"stone",1,true))
+    assert(R.visit(v,1) and R.visit(v,2))
+    assert(v.bought.stone==1 and v.stock.stone==50 and #v.history==1)
+end
+do
+    -- The last adult can leave after the morning health check.
+    local v=G.new(7346)
+    v.people={v.people[1],v.people[11],v.people[12]}
+    v.mood=0;v.despair=11
+    C.house(v);E.assign(v)
+    P.run(v,1)
+    assert(#v.people==2 and v.over and not G.step(v))
 end
 print("Seasonal restock, year-end loss, rescue and held cargo passed")
 

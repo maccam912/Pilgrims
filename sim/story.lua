@@ -296,14 +296,15 @@ local function threat(s)
         C.eat(s,min(24,C.food(s)*.091),"fire"); s.cheer=s.cheer-5
     end
 end
+function S.open_season(s)
+    Commons.season(s)
+    S.offers(s)
+    Orderbook.season(s,S)
+    if s.boons.stars then C.knowledge(s,2) end
+end
 function S.day(s)
     local d=s.day%96
-    if s.day%24==0 then
-        Commons.season(s)
-        S.offers(s)
-        Orderbook.season(s,S)
-        if s.boons.stars then C.knowledge(s,2) end
-    end
+    if s.day%24==0 then S.open_season(s) end
     if s.trip and s.day>=s.trip.due then S.home(s) end
     if d==42 and s.day>96 then threat(s) end
     if s.day==12 then s.event=next_tale(s,1,1)

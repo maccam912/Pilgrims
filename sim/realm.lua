@@ -260,6 +260,8 @@ function R.found(s,id,pack)
     local nextTown
     if rescue then
         nextTown=reopen(s,id)
+        -- Earlier saves may have skipped the last ledger entry.
+        L.close_season(nextTown)
     else
         local seed=(s.realm.seed*25173+id*13849+4713)%1000000
         nextTown=G.new(seed,land.region,s.mode,id)
@@ -269,8 +271,6 @@ function R.found(s,id,pack)
     assert(C.pay(s,cost,"found"))
     C.give(nextTown,load,"found")
     settle(s,nextTown,party)
-    nextTown.outlook=nil
-    G.outlook.init(nextTown)
     local text=party[1].name.." and nine others "..(rescue and "reopened " or "founded ")..nextTown.name.."."
     C.log(s,text,"chart",W.center)
     C.log(nextTown,text,"chart",W.center)
@@ -278,6 +278,14 @@ function R.found(s,id,pack)
     if not rescue then s.realm.founded=s.realm.founded+1 end
     s.chapterwork.travellers=s.chapterwork.travellers+R.party_size
     enter(s,nextTown)
+    if rescue and s.day>0 and s.day%24==0 then
+        -- Finish the interrupted dawn once, with relief supplies and
+        -- waiting freight on hand before standing orders spend silver.
+        S.open_season(s)
+        E.assign(s)
+    end
+    s.outlook=nil
+    G.outlook.init(s)
     return true,text
 end
 -- A cart travels faster than a party on foot. Price it with the very
