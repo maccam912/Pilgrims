@@ -39,23 +39,60 @@ function M.council(a)
 end
 function M.charter(a)
     local s,u=a.s,a.ui
-    if not S.chapter(s) then return require("view.projects").projects(a) end
-    local x,y,w,h,cx=B.start(a,"Valley charter",999,644,"scroll",s.chartered and "SEALED" or "CHAPTER "..s.chapter.." OF "..#S.chapters)
     local current=S.chapter(s)
-    u:icon(current.icon,x+151,y+223,197)
-    u:text(current.name,x+282,y+127,33,B.gold,"serif","left",w-347)
-    u:text(current.tip,x+282,y+177,23,B.text,"bold","left",w-327)
-    u:wrap(current.text,x+282,y+219,w-327,22,B.sub,"regular","left",4,27)
-    u:text("Reward   +"..current.ideas.." knowledge    +"..current.silver.." silver",x+282,y+336,21,B.gold,"bold","left")
-    B.progress(u,cx,y+389,w-95,16,(s.chapter-1)/#S.chapters)
-    local before,after=S.chapters[s.chapter-1],S.chapters[s.chapter+1]
-    u:text(before and "Completed" or "Beginning",x+52,y+441,19,B.dull,"bold","left")
-    u:text(before and before.name or s.name,x+52,y+482,24,B.sub,"serif","left",w*.41)
-    u:text("Next",cx+32,y+441,19,B.dull,"bold","left")
-    u:text(after and after.tip or "Seal the charter",cx+32,y+482,24,B.text,"serif","left",w*.441)
-    local jump=({[1]="cabin",[2]="fish",[3]="cutter",[4]="cutter",[5]="forester",[6]="smith",[7]="well",[8]="field",[9]="market",[10]="bridge",[11]="mill",[12]="camp",[13]="tavern",[14]="trade",[15]="school",[16]="beacon",[17]="house"})[s.chapter]
-    B.button(a,"browse:"..jump,cx-176,y+h-66,319,69,D.building[jump].name,jump,"gold")
-    B.button(a,"council",cx+176,y+h-66,319,69,"Council","hall")
+    if not current then return require("view.projects").projects(a) end
+    local rows,focus=S.charter.report(s)
+    local x,y,w,h,cx=B.start(a,"Valley charter",1024,664,"scroll","CHAPTER "..s.chapter.." OF "..#S.chapters)
+    u:icon(current.icon,x+135,y+193,170)
+    u:text(current.name,x+250,y+119,33,B.gold,"serif","left",w-302)
+    u:text(current.tip,x+250,y+167,23,B.text,"bold","left",w-295)
+    u:wrap(current.text,x+250,y+207,w-295,22,B.sub,"regular","left",3,27)
+    local instruction=current.any and "Complete any one" or #rows>1 and "Complete all" or "Progress"
+    u:text(instruction,x+40,y+305,21,B.gold,"bold","left")
+    u:text("Reward   +"..current.ideas.." knowledge    +"..current.silver.." silver",x+w-40,y+305,21,B.gold,"bold","right")
+    local step=(w-62)/#rows
+    for i,row in ipairs(rows) do
+        local mid=x+31+step*(i-.5)
+        local yy=y+386
+        local key="goal:"..i
+        local width=step-14
+        local ink=row.ready and B.green or B.text
+        B.card(u,mid,yy,width,104,row.ready and B.leaf or B.down(a,key) and B.mid or B.base,row.ready and B.green or B.edge)
+        local left=mid-width/2
+        local narrow=#rows>2
+        u:icon(row.icon,left+(narrow and 31 or 52),yy-7,narrow and 45 or 72)
+        u:text(row.name,left+(narrow and 61 or 104),yy-21,22,ink,"bold","left",width-(narrow and 94 or 149))
+        u:text(floor(row.n).." / "..row.need,left+(narrow and 61 or 104),yy+10,23,ink,"bold","left",width-(narrow and 94 or 149))
+        u:icon(row.ready and "check" or "next",mid+width/2-24,yy-5,26,ink)
+        B.progress(u,mid,yy+34,width-35,11,row.n/max(1,row.need),B.green)
+        if not row.ready then u:hit(key,mid,yy,width,104,row.action,nil,row.label) end
+    end
+    local line,ink
+    if not focus then
+        line=a.speed==0 and "Ready for the next dawn. Press play to continue." or "Ready for the next dawn."
+        ink=B.green
+    elseif focus.site then
+        local b=focus.site
+        line=D.building[b.type].name.."   ·   "..floor(100*(1-b.remaining/b.work)).."% built   ·   "..C.units(b.staff,"builder")
+        if a.speed==0 then line=line.."   ·   Press play to work" end
+        ink=B.green
+    else
+        local after=S.chapters[s.chapter+1]
+        line=after and "Next   ·   "..after.tip or "Last chapter   ·   Seal the charter"
+    end
+    u:text(line,cx,y+477,22,ink or B.sub,"bold",nil,w-80)
+    local segment=(w-78)/#S.chapters
+    for i=1,#S.chapters do
+        local xx=x+39+(i-.5)*segment
+        u:rect(xx,y+517,segment-5,11,i<s.chapter and B.green or i==s.chapter and B.gold or "CFAB76",1,4)
+        if i==s.chapter then u:box("lozenge",xx,y+517,14,9,B.cream) end
+    end
+    if focus then
+        B.button(a,focus.action,cx-176,y+h-74,319,69,focus.label,focus.site and "target" or focus.icon,"gold")
+    else
+        B.button(a,"return_village",cx-176,y+h-74,319,69,"Back to town","home","gold")
+    end
+    B.button(a,"council",cx+176,y+h-74,319,69,"Council","hall")
     B.done(a)
 end
 function M.knowledge(a)

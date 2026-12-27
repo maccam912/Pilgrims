@@ -8,28 +8,8 @@ local Almanac=require("sim.almanac")
 local Orderbook=require("sim.orderbook")
 local Commons=require("sim.commons")
 local min,max,floor,ceil=math.min,math.max,math.floor,math.ceil
-local function chapter(tip,name,text,pass,ideas,silver,icon)
-    return {tip=tip,name=name,text=text,pass=pass,ideas=ideas,silver=silver,icon=icon}
-end
-S.chapters={
-    chapter("House every settler","A roof for each","Build a log cabin near the hall. The hall shelters four and each cabin has four beds.",function(s) return C.beds(s)>=#s.people end,1,5,"cabin"),
-    chapter("Open a fishing pier or lodge","Beyond the berry patch","Gatherers rest in winter. Put a fishing pier on the bank or a hunting lodge near trees.",function(s) return W.count(s,"hunt")+W.count(s,"fish")>0 end,1,6,"fish"),
-    chapter("Split firewood","Kindling","Build and staff a woodcutter. Have a load of split firewood delivered to storage.",function(s) return (s.totals.firewood or 0)>=10 end,2,7,"cutter"),
-    chapter("Store 90 food and 80 fuel","The winter store","Use extra fishers or gatherers. Keep logs coming in and watch the heat forecast.",function(s) return C.food(s)>=90 and s.stock.firewood>=80 end,2,9,"barn"),
-    chapter("Keep a living forest","A lasting wood","Build a forester by a stand of trees. Leave it on Thin & plant for renewable logs.",function(s) return W.count(s,"forester")>0 end,2,10,"forester"),
-    chapter("Make tools and coats","Warm hands","Work a smithy and tailor. Deliver two tools and three coats made here.",function(s) return (s.totals.tools or 0)>=2 and (s.totals.coat or 0)>=3 end,2,10,"tailor"),
-    chapter("Last through winter","The first thaw","Reach the second spring. Use winter to cut stone, tend fires and plan your first crops.",function(s) return s.winters>=1 end,3,15,"house"),
-    chapter("Bring in a harvest","Furrow and sheaf","Deliver 55 roots, 40 grain, 30 flax or 40 apples. A staffed field sows and reaps itself.",function(s) local t=s.totals; return (t.roots or 0)>=55 or (t.grain or 0)>=40 or (t.flax or 0)>=30 or (t.apple or 0)>=40 end,3,14,"field"),
-    chapter("Welcome 18 settlers","A busy square","Keep spare beds, food and morale for families and visitors. The village needs 18 people and a market.",function(s) return #s.people>=18 and W.count(s,"market")>0 end,4,24,"market"),
-    chapter("Link both banks","A way across","A sawmill supplies planks. Place a bridge in the channel and raise a building across the water.",function(s) for _,b in ipairs(s.buildings) do if b.done and s.map.tiles[b.k].far then return true end end end,4,20,"bridge"),
-    chapter("Craft bread or cloth","Work of many hands","Make 70 loaves or 24 cloth using the whole chain. Look in Stores for recipe hints.",function(s) return (s.totals.bread or 0)>=70 or (s.totals.cloth or 0)>=24 end,4,25,"mill"),
-    chapter("Bring home a relic","Over the pass","Learn Trail maps, raise a trail camp, and send two settlers in search of a lost relic.",function(s) return s.relics>=1 end,4,30,"camp"),
-    chapter("Reach 30 in good spirits","Where we belong","Have 30 residents with morale at 76 or higher. Try a tavern, a chapel or hot baths.",function(s) return #s.people>=30 and s.mood>=76 end,5,30,"tavern"),
-    chapter("Complete 8 requests","Known on the road","Finish eight orders for passing traders and build a trading post.",function(s) return s.requests>=8 and W.count(s,"trade")>0 end,5,42,"trade"),
-    chapter("Study 15 discoveries","A shared inheritance","Staff a school, search ruins, trade and complete journeys. Learn fifteen discoveries.",function(s) return C.techs(s)>=15 end,5,50,"school"),
-    chapter("Raise the beacon","The fire on the hill","Return with three relics. Learn Signal fires and raise the great beacon across the river.",function(s) return s.victory end,6,85,"beacon"),
-    chapter("Shelter 55 through 8 winters","A town takes root","Shelter 55 people and survive eight winters to seal the valley charter.",function(s) return s.winters>=8 and #s.people>=55 and C.beds(s)>=#s.people end,10,125,"hall")
-}
+S.charter=require("sim.charter")
+S.chapters=S.charter.chapters
 function S.chapter(s)
     return S.chapters[s.chapter]
 end

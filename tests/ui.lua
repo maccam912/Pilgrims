@@ -155,8 +155,25 @@ tap("survey_undo");tap("confirm");assert(#s.orders==0);tap("finish")
 a.camera.goal=nil
 tap("build");tap("plan:cabin");tap("prepare");a.sel=W.key(2,1);draw()
 tap("place");assert(s.map.build[W.key(2,1)])
-a:inspect(W.key(2,1));draw();tap("remove");tap("confirm")
+tap("charter");tap("goal:1")
+assert(not a.page and a.sel==W.key(2,1) and a.speed==0)
+tap("cancel");tap("warnings");tap("look:"..W.key(2,1))
+tap("remove");tap("confirm")
 assert(not s.map.build[W.key(2,1)])
+tap("warnings");tap("browse:cabin");assert(a.page=="build" and a.plan=="cabin")
+tap("back");tap("back")
+tap("charter");tap("goal:1");assert(a.page=="build" and a.plan=="cabin")
+tap("back");tap("back")
+s.chapter=2
+tap("charter");tap("goal:2");assert(a.page=="build" and a.plan=="hunt")
+tap("back");tap("back")
+s.chapter=6
+tap("charter");tap("goal:2");assert(a.page=="supply" and a.item=="coat")
+tap("back");tap("back")
+s.chapter=14
+tap("charter");tap("goal:2");assert(a.page=="trade" and a.tab==2)
+tap("back");tap("back")
+s.chapter=1
 tap("work");tap("tab:2");tap("person:1");tap("family");tap("person:11")
 tap("family");tap("move_home");tap("back");tap("back");tap("members:"..s.people[11].home)
 tap("person:2");tap("back");tap("back");tap("back");assert(a.page=="family" and a.person==1)

@@ -45,7 +45,7 @@ function B.down(a,key)
 end
 local button={gold="key_amber",green="key_pine",red="key_wax",select="key_wax",muted="key_faint"}
 local symbols={back="seal_back",gear="seal_options",play="seal_play"}
-local compact={finish=true,more=true,less=true,nav=true,priority=true,cutaway=true,next_site=true,["repeat"]=true,menu=true,another=true}
+local compact={finish=true,more=true,less=true,nav=true,cutaway=true,next_site=true,["repeat"]=true,menu=true,another=true}
 local function inkFor(icon,ink)
     if icon and (Draw.bindings[icon] or Draw.sprites[icon] or Draw.sprites["i_"..icon]) then return "FFFFFF" end
     return ink

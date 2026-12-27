@@ -14,6 +14,7 @@ Install the signed APK on an ARM Android device running Android 7 or newer. Play
 
 - Press the wax seal on the [journal](docs/journal.png) to play. Once you have a town, the bound books open saved games and the green plus starts a new one. Try [Alder Vale at Settler difficulty](docs/valleys.png).
 - Hold any main tool until its name appears. Slide along the strip to read the others, then release safely. The top left date opens the calendar. Tap the food basket to see how long supplies will last. Pause or cycle 1×, 3× and 8× at the top right.
+- Tap the charter goal below the date. Each unfinished requirement opens the relevant building, workshop or record. Check the count at dawn. If a crew is already building your cabin, tap the beds goal to find the site.
 - Build a cabin on clear land. Put a fishing pier on the highlighted bank and add a second fisher. Try a hunting lodge beside the trees, a woodcutter to split logs and a forester to keep the woods alive. Keep one adult free to build.
 - Drag to pan and pinch to zoom. Use the eye to see through roofs and the house to find your hall. Tap a building for workers, priority, recipes and the reason work has stopped. Swipe across long lists to turn a page.
 - Open Council → Knowledge to start a discovery. Each town studies one subject at a time and pays its knowledge and any silver grant up front. Tap the [progress bar](docs/research.png) in the village to see how much time remains. Studies take 2 to 10 local days and pause when the town clock stops.
@@ -43,7 +44,7 @@ Pick a season and crew. Hire uses silver alone. Local draws on your own material
 
 ## The people in the valley
 
-Tap a home or open People to meet a resident. [Households](docs/household.png) stay put as neighbours come and go. Children can learn a trade at home. The [family record](docs/family.png) follows a parent, grandparents, children, siblings and grandchildren across valleys. Move a family into a spare house to keep them there, or allow moves to newly built, warmer homes.
+Tap a home or open People to meet a resident. [Households](docs/household.png) stay put as neighbours come and go. Children can learn a trade at home. The [family record](docs/family.png) follows a parent, grandparents, children, siblings and grandchildren across valleys. Move a family into a spare house to keep them there, or allow moves to new homes. When a new home opens, separated children can rejoin a parent before other households move to warmer quarters.
 
 Under Training, a job preference is free. It gives that person first choice of suitable work when there is a vacancy. A teacher can also train two apprentices at a school or four at a college. A master can help them learn faster. Workers keep previous trades when changing careers.
 
@@ -91,6 +92,7 @@ tools/verify.sh
 tools/build.sh debug
 luajit tests/ui.lua
 luajit tests/research.lua
+luajit tests/charter.lua
 luajit tests/audio.lua
 luajit tests/light.lua
 luajit tests/storage.lua

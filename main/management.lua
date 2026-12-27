@@ -205,6 +205,8 @@ function M.act(a,key,arg,x,y)
             s.limits[a.item]=C.clamp(C.target(s,a.item)+(val=="less" and -step or step),0,C.limit(s,a.item))
         end
         s.reassign=true;a:changed()
+    elseif key=="return_village" then a:clear()
+    elseif key=="requests" then a:open("trade");a.tab=2
     elseif action=="browse" then a:open("build");a:pick_plan(val)
     elseif action=="at_site" then
         a.anchor=a.sel

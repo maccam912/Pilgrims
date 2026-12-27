@@ -105,3 +105,14 @@ Workshop crews keep partial work across changes of shift or a temporarily full s
 - In the development APK on the Android 15 ARM64 emulator, opened Fermentation, followed the link to Millstones and started the two-day study. The [village bar](research.png) opened the study details. After a cold start, the saved study reopened at the same 36% with six knowledge left. The village clock stays paused on loading.
 - `luajit tests/research.lua` checks exact completion between dawns, one payment per study, building availability, road speeds, saves and separate town clocks. The touch tests cover starting while paused, following a prerequisite, inspecting progress from a different tab and finishing at 8×.
 - The scripted town in `luajit tests/industry.lua 7346 1 2 34 115 1 480` learned all 36 discoveries in 34 years. It completed Clockwork 32.10 years after founding and made 56 clocks by the end of the run.
+
+## Households and guilds · Community 1004
+
+- Compared eight 25-year scripted towns with the same seeds and strategy. At seasonal lessons, children with a living local parent were housed separately 3,012 times out of 15,307, down from 8,552. At birth the difference was smaller, 217 of 319 apart instead of 224. A family can still be too large for an available home. Run `luajit -Omaxtrace=6000,maxmcode=32768 tests/reunions.lua`. The housing tests cover pinned addresses, colder fallback housing, siblings already at the destination and reunions in new houses.
+- Replayed a year in each of 13 towns in three previously completed campaigns with `luajit tests/sources.lua <campaign.json>`. Of 177,120 default supply selections with open posts, 1,303 picked a blocked site despite a staffed alternative before the change. The same check found none afterward. The comparison skips full pantries. The joint meat and wool test checks the full pantry separately.
+- Reproduced Resume choosing the wrong slot after saving two different towns in one second. `tests/storage.lua` now checks the order across slots, a clock rollback and recovery. `tests/light.lua` visits another town and comes back at night.
+
+## Valley charter
+
+- In the Android 15 development app, ordered a cabin, saved, reloaded and tapped the beds goal. Checked the site at 85% with three builders. After it finished, the two alternative food goals appeared. Ordered a pier and a woodcutter. The food chapter linked to the unfinished pier.
+- `luajit tests/charter.lua` checks all 17 chapters, including alternate harvests, local production, a changing population and both sides of the river. The touch sweep follows links from the charter and housing warning. The scripted player in `luajit -Omaxtrace=6000,maxmcode=32768 tests/years.lua 7346 1 2 12 80 3` sealed the charter on day 768 and finished year 12 with 80 residents and no deaths.

@@ -287,7 +287,7 @@ local function inspector(a)
     u:wrap(d.desc,x+23,y+158,w-46,21,B.sub,"regular","left",3,25)
     local base=y+245
     if not b.done then
-        u:text(b.staff.." builders on site",cx,base+12,24,B.text,"bold")
+        u:text(b.staff>0 and C.units(b.staff,"builder").." assigned" or "Waiting for builders",cx,base+12,24,b.staff>0 and B.text or B.gold,"bold")
         B.progress(u,cx,base+52,w-70,18,1-b.remaining/b.work)
         u:text(C.units(ceil(b.remaining),"worker-day").." left",cx,base+87,21,B.sub)
         B.button(a,"priority",cx,base+160,w-48,61,b.priority and "Urgent" or "Make urgent","star",b.priority and "select" or nil)

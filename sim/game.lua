@@ -112,7 +112,12 @@ function G.warnings(s)
     local m=C.summary(s)
     if s.fed<.99 then add("food","People are hungry","outlook:1") end
     if s.warm<.99 then add("heat","Hearths are cold","outlook:2") end
-    if C.beds(s)<#s.people then add("cabin",(#s.people-C.beds(s)).." need beds","build") end
+    if C.beds(s)<#s.people then
+        local b=S.charter.housing(s)
+        local n=#s.people-C.beds(s)
+        add("cabin",b and "Building homes" or n..(n==1 and " needs a bed" or " need beds"),
+            b and "look:"..b.k or "browse:cabin")
+    end
     local tools,falling=G.outlook.low(s)
     if s.stock.tools<1 then add("tools","Out of tools","outlook:3") end
     if s.fed>=.99 and C.days(s)<10 then add("food",C.units(math.floor(C.days(s)),"day").." of food","outlook:1")
