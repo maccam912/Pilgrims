@@ -403,7 +403,7 @@ local function inspector(a)
     if outpost then state=G.hamlets.status(s,b) end
     if d.ward then state=V.status(s,b,C) end
     local span=b.type=="bridge" and W.span(s,b.k)
-    local desc=d.desc
+    local desc=C.building_description(s,b.type)
     if span then
         state=(b.done and "Open" or "Building").."   ·   "..C.units(#span.tiles,"river tile")
         desc=b.done and "People and freight can cross here. A path to the far bank can speed up deliveries."
@@ -411,13 +411,22 @@ local function inspector(a)
     end
     local serving=d.ward and V.active(s,b)
     local waiting=not serving and (wait or d.jobs>0 and b.staff==0)
+    local product=b.done and E.product(s,b)
+    local action,icon
     if missing and G.supply.sources[missing] then
+        action,icon="supply:"..missing,missing
+    elseif wait=="Food storage full" then
+        action,icon="food","food"
+    elseif product and wait=="Stock target met" then
+        action,icon="stock:"..product,product
+    end
+    if action then
         local width=w-151
         B.card(u,x+128+width/2,y+97,width,44,B.base,B.edge)
-        u:icon(missing,x+153,y+97,32)
-        u:text(state,x+176,y+97,21,B.red,"bold","left",width-84)
+        u:icon(icon,x+153,y+97,32)
+        u:text(state,x+176,y+97,21,missing and B.red or B.gold,"bold","left",width-84)
         u:icon("next",x+w-43,y+97,19,B.gold)
-        u:hit("supply:"..missing,x+128+width/2,y+97,width,55)
+        u:hit(action,x+128+width/2,y+97,width,55)
     else
         u:text(state,x+131,y+91,21,waiting and B.gold or B.green,"bold","left",w-158)
     end
@@ -511,7 +520,6 @@ local function inspector(a)
         local act=d.ward and "districts" or b.type=="trade" and "trade" or b.type=="camp" and "trails" or b.type=="school" and "knowledge" or d.jobs>0 and "work" or "stores"
         local text=({trade="Trade",trails="Trails",knowledge="Learn",work="Jobs",stores="Stores",districts="Districts"})[act]
         B.button(a,"remove",cx-w*.208,footer,w*.488,62,b.done and "Dismantle" or "Cancel build",nil,"red")
-        local product=b.done and E.product(s,b)
         if outpost then
             B.button(a,"hamlet:"..b.source,cx+w*.258,footer,w*.391,62,"Hamlet","hamlet","green")
         elseif b.done and (b.type=="field" or b.type=="orchard") then

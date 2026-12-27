@@ -73,7 +73,7 @@ def("house","Stone house",6,17,7,10,0,"","Six beds. Thick walls nearly halve the
 def("cutter","Woodcutter",8,2,0,4,2,"Woodcutter","Split logs for winter. Set a firewood target in Stores to leave logs for building.",{recipes={recipe("Split logs",{log=2},{firewood=10},1.96)}})
 def("well","Well",4,8,0,4,0,"","Protects nearby homes from sickness and helps put out fires within five tiles.",{radius=5})
 def("shed","Storehouse",9,2,0,4,0,"","Workers deliver loads here. Shorter walks speed production. Adds room for materials.",{store=true})
-def("barn","Granary",14,5,2,7,0,"","Keeps 450 more food and reduces spoilage. Workers deliver here too.",{store=true})
+def("barn","Granary",14,5,2,7,0,"","Reduces spoilage. Workers deliver here too.",{store=true})
 def("gather","Gatherers’ hut",9,2,0,4,3,"Gatherer","Pick berries in nearby woods. Richer among trees, dormant in winter.",{radius=4,terrain="wood",recipes={recipe("Forage",{},{berries=6},1.66)}})
 def("fish","Fishing pier",12,2,0,5,3,"Fisher","Needs a riverbank. Fish all year. Leave room between piers to avoid overfishing.",{radius=4,terrain="bank",recipes={recipe("Cast nets",{},{fish=6},1.66)}})
 def("hunt","Hunting lodge",11,3,0,5,2,"Hunter","Nearby woodland yields meat and hides, even in winter. Space lodges apart.",{radius=5,terrain="wood",recipes={recipe("Track deer",{},{meat=5,hide=1},1.69)}})

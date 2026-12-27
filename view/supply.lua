@@ -61,7 +61,9 @@ local function recipe(a,f,x,y,w)
     u:hit("stock:"..f.id,ox,yc,137,164,nil,nil,"Production target")
     local free=floor(C.spare(s,f.id))
     local reserve=C.reserve(s,f.id)
-    local line=free.." free    ·    "..reserve.." reserved    ·    "..floor(s.map.cargo[f.id] or 0).." in transit"
+    local held=min(reserve,floor(s.stock[f.id]))
+    local saved=held<reserve and held.." of "..reserve.." reserved" or reserve.." reserved"
+    local line=free.." free    ·    "..saved.."    ·    "..floor(s.map.cargo[f.id] or 0).." in transit"
     local skill=s.map.patrons and s.map.patrons[f.id]
     u:text(line,mid,y+(skill and 516 or 542),20,B.sub,"regular",nil,w-5)
     if skill then
@@ -81,6 +83,7 @@ local function works(a,f,x,y,w)
     u:figure(B.source(f.kind,f.id),x+48,y+138,88)
     u:text(f.building.name,x+114,y+117,29,B.text,"serif","left",w-133)
     local caption=C.units(f.staff,"worker").." here    ·    "..C.units(f.want,"post")
+    if #sites>1 then caption=C.units(#sites,"site").."    ·    "..f.staff.." / "..f.want.." posts filled" end
     if #sites==0 then caption=f.started>0 and "Under construction" or "None in town" end
     u:text(caption,x+114,y+155,20,B.sub,"regular","left",w-129)
     B.line(u,mid,y+192,w)
@@ -100,7 +103,21 @@ local function works(a,f,x,y,w)
     if #sites<=per and #sites>0 then
         u:text(floor(s.stock[f.id]).." stored    ·    Target "..C.target(s,f.id),mid,y+545,21,B.sub,"regular",nil,w-20)
     end
-    if #sites==1 then
+    local shared=D.item[f.id].rot and C.food(s)>=C.foodcap(s)
+    if shared and #sites>1 and last-first<2 then
+        -- A food target can be far away even with every granary full.
+        -- Make the shared limit visible in the space below the last site.
+        if first==last then
+            u:icon(f.id,x+48,y+355,57)
+            u:text(D.item[f.id].name,x+92,y+341,24,B.text,"bold","left",w-225)
+            u:text(floor(s.stock[f.id]).." stored",x+w-20,y+341,21,B.sub,"regular","right",123)
+            u:text("Production target   "..C.target(s,f.id),x+92,y+371,20,B.sub,"regular","left",w-102)
+        end
+        B.card(u,mid,y+453,w,94,B.ink,B.edge)
+        u:text("All foods share storage",x+19,y+435,21,B.gold,"bold","left",w-254)
+        u:text(floor(C.food(s)).." / "..C.foodcap(s).." stored",x+19,y+469,21,B.sub,"regular","left",w-254)
+        B.button(a,"browse:barn",x+w-119,y+453,211,63,"Granary +"..C.granary(s),"barn","green")
+    elseif first==last and #sites>0 then
         local customers=Q.consumers(s,f.id)
         if #customers>0 then
             u:text("Used by",mid,y+352,23,B.gold,"bold")
@@ -114,12 +131,18 @@ local function works(a,f,x,y,w)
                 u:hit(key,px,y+437,span,133,nil,b.k,D.building[b.type].name)
             end
         else
-            local b=sites[1]
+            local b=sites[first]
             local _,cost=W.depot(s,b.k)
             local total=b.produced and b.produced[f.id] or 0
             u:icon("cart",mid,y+378,73)
             u:text(string.format("%.1f days to storage",cost/D.ticks),mid,y+441,22,B.gold,"bold")
             u:text(total.." produced here",mid,y+481,20,B.sub)
+        end
+    elseif target and last-first==1 then
+        if sites[first].k==target or sites[last].k==target then
+            local b=s.map.build[target]
+            local total=b.produced and b.produced[f.id] or 0
+            u:text(total.." produced at the selected site",mid,y+456,22,B.sub,"regular",nil,w-29)
         end
     end
     for i=first,last do

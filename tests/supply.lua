@@ -7,6 +7,16 @@ local function build(id,x,y)
     assert(ok,why);return b
 end
 local count,routes=0,0
+do
+    local v=G.new()
+    local initial=C.foodcap(v)
+    assert(E.place(v,"barn",W.key(2,1),true))
+    for _,capacity in ipairs({450,650}) do
+        assert(C.foodcap(v)==initial+capacity)
+        assert(C.building_description(v,"barn"):find(tostring(capacity)))
+        v.tech.icehouse=true
+    end
+end
 for i=1,4 do
     s.day=(i-1)*24
     for _,id in ipairs(D.stock_order) do

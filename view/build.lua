@@ -55,7 +55,7 @@ function M.build(a)
     u:text(d.name,x+31,yy-43,28,B.gold,"serif","left",310)
     local meta=C.units(d.labor,"worker-day")..(d.jobs==1 and "   ·   1 worker" or d.jobs>1 and "   ·   Up to "..d.jobs.." workers" or "")
     u:text(meta,x+w-303,yy-39,19,B.dull,"bold","right",w-610)
-    u:wrap(d.desc,x+31,yy-4,w-337,22,B.sub,"regular","left",missing and 2 or 3,25)
+    u:wrap(C.building_description(s,selected),x+31,yy-4,w-337,22,B.sub,"regular","left",missing and 2 or 3,25)
     if missing then
         B.button(a,"prepare",x+w-149,yy-37,235,57,"Preview site","target","gold")
         B.button(a,"materials",x+w-149,yy+31,235,57,"Materials",missing,"green")

@@ -73,8 +73,16 @@ function C.beds(s)
     for _,id in ipairs(D.homes) do n=n+W.count(s,id)*D.building[id].beds end
     return n
 end
+function C.granary(s)
+    return s.tech.icehouse and 650 or 450
+end
+function C.building_description(s,id)
+    local desc=D.building[id].desc
+    if id=="barn" then return "Stores "..C.granary(s).." more food. "..desc end
+    return desc
+end
 function C.foodcap(s)
-    return 245+W.count(s,"barn")*(s.tech.icehouse and 650 or 450)+W.count(s,"market")*90+W.count(s,"shed")*65
+    return 245+W.count(s,"barn")*C.granary(s)+W.count(s,"market")*90+W.count(s,"shed")*65
 end
 function C.limit(s,id)
     if id=="coin" then return 1e8 end

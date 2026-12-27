@@ -603,6 +603,19 @@ do
     a:inspect(clinic.k);draw();tap("work")
     assert(a.index==2 and a.topic.vacancy==clinic.k)
     tap("look:"..clinic.k);assert(a.sel==clinic.k)
+    local lastPier
+    for i=1,4 do
+        local k=W.span(v,W.key(0,-i),true).near
+        local ok,_,b=E.place(v,"fish",k,true)
+        assert(ok);lastPier=b
+    end
+    v.stock.roots=C.foodcap(v);E.assign(v)
+    a:inspect(lastPier.k);draw();tap("food")
+    assert(a.page=="food");tap("back");tap("supply:fish")
+    assert(a.index==2);tap("browse:barn");assert(a.plan=="barn")
+    tap("back");assert(a.page=="supply" and a.index==2)
+    v.stock.roots=0;v.limits.fish=0;E.assign(v)
+    tap("look:"..lastPier.k);tap("stock:fish");assert(a.item=="fish")
     a:start(winter,1,nil,20);draw()
 end
 -- Check every manufacturing route in both orientations of the book.

@@ -90,7 +90,7 @@ local function goal(s,g)
     local name,icon,info,n
     if kind=="build" then
         name=D.building[id].name;icon=id;n=W.count(s,id)
-        info=D.building[id].desc
+        info=C.building_description(s,id)
     elseif kind=="hall" then
         name=D.building[id].name.." level";icon=id;n=0
         for _,hall in ipairs(s.map.bytype[id] or {}) do
