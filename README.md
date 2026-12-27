@@ -42,6 +42,8 @@ After learning Trade guilds, issue a [guild order](docs/guild-order.png) to prio
 
 Tap History in any good’s record. See up to four years of seasonal stocks, then tap a bar to find out who used the goods. The Past year view adds up the last four complete seasons. A [production goal](docs/bakery-pace.png) in Civic chapters uses recent local deliveries to estimate a finish. The guild starts with a suggested quantity based on what you still need in the current chapter.
 
+When a workshop has [met its stock target](docs/surplus.png) but the chapter still needs more batches, try Sell surplus. Review the proposed amount to keep and the reserve before saving. Open Trade → Orders → Last caravan → [Unfilled](docs/caravan.png) to see what held up a purchase or sale. Tap the good to adjust its order.
+
 ## Balance the town’s books
 
 Tap the silver in Stores or open Ledger → [Treasury](docs/treasury.png). Tap a recurring payment to review a service or a sale to adjust the order. Open Services → [Service year](docs/service-year.png) to compare annual bills with the last four seasons of automatic trade. The next payment comes before the next caravan.
@@ -118,6 +120,7 @@ luajit tests/pathbook.lua 52
 luajit tests/brush.lua 128
 luajit tests/forecast.lua 128
 luajit tests/supply.lua
+luajit tests/orders.lua
 luajit tests/crops.lua
 luajit tests/outlook.lua 128 controls
 luajit tests/trails.lua

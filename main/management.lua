@@ -133,7 +133,10 @@ function M.act(a,key,arg,x,y)
     elseif action=="ordermode" then a.rule.mode=n
     elseif action=="volume" then a.rule.volume=n
     elseif key=="auto_offer" then a.rule.requests=not a.rule.requests
-    elseif key=="receipts" then a:open("receipts")
+    elseif key=="receipts" then
+        a:open("receipts")
+        local last=G.orders.receipt(s)
+        if last and #last.list==0 and last.missed and #last.missed>0 then a.tab=2 end
     elseif key=="clear_order" then a.rule={keep=0,line=0,mode=1,volume=2,requests=false}
     elseif key=="save_order" then
         if a:result(G.orders.set(s,a.item,a.rule)) then a:changed();a:back() end

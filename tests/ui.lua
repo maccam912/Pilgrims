@@ -555,6 +555,22 @@ do
     assert(a.page=="objective" and v.rules.bread.line==625 and not G.projects.sale(v,6,"bread"))
     tap("instructions:bread");assert(a.rule.line==625)
     tap("back");tap("guild:bread");assert(a.topic==G.workorders.max)
+    v.purse=40;v.offers={}
+    G.orders.season(v,S)
+    page("trade",3);tap("receipts")
+    assert(a.tab==1 and #v.trades.list==1 and #v.trades.missed==1)
+    tap("tab:2");tap("instructions:bread");assert(a.rule.keep==525)
+    tap("back");assert(a.page=="receipts" and a.tab==2)
+    tap("tab:1");tap("instructions:bread");tap("back");tap("back")
+    v.purse=0
+    G.orders.season(v,S)
+    tap("receipts");assert(a.tab==2 and #v.trades.list==0)
+    tap("instructions:bread");tap("clear_order");tap("save_order")
+    assert(not v.rules and #G.orders.receipt(v).missed==1)
+    v.day=v.day+24
+    assert(not G.orders.receipt(v))
+    G.orders.season(v,S)
+    assert(not v.trades)
 end
 -- The partner goal measures the receiving town. Review a different town's
 -- wagon without spending anything, then follow the delivery back home.

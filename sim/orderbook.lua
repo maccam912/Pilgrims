@@ -55,28 +55,70 @@ function O.active(s)
     end
     return out
 end
-function O.surplus(s,id)
-    local amt=C.spare(s,id)
+function O.surplus(s,id,keep)
+    keep=keep or C.reserve(s,id)
+    local amt=max(0,s.stock[id]-keep)
+    local why=keep>0 and "Stock reserve" or "Not enough in store"
     local plan=s.map.workorder
-    if plan and plan.hold[id] then amt=amt-plan.hold[id] end
-    if D.item[id].rot~=nil then amt=min(amt,C.food(s)-C.consumption(s)*14) end
-    if id=="firewood" then amt=min(amt,s.stock[id]-max(C.forecast(s,18),s.policy.reserve)) end
-    if id=="tools" then amt=min(amt,s.stock[id]-max(3,math.ceil(#s.people/12))) end
-    return max(0,floor(amt))
+    if plan and plan.hold[id] then amt=amt-plan.hold[id];why="Reserved for the guild" end
+    local spare,label
+    if D.item[id].rot~=nil then spare=C.food(s)-C.consumption(s)*14;label="Keeping 14 days of food"
+    elseif id=="firewood" then spare=s.stock[id]-max(C.forecast(s,18),s.policy.reserve);label="Keeping fuel for homes"
+    elseif id=="tools" then spare=s.stock[id]-max(3,math.ceil(#s.people/12));label="Keeping tools for work" end
+    if spare and spare<amt then amt=spare;why=label end
+    return max(0,floor(amt)),why
+end
+-- Quote a single standing order against the current caravan. The same
+-- limits are used when reviewing an edit and settling the season.
+function O.quote(s,S,id,r,carried)
+    local buy=r.mode==2
+    local qty=O.quantities[r.volume]
+    local need=max(0,floor(buy and r.line-s.stock[id] or s.stock[id]-r.line))
+    if qty>0 then need=min(need,qty) end
+    if r.mode==1 or need==0 then return 0,0,0 end
+    if not carried then return 0,0,need,"Not carried by this caravan" end
+    local price,sell,left=S.market(s,id)
+    if not buy then
+        local free,why=O.surplus(s,id,r.keep)
+        local purse=floor(s.purse/sell)
+        local n=min(need,free,purse)
+        return n,sell,need,n<need and (free<=purse and why or "Merchant short on silver") or nil
+    end
+    local food=D.item[id].rot~=nil
+    local room=floor(food and C.foodcap(s)-C.food(s) or C.limit(s,id)-s.stock[id])
+    local cash=floor(C.spare(s,"coin")/price)
+    local n=max(0,min(need,left,cash,room))
+    local why
+    if n<need then
+        if room<=n then why=food and "Food storage limit" or "Storage limit"
+        elseif left==n then why="Merchant stock limit"
+        elseif s.stock.coin>=price*(n+1) then why="Treasury reserve"
+        else why="Town short on silver" end
+    end
+    return n,price,need,why
+end
+function O.receipt(s)
+    local t=s.trades
+    if t and floor(t.day/D.season_length)==floor(s.day/D.season_length) then return t end
 end
 function O.season(s,S)
-    if not s.rules or not O.open(s) then return end
+    if not s.rules or not O.open(s) then s.trades=nil;return end
     local income=0
     local spent=0
-    local list={}
+    local list,missed={},{}
+    local function short(id,mode,n,need,why)
+        missed[#missed+1]={id=id,mode=mode,n=n,need=need,why=why}
+    end
     local function record(id,n,coin,offer)
         list[#list+1]={id=id,n=n,coin=coin,offer=offer}
         income=income+max(coin,0);spent=spent+max(-coin,0)
     end
     for index,row in ipairs(s.offers) do
         local r=rule(s,row.id)
-        if r and r.requests and not row.done and O.surplus(s,row.id)>=row.n and S.fulfill(s,index,true) then
-            record(row.id,-row.n,row.pay,true)
+        if r and r.requests and not row.done then
+            local free,why=O.surplus(s,row.id)
+            if free<row.n then short(row.id,1,0,row.n,why)
+            elseif S.fulfill(s,index,true) then record(row.id,-row.n,row.pay,true) end
         end
     end
     local goods={}
@@ -87,23 +129,18 @@ function O.season(s,S)
         for ii=1,#active do
             local id=active[(ii-1+floor(s.day/24))%#active+1]
             local r=rule(s,id)
-            if goods[id] and ((pass==1 and r.mode==3) or (pass==2 and r.mode==2)) then
-                local price,sell,left=S.market(s,id)
-                local qty=O.quantities[r.volume]
-                if qty==0 then qty=1e8 end
-                if pass==1 then
-                    local n=min(qty,floor(s.stock[id]-r.line),O.surplus(s,id),floor(s.purse/sell))
-                    if n>0 and S.trade(s,id,n,false,true) then record(id,-n,n*sell,false) end
-                else
-                    local room=C.limit(s,id)-s.stock[id]
-                    if D.item[id].rot~=nil then room=C.foodcap(s)-C.food(s) end
-                    local n=min(qty,left,floor(r.line-s.stock[id]),floor(C.spare(s,"coin")/price),floor(room))
-                    if n>0 and S.trade(s,id,n,true,true) then record(id,n,-n*price,false) end
+            if (pass==1 and r.mode==3) or (pass==2 and r.mode==2) then
+                local n,price,need,why=O.quote(s,S,id,r,goods[id])
+                if n>0 then
+                    local ok,note=S.trade(s,id,n,pass==2,true)
+                    if ok then record(id,pass==1 and -n or n,pass==1 and n*price or -n*price,false)
+                    else n=0;why=note end
                 end
+                if n<need then short(id,r.mode,n,need,why) end
             end
         end
     end
-    s.trades={day=s.day,total=income-spent,list=list}
+    s.trades={day=s.day,total=income-spent,list=list,missed=missed}
     if #list>0 then
         C.log(s,"Standing orders earned "..income.." and spent "..spent.." silver.","coin")
         s.reassign=true

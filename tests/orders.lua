@@ -33,6 +33,10 @@ local sold=math.min(20,math.floor(18/pay))
 assert(s.stock.log==90-sold and s.purse==18-sold*pay)
 assert(s.stock.coin>=55 and s.stock.stone==math.floor(sold*pay/cost))
 assert(#s.trades.list==2 and s.trades.total==s.stock.coin-55)
+local missed=O.receipt(s).missed
+assert(#missed==2 and missed[1].id=="log" and missed[1].n==sold and missed[1].need==20)
+assert(missed[1].why=="Merchant short on silver" and missed[2].why=="Treasury reserve")
+assert(missed[2].n==s.stock.stone and missed[2].need==20)
 assert(not s.totals.stone)
 local r=O.read(s,"log")
 r.mode=1;assert(O.read(s,"log").mode==3)
@@ -56,3 +60,30 @@ assert(state.rules.firewood.keep==0 and #state.trades.list==#s.trades.list)
 assert(order("firewood",0))
 assert(not O.read(s,"firewood").requests)
 print("Orders verified with a small purse, a treasury reserve, workshop limits, requests, winter needs and emergency meals")
+
+-- The quote previews edits without changing a sale or its receipt.
+local v=G.new(7346)
+v.chapterwork.stage=2
+v.stock.log=70;v.purse=1000
+local edit={keep=60,mode=3,line=60,volume=4}
+local n,unit,need,why=O.quote(v,S,"log",edit,true)
+assert(n==10 and need==10 and unit>0 and not why and not v.rules)
+v.purse=unit*3
+n,unit,need,why=O.quote(v,S,"log",edit,true)
+assert(n==3 and need==10 and why=="Merchant short on silver")
+assert(O.set(v,"log",edit))
+assert(O.set(v,"clock",{mode=2,line=10,keep=0,volume=2}))
+O.season(v,S)
+assert(v.stock.log==67 and v.purse==0 and v.trades.total==3*unit)
+local tmp=os.tmpname()
+require("tests.export")(v,tmp)
+v=require("tests.import")(tmp)
+os.remove(tmp)
+local receipt=O.receipt(v)
+assert(receipt.missed[1].n==3 and receipt.missed[2].why=="Not carried by this caravan")
+edit.mode=1;edit.keep=0
+assert(O.set(v,"log",edit) and O.set(v,"clock",edit))
+assert(not v.rules and O.receipt(v)==receipt)
+v.day=24;assert(not O.receipt(v))
+O.season(v,S);assert(not v.trades)
+print("Partial and unavailable orders, previews, reloading and expiring receipts passed")

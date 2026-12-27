@@ -60,7 +60,20 @@ function M.instructions(a)
         local buy,sell=S.market(s,k)
         local price=traded and "Current prices    ·    Buy "..buy.."    ·    Sell "..sell or "The caravan does not carry this good."
         if r.mode~=1 and r.line>C.target(s,k) then price=price.."    ·    Above production target" end
-        u:text(price,l,y+534,20,traded and B.sub or B.gold,"regular","left",tw)
+        u:text(price,l,y+521,20,traded and B.sub or B.gold,"regular","left",tw)
+        if r.mode~=1 and traded then
+            local amount,unit,need,why=O.quote(s,S,k,r,true)
+            local line="No trade needed at current stock"
+            if need>0 and amount==0 then
+                local days=D.season_length-s.day%D.season_length
+                line=why.."   ·   Next caravan in "..C.units(days,"day")
+            elseif need>0 then
+                local verb=r.mode==2 and "buy" or "sell"
+                line="Today you could "..verb.." "..amount.." for "..amount*unit.." silver"
+                if why then line=line.."   ·   "..why end
+            end
+            u:text(line,l,y+552,20,why and B.gold or B.green,"bold","left",tw)
+        end
     end
     local ok,reason=O.valid(s,k,r)
     B.button(a,"back",cx-w*.214,y+h-62,w*.374,67,"Cancel","back")
@@ -105,24 +118,37 @@ function M.contracts(a,x,y,w,h,cx)
 end
 function M.receipts(a)
     local u,s=a.ui,a.s
-    local list=s.trades and s.trades.list or {}
-    local x,y,w,h,cx=B.start(a,"Last caravan",908,655,"cart","AUTOMATIC ORDERS")
-    local first,last=B.pages(a,#list,6,cx,y+h-54,249)
+    local receipt=O.receipt(s)
+    local paid=receipt and receipt.list or {}
+    local missed=receipt and receipt.missed or {}
+    local review=a.tab==2
+    local list=review and missed or paid
+    local x,y,w,h,cx=B.start(a,"Last caravan",980,655,"cart")
+    B.tabs(a,{"Traded   "..#paid,"Unfilled   "..#missed},"tab",a.tab,cx+92,y+40,w*.49,58)
+    local first,last=B.pages(a,#list,5,cx,y+h-54,249)
     if #list==0 then
         u:icon("cart",cx,y+243,176)
-        u:wrap("The caravan made no automatic trades this season. Check reserves, the merchant’s stock and how much silver each side has.",cx,y+414,w-204,24,B.sub,"regular","center",4,30)
+        local msg=review and "No shortfalls recorded this season." or "No automatic trades this season. Buy and sell orders run at the start of each season."
+        if not review and #missed>0 then msg="No automatic trades this season. See Unfilled for the reason behind each missed order." end
+        u:wrap(msg,cx,y+414,w-204,24,B.sub,"regular","center",4,30)
     else
         for i=first,last do
             local t=list[i]
-            local yy=y+129+(i-first)*66
-            u:rect(cx,yy,w-59,61,B.base,1,10)
-            u:icon(t.id,x+69,yy,46)
-            u:text(D.item[t.id].name,x+121,yy,22,B.text,"bold","left",w*.276)
-            local act=t.offer and "Supplied " or t.n<0 and "Sold " or "Bought "
-            u:text(act..math.abs(t.n),cx+39,yy,21,B.paper,"bold","center",w*.264)
-            u:text((t.coin>0 and "+" or "")..t.coin.." silver",x+w-66,yy,22,t.coin>0 and B.green or B.gold,"bold","right")
+            local yy=y+135+(i-first)*82
+            local key="instructions:"..t.id
+            u:rect(cx,yy,w-59,75,B.down(a,key) and B.mid or B.base,1,10)
+            u:icon(t.id,x+76,yy,50)
+            u:text(D.item[t.id].name,x+121,yy,23,B.text,"bold","left",w*.22)
+            local act=review and ({"Supplied","Bought","Sold"})[t.mode] or t.offer and "Supplied" or t.n<0 and "Sold" or "Bought"
+            local units=act.."   "..math.abs(t.n)..(review and " / "..t.need or "")
+            u:text(units,cx-8,yy,21,B.paper,"bold","center",w*.255)
+            local line=review and t.why or (t.coin>0 and "+" or "")..t.coin.." silver"
+            u:text(line,x+w-86,yy,21,review and B.red or t.coin>0 and B.green or B.gold,"bold","right",w*.28)
+            u:icon("next",x+w-58,yy,26,B.gold)
+            u:hit(key,cx,yy,w-59,79)
         end
-        u:text("Net trading income    "..s.trades.total.." silver",cx,y+538,22,B.gold,"bold")
+        local total="Net income   "..receipt.total.." silver"
+        u:text(total.."   ·   Tap a good to review its orders.",cx,y+537,21,B.gold,"bold","center",w-80)
     end
     B.done(a)
 end
