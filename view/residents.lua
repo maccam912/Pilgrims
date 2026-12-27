@@ -119,7 +119,9 @@ function M.person(a)
     if skill or C.adult(s,p) then
         actions[#actions+1]={"my_keepsake:"..p.id,false,skill and G.keepsakes.books[skill].icon or "chest"}
     end
-    if not p.away then
+    if p.away then
+        actions[#actions+1]={"trails","Expedition","compass","green"}
+    else
         if C.adult(s,p) then actions[#actions+1]={"pupil:"..p.id,"Training","school","gold"} end
         actions[#actions+1]={"watch:"..p.id,false,"target","green"}
         if p.home>0 then actions[#actions+1]={"members:"..p.home,false,"home"} end

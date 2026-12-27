@@ -207,6 +207,33 @@ do
 end
 do
     local s=G.new(7346)
+    local r=make(s,"Wild",1,1)
+    local p=s.people[11]
+    p.born=K.term-64-12*D.year_length
+    assert(K.choose(s,"Wild",p.id))
+    s.day=C.comes_of_age(p)-1
+    assert(select(2,K.ready(s,"Wild"))=="In 65 days")
+    s.day=s.day+1
+    assert(select(2,K.ready(s,"Wild"))=="In 64 days")
+    -- The keeper dies during the heir's expedition. The two-year
+    -- voluntary term no longer applies, but the scouts must be home.
+    p.away=true;s.people[2].away=true
+    s.trip={id=6,due=s.day+14,first=p.id,second=2}
+    remove(s,s.people[1])
+    local ok,note,route=K.ready(s,"Wild")
+    assert(not ok and note=="Home in 14 days" and route=="trails")
+    s.day=s.trip.due
+    K.day(s);assert(not r.holder)
+    G.story.day(s);E.assign(s)
+    assert(not p.away and not r.heir and r.holder==p.id and r.count==2)
+    assert(r.pages[2].day==s.day and r.pages[2].reason=="Inherited")
+    assert(not K.withdraw(s,"Wild"))
+    local copy=K.get(reload(s),"Wild")
+    assert(copy.holder==r.holder and copy.count==2 and copy.pages[2].day==r.since)
+    print("Combined age and term, scout succession on return and reload")
+end
+do
+    local s=G.new(7346)
     local r=make(s,"Wild",1,2)
     assert(not K.choose(s,"Wild",6))
     assert(K.choose(s,"Wild",2))

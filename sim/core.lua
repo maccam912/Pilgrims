@@ -28,7 +28,8 @@ function C.food(s)
     return n
 end
 function C.age(s,p) return floor((s.day-p.born)/96) end
-function C.adult(s,p) return (s.day-p.born)>=12*96 end
+function C.comes_of_age(p) return p.born+12*D.year_length end
+function C.adult(s,p) return s.day>=C.comes_of_age(p) end
 function C.needs(s,p)
     local a=C.adult(s,p) and .693 or (s.tech.midwives and .326 or .407)
     return a*(s.map.era and s.map.era.meals or 1)*(p.trait==4 and .85 or 1)*(s.policy.ration==1 and .8 or s.policy.ration==3 and 1.19 or 1)*D.modes[s.mode].needs

@@ -227,7 +227,7 @@ function K.choose(s,skill,id)
         C.log(s,p.name.." will inherit the "..K.books[skill].name:lower()..".",K.books[skill].icon)
         return true,"Heir named"
     end
-    if r.heir then return false,"A young heir is waiting" end
+    if r.heir then return false,"An heir is waiting" end
     hand(s,r,p,"Chosen by the village")
     return true,"New keeper appointed"
 end
@@ -241,11 +241,16 @@ function K.ready(s,skill)
     local r=K.get(s,skill)
     local heir=r and C.getperson(s,r.heir)
     if not heir then return false,"Name a younger heir" end
-    if not C.adult(s,heir) then return false,"At age 12" end
     local keeper=C.getperson(s,r.holder)
-    if heir.away or keeper and keeper.away then return false,"Away on the trail" end
-    if keeper and s.day-r.since<K.term then
-        return false,"In "..C.units(r.since+K.term-s.day,"day")
+    local birthday=C.comes_of_age(heir)
+    local day=max(birthday,keeper and r.since+K.term or 0)
+    if heir.away or keeper and keeper.away then
+        if not s.trip then return false,"Away on the trail" end
+        if s.trip.due>=day then return false,"Home in "..C.units(s.trip.due-s.day,"day"),"trails" end
+    end
+    if s.day<day then
+        local wait=C.units(day-s.day,"day")
+        return false,day==birthday and "Age 12 in "..wait or "In "..wait
     end
     return true,"Pass it on"
 end
@@ -296,7 +301,7 @@ function K.reconcile(s)
                 local young=C.getperson(s,r.heir)
                 local obj=K.books[skill]
                 if not young then notify(s,obj.name.." returned to the chest.",obj)
-                elseif not C.adult(s,young) then notify(s,"The "..obj.name:lower().." waits for "..young.name..".",obj) end
+                elseif young.away or not C.adult(s,young) then notify(s,"The "..obj.name:lower().." waits for "..young.name..".",obj) end
             end
             if not r.holder and r.heir and K.ready(s,skill) then
                 hand(s,r,C.getperson(s,r.heir),"Inherited")

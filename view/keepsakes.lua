@@ -22,7 +22,7 @@ function M.shelf(a,x,y,w,h,cx)
     if q then
         local p=C.getperson(s,q.maker)
         intro=K.books[q.skill].name.."   ·   "..(not p and "Choose a new maker" or
-            q.ready and p.name.." is ready" or "In the hands of "..p.name)
+            p.away and p.name.." is on the trail" or q.ready and p.name.." is ready" or "In the hands of "..p.name)
     end
     u:text(intro,cx,y+168,22,B.sub,"regular",nil,w-70)
     for i=1,8 do
@@ -48,7 +48,7 @@ function M.shelf(a,x,y,w,h,cx)
             if r or making then
                 local p=C.getperson(s,r and (r.holder or r.heir) or making and q.maker)
                 local status=p and p.name or (r and "Choose a keeper" or "Choose a maker")
-                if making and q.ready then status="Ready to finish" end
+                if making and p and not p.away and q.ready then status="Ready to finish" end
                 if r and not r.holder and r.heir then status="Waiting for "..p.name end
                 medallion(u,p,s,xx+sw*.31,mid+1,64,making and "seal_oak" or "seal_pine")
                 u:text(status,xx,mid+79,20,r and B.green or B.gold,"bold",nil,sw-22)
@@ -148,7 +148,8 @@ local function maker(a,d,v,x,y,w,h)
                 b and b.done and D.roles[b.type]==skill and D.building[b.type].role or "Needs "..skill.." work"
         end
         person(a,p,cx-41,yy,w-82,status)
-        B.button(a,q and "watch:"..p.id or "nominees",x+w-34,yy,69,71,false,q and "target" or "loop","plain")
+        B.button(a,q and "watch:"..p.id or "nominees",x+w-34,yy,69,71,false,
+            q and (p.away and "compass" or "target") or "loop","plain")
     else
         u:icon("letter",x+49,yy,82)
         u:text(q and "Unfinished work" or d.skill.." trade",x+112,yy-18,26,B.gold,"serif","left",w-128)
@@ -189,7 +190,9 @@ local function maker(a,d,v,x,y,w,h)
         B.button(a,"release_maker",x+34,y+h-61,69,70,false,"x","plain")
         size=w-77
         if p then
-            if ready then
+            if p.away and s.trip then
+                action,label,icon="trails","Home in "..C.units(s.trip.due-s.day,"day"),"compass"
+            elseif ready then
                 local enough,id=C.can(s,v.cost)
                 label=enough and "Finish "..d.name:lower() or "Find "..D.item[id].name:lower()
                 action,icon,tone="seal",enough and d.icon or id,enough and "green" or "gold"
@@ -204,6 +207,8 @@ local function maker(a,d,v,x,y,w,h)
             action,icon="keepsake:"..s.promise.skill,K.books[s.promise.skill].icon
         else action,icon="calendar","lock" end
         tone,label="muted",note
+    elseif p and p.away and s.trip then
+        action,label,icon="trails","Home in "..C.units(s.trip.due-s.day,"day"),"compass"
     elseif p then
         action,label,icon="promise","Make a promise","handshake"
     end
@@ -218,19 +223,20 @@ local function kept(a,d,r,x,y,w,h)
     B.small(u,x,y+111,"KEEPER")
     if p then
         person(a,p,cx-42,yy,w-84)
-        B.button(a,"watch:"..p.id,x+w-34,yy,68,68,false,"target","plain")
+        B.button(a,"watch:"..p.id,x+w-34,yy,68,68,false,p.away and "compass" or "target","plain")
         B.button(a,"move_home",cx,y+269,w,67,"Choose home","home")
     else
         u:icon("chest",cx,y+188,119)
-        u:text(heir and "Safe until the heir turns 12" or "This keepsake rests in the chest",cx,y+273,25,B.sub,"serif","center",w)
+        local waiting=heir and (heir.away and "Safe until the heir returns" or "Safe until the heir turns 12")
+        u:text(waiting or "This keepsake rests in the chest",cx,y+273,25,B.sub,"serif","center",w)
     end
     B.line(u,cx,y+331,w)
     B.small(u,x,y+369,"NEXT IN LINE")
     if heir then
-        local ok,note=K.ready(s,d.skill)
+        local ok,note,route=K.ready(s,d.skill)
         person(a,heir,cx-42,y+434,w-84)
         B.button(a,"withdraw_heir",x+w-34,y+435,68,68,false,"x","plain")
-        B.button(a,"pass_on",cx,y+521,w,62,note,"handshake",ok and "green" or "muted")
+        B.button(a,route or "pass_on",cx,y+521,w,62,note,route and "compass" or "handshake",(ok or route) and "green" or "muted")
     else
         u:text(p and "Choose a younger relative or apprentice." or "Give it to an adult in this village.",cx,y+422,22,B.sub,"regular",nil,w)
         B.button(a,"nominees",cx,y+506,w,73,p and "Name an heir" or "Choose a keeper","locket","green")

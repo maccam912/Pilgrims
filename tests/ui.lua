@@ -365,6 +365,14 @@ for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
     tap("nominees");tap("nominate:11");tap("confirm")
     tap("pass_on");assert(r.heir==11)
     valley.day=valley.day+192
+    valley.trip={id=6,due=valley.day+14,first=11,second=2}
+    valley.people[11].away=true;valley.people[2].away=true
+    draw();tap("trails");assert(a.route==6)
+    tap("person:2");tap("trails");assert(a.page=="trails")
+    tap("person:11");tap("back");tap("back")
+    assert(a.page=="keepsake" and a.focus=="Wild" and a.person==1)
+    valley.day=valley.trip.due
+    S.home(valley);E.assign(valley);draw()
     tap("pass_on");tap("confirm");assert(r.holder==11)
     tap("inscription");tap("person:11");tap("my_keepsake:11");assert(a.page=="keepsake" and #a.stack==0)
     tap("watch:11");tap("nav:plus");assert(a.follow==11);tap("nav:home");assert(not a.follow)

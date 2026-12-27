@@ -11,7 +11,9 @@ local function role(s,p)
     return b.done and D.building[b.type].role or "Builder"
 end
 local function current(s,p)
-    if p.away then return "Exploring " .. G.story.routes[s.trip.id].name end
+    if p.away then
+        return G.story.routes[s.trip.id].name.."  ·  Home in "..C.units(s.trip.due-s.day,"day")
+    end
     if p.drop then
         local what=C.items(p.load)
         if what~="" then return "Delivering "..what end

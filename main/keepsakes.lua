@@ -39,6 +39,7 @@ function M.act(a,cmd,n,val)
     local skill=a.focus
     if cmd=="watch" then
         local p=C.getperson(s,n)
+        if p and p.away and s.trip then return a:action("trails") end
         if not p or p.away then return a:toast("Away on the trail",true) end
         a:clear()
         a.follow=n;a.cutaway=false;a.camera.dx=0;a.camera.dy=0

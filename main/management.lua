@@ -35,6 +35,7 @@ function M.act(a,key,arg,x,y)
     elseif key=="charter" and not S.chapter(s) then Routes.press(a,key,action,val,n)
     elseif screens[key] then
         if key=="knowledge" then a.focus=nil end
+        if key=="trails" and s.trip then a.route=s.trip.id end
         if key=="journal" then a.lastnotice=s.notice end
         if a.stack[#a.stack] and a.stack[#a.stack].page==key then a:back() else a:open(key) end
     elseif Keepsakes.commands[action] then Keepsakes.act(a,action,n,val)

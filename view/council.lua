@@ -249,16 +249,24 @@ function M.trails(a)
     u:text(r.name,xx,y+136,34,B.gold,"serif","left")
     u:text(r.days.." days  ·  2 adults",x+w-46,y+138,21,B.sub,"bold","right")
     u:wrap(r.desc,xx,y+192,ww,22,B.text,"regular","left",3,27)
-    B.small(u,xx,y+296,"SUPPLIES")
-    B.cost(u,r.need,xx,y+341,ww,41,s)
+    local travelling=s.trip and s.trip.id==a.route
+    B.small(u,xx,y+296,travelling and "PACKED FOR THE TRIP" or "SUPPLIES")
+    B.cost(u,r.need,xx,y+341,ww,41,not travelling and s)
     B.line(u,mid,y+387,ww)
     B.small(u,xx,y+420,s.boons[r.boon] and "RETURN CARGO" or "RELIC   ·   "..r.relic:upper())
     B.cost(u,r.gift,xx,y+468,ww,38)
     local has=W.count(s,"camp")>0
     if s.trip then
         local current=S.routes[s.trip.id]
-        u:text(current.name.."   ·   Home in "..C.units(s.trip.due-s.day,"day"),mid,y+546,22,B.light,"bold",nil,ww)
-        B.progress(u,mid,y+592,ww,20,1-(s.trip.due-s.day)/current.days)
+        u:text(current.name.."   ·   Home in "..C.units(s.trip.due-s.day,"day"),mid,y+522,22,B.light,"bold",nil,ww)
+        B.progress(u,mid,y+554,ww,16,1-(s.trip.due-s.day)/current.days)
+        for i,id in ipairs({s.trip.first,s.trip.second}) do
+            local p=C.getperson(s,id)
+            if p then
+                B.button(a,"person:"..id,mid+(i-1.5)*(ww+12)*.5,y+610,(ww-12)*.5,65,
+                    p.name,G.homes.portrait(s,p))
+            end
+        end
     else
         local ok,note,first,second=S.can_travel(s,a.route or 1)
         u:text(ok and (first.name.." and "..second.name.." are ready") or note,mid,y+535,21,

@@ -7,6 +7,7 @@ local S={}
 local Almanac=require("sim.almanac")
 local Orderbook=require("sim.orderbook")
 local Commons=require("sim.commons")
+local Keepsakes=require("sim.keepsakes")
 local min,max,floor,ceil=math.min,math.max,math.floor,math.ceil
 S.charter=require("sim.charter")
 S.chapters=S.charter.chapters
@@ -163,6 +164,10 @@ function S.home(s)
     for _,p in ipairs(s.people) do
         if p.away then p.away=nil; p.practice=min(100,p.practice+8) end
     end
+    -- Dawn succession ran while the party was still away. Hand over
+    -- keepsakes before the returning scouts start work or the town saves.
+    if s.keepsakes then Keepsakes.reconcile(s) end
+    s.reassign=true
     local first=not s.boons[r.boon]
     if first then s.relics=s.relics+1 end
     C.give(s,r.gift,"trails"); C.knowledge(s,first and 5 or 2)
