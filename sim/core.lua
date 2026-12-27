@@ -252,7 +252,8 @@ function C.heat(s,p,temp,day)
 end
 function C.forecast(s,days)
     local f=0
-    for i=0,days-1 do
+    -- Today's fuel was charged at dawn. Count the next N dawns.
+    for i=1,days do
         local temp=C.weather(s,s.day+i)
         for _,p in ipairs(s.people) do if not p.away then f=f+C.heat(s,p,temp,s.day+i) end end
     end
