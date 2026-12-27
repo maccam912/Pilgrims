@@ -111,7 +111,7 @@ function C.work_reserve(s,id)
     return max(C.reserve(s,id),id=="firewood" and C.home_reserve(s) or 0)
 end
 function C.can(s,cost,respect)
-    if respect and (s.rules or cost.firewood) then
+    if respect==true and (s.rules or cost.firewood) then
         for id,n in pairs(cost) do
             local room=max(0,s.stock[id]-C.work_reserve(s,id))
             if n>room+1e-6 then return false,id,math.ceil(n-room-1e-6) end

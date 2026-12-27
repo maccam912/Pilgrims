@@ -648,6 +648,7 @@ do
     local fare=G.realm.fare(donor,2,2)
     for key,n in pairs(fare) do donor.stock[key]=n end
     donor.stock.grain=0
+    donor.rules={firewood={keep=30}} -- confirmed grants can spend reserved stock
     local money=donor.stock.coin
     v.realm.founded=3
     v.realm.returned={name="Alder Falls"}

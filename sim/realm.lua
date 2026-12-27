@@ -161,7 +161,8 @@ local function muster(s,id,pack)
     if adults<22 then return false,"Adults at home   "..adults.." / 22" end
     local party=R.volunteers(s,pack)
     if #party<R.party_size then return false,"Available volunteers   "..#party.." / "..R.party_size end
-    local paid,key,n=C.can(s,R.fare(s,id,pack))
+    local fare=R.fare(s,id,pack)
+    local paid,key,n=C.can(s,fare)
     if not paid then return false,"Short "..n.." "..D.item[key].name:lower() end
     return true,"Road open",party
 end
