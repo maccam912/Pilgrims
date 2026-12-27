@@ -1,5 +1,5 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 cd "$(dirname "$0")/.."
 bob=${BOB:-.tools/bob.jar}
 if [ ! -f "$bob" ]; then
@@ -13,7 +13,10 @@ if [ -x .tools/jdk/Contents/Home/bin/java ]; then
     export PATH="$JAVA_HOME/bin:$PATH"
 fi
 build_game() {
-    java -Xmx4g -jar "$bob" --max-cpu-threads 6 --bundle-output dist "$@" resolve build bundle
+    # Bob logs its full jarsigner command, including both keystore passwords.
+    # Drop the entire line so quoting or spaces cannot defeat redaction.
+    java -Xmx4g -jar "$bob" --max-cpu-threads 6 --bundle-output dist "$@" resolve build bundle 2>&1 |
+        sed -E '/-(storepass|keypass|ks-pass|key-pass)([=[:space:]]|$)/d'
 }
 case "${1:-android}" in
     android|debug)
