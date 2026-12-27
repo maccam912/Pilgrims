@@ -94,3 +94,8 @@ Workshop crews keep partial work across changes of shift or a temporarily full s
 - `luajit tests/keepsakes.lua` measures the seven household effects and both workplace rates. It also checks missing materials, removing and moving a maker, replacing a keeper, the child age threshold, a shared surname without kinship, 33 keepers in the same book and switching towns. `luajit tests/origins.lua` verifies that a settler from Alder Falls can reload mid-delivery in Larchwake with both formats of the haul record.
 - The GUI sweep covered 7,200 frames. The peak was 3,951 live and 4,658 pooled nodes. Tested the book and handover on an Android 15 ARM64 emulator, then checked the reach of candidate homes. A crowded column in the list was corrected and checked again.
 - Verified the SHA-256 checksum and APK signatures v2 and v3. The ARMv7 and ARM64 package, code 11, upgraded the signed 1.9.0 install in place. Reopened the original Spring 1 village and checked the maker roster.
+
+## Game launchers · Android 1.10.1
+
+- On the Android 15 ARM64 emulator, `tools/droid.sh shell cmd game list-modes dev.maccam912.pilgrims` reported `unsupported` for 1.10.0. After installing the signed update in place, it reported `standard` and offered standard and custom modes. A launcher intent addressed to the package opened the game from a cold start.
+- `tools/verify.sh` rejected the previous APK and passed code 12. It checks both game flags on the compiled manifest’s application element. Visibility in a phone manufacturer’s launcher remains untested.
