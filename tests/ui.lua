@@ -554,7 +554,34 @@ for _,size in ipairs({{2400,1080},{1024,768}}) do
     end
     tap("almanac:2");tap("custom:1");tap("custom:1");tap("back")
 end
--- Check every manufacturing route in both orientations of the book.
+-- Inspect a smithy almost hidden behind another roof. The visible
+-- workshop must also receive taps through that roof until we move on.
+do
+    local v=G.new()
+    local k,front=W.key(1,0),W.key(2,1)
+    assert(E.place(v,"smith",k,true))
+    assert(E.place(v,"house",front,true))
+    E.assign(v)
+    a:start(v,1,nil,20);draw()
+    local function roof()
+        for _,h in ipairs(a.hulls) do if h.k==front then return h end end
+    end
+    local still=a.settings.still
+    a.settings.still=false
+    assert(not roof().faded)
+    a:inspect(k);F.update(a,.25);draw()
+    assert(roof().faded)
+    local x,y=F.view(a,W.xy(k))
+    assert(F.pick(a,x,y-12)==k)
+    a:clear();F.update(a,.25);draw()
+    assert(not roof().faded and F.pick(a,x,y-12)==front)
+    a.settings.still=true
+    a:inspect(k);draw();assert(roof().faded)
+    a:clear();draw();assert(not roof().faded)
+    a.settings.still=still
+end
+-- A direct link to Supply or Jobs should reveal the requested
+-- workplace once and still allow deliberate paging.
 do
     local v=G.new(7346)
     local last
@@ -578,6 +605,7 @@ do
     tap("look:"..clinic.k);assert(a.sel==clinic.k)
     a:start(winter,1,nil,20);draw()
 end
+-- Check every manufacturing route in both orientations of the book.
 for _,size in ipairs({{2400,1080},{1024,768}}) do
     ww,hh=unpack(size)
     for _,id in ipairs(D.stock_order) do

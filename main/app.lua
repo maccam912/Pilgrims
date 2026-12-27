@@ -103,6 +103,7 @@ end
 function App:start(s,slot,camera,stamp)
     self:clear()
     self.pantry=nil;self.provisions=nil
+    self.peek=nil
     self.s=s; self.slot=slot; self.flashes={}; self.savedAt=stamp or 0
     self.camera=camera or Valley.origin()
     self.part=s.tick_part or 0;self.group=1;self.plan="cabin";self.warnings=G.warnings(s)

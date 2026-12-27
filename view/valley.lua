@@ -64,6 +64,13 @@ function F.update(a,dt)
     Light.advance(a,dt)
     Air.advance(a,dt)
     local c=a.camera
+    local focus=not a.tool and not a.cutaway and a.sel
+    if focus and (not a.peek or a.peek.k~=focus) then a.peek={k=focus,f=0} end
+    if a.peek then
+        local step=a.settings.still and 1 or dt*6
+        a.peek.f=min(1,a.peek.f+(focus and step or -step))
+        if not focus and a.peek.f<=0 then a.peek=nil end
+    end
     if a.follow and not a.page then
         local p=C.getperson(a.s,a.follow)
         if p and not p.away then
@@ -197,7 +204,7 @@ local function valid(s,id,t)
 end
 local doors={cabin=true,house=true,fish=true,gather=true,hunt=true,hall=true,tavern=true}
 local chimneys={cabin={-30,-75},house={-32,-94},healer={-33,-74},forester={-59,-68},smoke={-8,-82},smith={-21,-89},bakery={-29,-84},clinic={-29,-90},bath={-28,-85},kiln={0,-59}}
-local function smoke(a,u,x,y,z,b,winter)
+local function smoke(a,u,x,y,z,b,winter,alpha)
     local pair=chimneys[b.type]
     if pair and (b.staff>0 and not b.wait or b.residents and b.residents>0 and a.s.warm>.18 and (winter or a.s.temp<15)) then
         local adv=a.ambient*.42+b.k*.39
@@ -205,7 +212,7 @@ local function smoke(a,u,x,y,z,b,winter)
         for i=1,4 do
             local t=(adv+i*.25)%1
             local r=13+25*t
-            u:box("glow",x+(pair[1]+sin(t*4)*3+t*wind)*z,y+(pair[2]-47*t)*z,r*z,r*1.29*z,"FCF3DB",.52*(1-t))
+            u:box("glow",x+(pair[1]+sin(t*4)*3+t*wind)*z,y+(pair[2]-47*t)*z,r*z,r*1.29*z,"FCF3DB",.52*(1-t)*alpha)
         end
     end
 end
@@ -396,6 +403,11 @@ local function live(a,s,u,c)
         Wildlife.draw(a,rows,F.view)
         watched=wagons(a,s,rows,u)
         watched=people(a,s,rows,u) or watched
+        if not watched and a.peek and not span then
+            local x,y=W.xy(a.peek.k)
+            local sx,sy=F.view(a,x,y)
+            watched={sx,sy-12*z,x+y,fade=a.peek.f}
+        end
     end
     for i=low,high do
         for _,v in ipairs(objects[i]) do
@@ -405,9 +417,10 @@ local function live(a,s,u,c)
             if watched and not t.wet and (i>watched[3] or k==watched[4]) then
                 local dx=abs(watched[1]-x-dim[3]*sz)-.5*dim[1]*sz
                 local dy=abs(watched[2]-17*z-y-dim[4]*sz)-.5*dim[2]*sz
-                -- Fade just the foreground that crosses our traveller.
-                local obscures=min(1,((a.follow and 28 or 53)-dx/z)/25,(26-dy/z)/24)
-                if obscures>0 then alpha=alpha*(1-.81*obscures) end
+                -- Reveal a traveller or an inspected workshop under the
+                -- foreground roofs. Adjacent streets keep their full colour.
+                local obscures=min(1,((a.follow and 28 or 53)-dx/z)/25,((watched.fade and 38 or 26)-dy/z)/24)
+                if obscures>0 then alpha=alpha*(1-(watched.fade and .85*watched.fade or .81)*obscures) end
             end
             image(u,id,x,y,sz,false,tint,alpha)
             if not b and t.kind=="tree" then Air.leaves(a,u,id,x,y,sz,t) end
@@ -416,12 +429,12 @@ local function live(a,s,u,c)
                 local w=dim[1]*sz
                 local gathering=harvest and harvest.cells[k]
                 drawn[#drawn+1]={k=b and b.k or k,x=x+dim[3]*sz,y=y+dim[4]*sz,
-                    w=w,h=dim[2]*sz,mask=masks[id],building=b~=nil}
+                    w=w,h=dim[2]*sz,mask=masks[id],building=b~=nil,faded=alpha<.5}
                 if b and b.done then
                     if not street then Light.panes(a,u,image,b,id,x,y,sz,alpha,lite) end
-                    if not lite and not a.settings.still then smoke(a,u,x,y,sz,b,snow) end
+                    if not lite and not a.settings.still then smoke(a,u,x,y,sz,b,snow,alpha) end
                     if not lite and doors[b.type] and snow and s.warm>.7 and (b.residents or b.staff)>0 then
-                        u:box("glow",x-17*z,y-8*z,62*z,38*z,"FFB348",.32)
+                        u:box("glow",x-17*z,y-8*z,62*z,38*z,"FFB348",.32*alpha)
                     end
                     if not street then
                         local icon,short=sign_for(s,b)
@@ -504,16 +517,20 @@ function F.pick(a,x,y,only)
     if sign then return sign end
     -- Reverse the painter's order. A visible roof can be two tiles above its
     -- foundation, and the transparent corners belong to the house behind it.
+    local foreground
     for i=#a.hulls,1,-1 do
         local h=a.hulls[i]
         if (not only or not h.building) and abs(x-h.x)<.5*h.w and abs(y-h.y)<.5*h.h then
             local col=floor(((x-h.x)/h.w+.5)*24)
             local row=floor(((y-h.y)/h.h+.5)*32)
             local cell=h.mask and h.mask:byte(1+row*4+floor(col/6))
-            if cell and floor((cell-48)/2^(col%6))%2==1 then return h.k end
+            if cell and floor((cell-48)/2^(col%6))%2==1 then
+                if not h.faded or only then return h.k end
+                foreground=foreground or h.k
+            end
         end
     end
-    return key
+    return foreground or key
 end
 function F.draw(a)
     local s,u,c=a.s,a.ui,a.camera
