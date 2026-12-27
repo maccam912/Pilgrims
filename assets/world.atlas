@@ -625,6 +625,8 @@ images { image: "/assets/ui/round4.png" }
 images { image: "/assets/ui/shade.png" }
 images { image: "/assets/ui/shadow.png" }
 images { image: "/assets/ui/tileline.png" }
+images { image: "/assets/ui/tracks.png" }
+images { image: "/assets/ui/tracks_snow.png" }
 images { image: "/assets/ui/u_alert.png" }
 images { image: "/assets/ui/u_arrow.png" }
 images { image: "/assets/ui/u_autumn.png" }

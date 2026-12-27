@@ -100,12 +100,13 @@ function P.lay(s,a)
             return false,"Land changed. Review the new route.",check
         end
     end
-    local last={}
+    local last,tracks={},{}
     if a.stairs>0 then C.adjust(s,"tools",-a.stairs,"paths") end
     for _,k in ipairs(a.steps) do
         local id=a.marks[k]
         if id=="new" then
-            s.roads[k]=true
+            tracks[k]=s.tracks[k]
+            W.set_road(s,k,true)
             last[k]=1
         elseif id=="steps" then
             local order={k=k,kind="ridge",remaining=3.75,pave=true}
@@ -122,7 +123,7 @@ function P.lay(s,a)
             order.pave=true
         end
     end
-    s.lastPath=last
+    s.lastPath,s.lastTracks=last,tracks
     W.index(s);s.reassign=true
     local jobs=a.clear+a.stairs
     local note=C.units(a.add,"path tile")..(jobs>0 and "  ·  "..C.units(jobs,"crew order") or " laid")
@@ -131,14 +132,15 @@ function P.lay(s,a)
 end
 function P.undo(s)
     if not s.lastPath or not next(s.lastPath) then return false,"No recent survey" end
-    local last=s.lastPath
-    s.lastPath=nil
+    local last,tracks=s.lastPath,s.lastTracks
+    s.lastPath,s.lastTracks=nil,nil
     for k,mode in pairs(last) do
         local order=s.map.queue[k]
         if order and order.pave then
             if mode==3 then E.mark(s,k,false) else order.pave=nil end
         elseif not s.map.build[k] then
             s.roads[k]=nil
+            if mode==1 then s.tracks[k]=tracks and tracks[k] end
         end
     end
     W.index(s);s.reassign=true

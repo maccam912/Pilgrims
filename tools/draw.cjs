@@ -51,6 +51,23 @@ const glyph={
  cross:'<path d="M25 8H39V25H56V39H39V56H25V39H8V25H25Z"/>',
 }
 async function draw(){
+    // Footprints share one quad with a soft strip of trampled grass or snow.
+    for(const snow of [false,true]){
+        const [dust,print,rim]=snow?['#c7d1dc','#61718c','#f6fbff']:['#d6af71','#795333','#efd69d']
+        let body='<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'
+        for(const [y,a] of [[0,0],[.31,.73],[.55,.93],[.78,.61],[1,0]]){
+            body+='<stop offset="'+y+'" stop-color="'+dust+'" stop-opacity="'+a+'"/>'
+        }
+        body+='</linearGradient></defs><rect width="192" height="56" rx="23" fill="url(#g)"/>'
+        for(let i=0;i<5;i++){
+            const side=i%2===0?1:-1
+            const step='M-8 -4h4v8h-4Zm7 0Q8 -7 9 0Q8 6 -1 4Z'
+            body+='<g transform="translate('+(23+i*36)+' '+(28+side*6)+') rotate('+(side*9)+')">'
+            body+='<path d="'+step+'" transform="translate(0 2)" fill="'+rim+'"/>'
+            body+='<path d="'+step+'" fill="'+print+'" opacity=".84"/></g>'
+        }
+        await svg(snow?'tracks_snow':'tracks',192,56,body)
+    }
     // Compact isometric path intersections. One quad per tile below street zoom.
     for(let mask=0;mask<16;mask++){
         const ends=['104 52','16 8','16 52','104 8']

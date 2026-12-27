@@ -519,6 +519,19 @@ for _,size in ipairs({{2400,1080},{1024,768},{1648,720},{1365,768}}) do
     tap("hamlet_map");tap("hamlet:"..k)
     tap("local_make:1");assert(a.tool=="claypit" and a.sel==k)
 end
+-- Tap the same lane as it develops, then lift it and allow it again.
+do
+    local v=G.new()
+    local k=W.key(1,0)
+    v.tracks[k]=W.path_marks/2
+    a:start(v,1,nil,20);draw()
+    a:inspect(k);draw();tap("toggle_track");assert(v.tracks[k]==-1)
+    tap("toggle_track");assert(not v.tracks[k])
+    v.tracks[k]=W.path_marks
+    W.paths_at_dawn(v);draw();assert(v.roads[k])
+    tap("lift_path");assert(not v.roads[k] and v.tracks[k]==-1)
+    tap("build_here");assert(a.anchor==k)
+end
 -- A shortage can pause payment without losing the chosen crossing.
 do
     local v=G.new(7346,4)

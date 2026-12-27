@@ -186,6 +186,7 @@ function L.summary(s)
 end
 function L.advance(s)
     s.day=s.day+1
+    W.paths_at_dawn(s)
     Almanac.dawn(s)
     s.temp,s.sky,s.weather=C.weather(s)
     s.snowpack=C.snowcover(s)

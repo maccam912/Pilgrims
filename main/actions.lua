@@ -105,6 +105,12 @@ function M.press(a,key,arg)
             a.outsite=b.source
             a:open("hamlet");a.focus=b.source
         end
+    elseif key=="lift_path" then
+        a:result(E.road(s,a.sel,false));a:changed()
+    elseif key=="toggle_track" then
+        if s.tracks[a.sel]==-1 then s.tracks[a.sel]=nil
+        else s.tracks[a.sel]=-1 end
+        a:dirty()
     elseif key=="mark" or key=="road" then a:clear();a.tool=key
     elseif key=="survey" or key=="survey_to" then
         local dest=key=="survey_to" and (arg or a.sel)

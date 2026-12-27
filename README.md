@@ -20,6 +20,7 @@ Install the signed APK on an ARM Android device running Android 7 or newer. Play
 - Open Council → Knowledge to start a discovery. Each town studies one subject at a time and pays its knowledge and any silver grant up front. Tap the [progress bar](docs/research.png) in the village to see how much time remains. Studies take 2 to 10 local days and pause when the town clock stops.
 - Tap the river and choose Plan bridge. A sawmill on the bank supplies planks. One order builds [the entire span](docs/bridge-plan.png). Tap the [finished bridge](docs/bridge.png) to visit the far landing or plan a path from the hall.
 - Short on supplies? Choose a site, open [Materials](docs/materials.png), then pin it. Follow a missing good to its source. A green check on Build means you can return and place the order. Each town remembers one pin and spends nothing until you build.
+- Watch for [bootprints](docs/footprints.png) on busy routes. Regular travel wears a [permanent path](docs/footpath.png) into clear ground. Faint tracks grow over if abandoned. Tap a track to see its progress or keep that patch clear. Lift a completed path to prevent it returning. You can allow it again or draw a path at any time.
 - For long connections, choose Paths, Connect, then [Map](docs/route-chart.png). Tap a destination. Clear land takes paths immediately. Workers gather the marked trees and rocks before finishing other sections. With Cobbled paths, workers can carve steps into a ridge.
 - Open the [field guide](docs/guide.png) with the book in the pause menu. Follow the charter or set your own pace. A town can keep growing after the charter and the final journey.
 - Use the gear on the journal or in the pause menu to [adjust the sound and lighting](docs/mixer.png). Set the brass keys to change volume and use the switches to mute. The three lighting buttons select a slow cycle, daylight or [lamplight](docs/lamplight.png). Reduce motion freezes the automatic lighting and stops falling leaves and precipitation.
@@ -103,6 +104,7 @@ luajit tests/relay.lua 300
 luajit tests/turns.lua
 luajit tests/bridges.lua 260
 luajit tests/paths.lua 130
+luajit tests/footpaths.lua 128
 luajit tests/supply.lua
 luajit tests/crops.lua
 luajit tests/outlook.lua 128 controls

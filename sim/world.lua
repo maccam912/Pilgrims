@@ -110,6 +110,7 @@ local function rebuild(s,t)
 end
 function W.change(s,k,new)
     s.changes[k]=new
+    if s.tracks and (s.tracks[k] or 0)>0 then s.tracks[k]=nil end
     rebuild(s,s.map.tiles[k])
     s.map.revision=s.map.revision+1
 end
@@ -140,6 +141,7 @@ function W.index(s)
     m.paths={}; m.depots={}
 end
 function W.restore(s)
+    s.tracks=s.tracks or {}
     local region=D.climates[s.region]
     s.phase=region.phase+(s.seed%71)*.081
     s.width=(s.region==4 and 1.515 or 1.056)
@@ -280,11 +282,43 @@ function W.allowed(s,id,k)
     return true,note~="" and note or "Open ground"
 end
 
+-- At one commute per day it takes about a season and a half. A stroll
+-- leaves a lighter impression so children playing don't pave whole fields.
+W.path_marks=192
+W.faint_marks=32
+function W.road_cost(s) return s.tech.roads and .409 or .55 end
+function W.set_road(s,k,lay)
+    if lay then s.roads[k]=true; s.tracks[k]=nil
+    else s.roads[k]=nil; s.tracks[k]=-1 end
+end
+local function tread(s,k,stroll)
+    if s.roads[k] or s.map.build[k] then return end
+    local t=s.map.tiles[k]
+    if t.kind or t.wet or t.site or s.map.queue[k] then return end
+    local n=s.tracks[k] or 0
+    if n>=0 then s.tracks[k]=n+(stroll and 1 or 8) end
+end
+function W.paths_at_dawn(s)
+    local changed=false
+    for k,n in pairs(s.tracks) do
+        if n>=W.path_marks then
+            if W.allowed(s,"road",k) then
+                W.set_road(s,k,true)
+                changed=true
+            else s.tracks[k]=nil end
+        elseif n>0 then
+            s.tracks[k]=n>2 and n-2 or nil
+        end
+    end
+    -- Reprice all routes once, even when a whole lane opens together.
+    if changed then W.index(s);s.reassign=true end
+end
+
 -- Cardinal movement uses a weighted A* search. Roads change actual travel time.
 local delta={1,-1,N,-N}
 local function stepcost(s,k,target)
     local m=s.map
-    if s.roads[k] or m.bridges[k] then return s.tech.roads and .409 or .55 end
+    if s.roads[k] or m.bridges[k] then return W.road_cost(s) end
     if m.build[k] and k~=target then return 2.9 end
     local kind=m.tiles[k].kind
     return kind=="tree" and 1.44 or kind=="ridge" and 4.4 or kind=="ore" and 1.6 or 1
@@ -301,7 +335,7 @@ local function search(s,from,to,survey)
     if not tiles[to] or tiles[to].wet and not bridges[to] then return nil,1e6 end
     if from==to then return {},0 end
     local tx,ty=W.xy(to)
-    local pace=s.tech.roads and .409 or .55
+    local pace=W.road_cost(s)
     epoch=epoch+1
     local pass=epoch
     marks[from]=pass;dist[from]=0
@@ -397,7 +431,7 @@ function W.neighbour(s,p,skill)
     local nearby=s.map.heirhomes and s.map.heirhomes[p.home]
     return nearby and nearby[skill]
 end
-function W.walk(s,p,goal)
+function W.walk(s,p,goal,stroll)
     if p.k==goal then p.path=nil; p.to=nil; p.pace=0; return true end
     if p.to~=goal or not p.path then
         p.path=W.path(s,p.k,goal)
@@ -411,6 +445,7 @@ function W.walk(s,p,goal)
         local cost=stepcost(s,k,goal)
         if p.pace<cost then break end
         p.pace=p.pace-cost; p.k=k; p.at=p.at+1
+        tread(s,k,stroll)
     end
     return p.k==goal
 end

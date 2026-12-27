@@ -275,11 +275,24 @@ local function inspector(a)
             water={"River","Choose a bank for fishing and sawmills. A single bridge will span the channel."},
             sapling={"Sapling","This young tree will mature in "..C.units((t.grows or s.day)-s.day,"day").."."}}
         local info=msgs[t.kind] or {t.bank and "Riverbank" or "Meadow","Open land. Tap Build to choose a structure for this spot."}
+        local marks=s.tracks[k] or 0
+        local track=not t.kind and (marks>=W.faint_marks or marks<0)
+        if not t.kind then
+            if s.roads[k] then
+                info={"Path","Busy routes become paths on their own. Lift this path to keep the ground clear."}
+            elseif marks<0 then
+                info={"Kept clear","Walking here won't make a path. Allow it to form again or draw one with Paths."}
+            elseif track then
+                info={"Worn grass","If people keep walking here, a faster path will form. Unused tracks fade away."}
+            end
+        end
         local protected=not s.map.queue[k] and W.protected(s,k)
         if protected then info[2]="The last outcrop for a "..D.building[protected.type].name:lower()..". Its workers will keep gathering here." end
-        u:icon(ids[t.kind] or "leaf",x+58,y+53,68,not ids[t.kind] and B.green or nil)
+        u:icon(ids[t.kind] or (s.roads[k] or track) and "path" or "leaf",x+58,y+53,68,not ids[t.kind] and B.green or nil)
         u:text(info[1],x+107,y+44,30,B.text,"serif","left",w-164)
         local detail=t.wet and C.units(#W.span(s,k).tiles,"tile").." across" or select(2,W.survey(s,k,"field"))
+        if track and marks>0 then detail="Path forming   ·   "..min(100,math.floor(marks*100/W.path_marks)).."%"
+        elseif s.roads[k] then detail=math.floor((1-W.road_cost(s))*100+.5).."% less travel time" end
         u:text(detail,x+108,y+78,18,B.gold,"bold","left")
         u:wrap(info[2],x+23,y+127,w-46,22,B.sub,"regular","left",4,28)
         if t.wet then
@@ -294,6 +307,12 @@ local function inspector(a)
         end
         if protected then
             B.button(a,"look:"..protected.k,cx,y+h-52,w-40,67,"Visit worksite",protected.type,"gold")
+            return
+        end
+        if track or s.roads[k] then
+            B.button(a,s.roads[k] and "lift_path" or "toggle_track",cx-w*.23,y+h-52,w*.44,67,
+                s.roads[k] and "Lift path" or marks<0 and "Allow path" or "Keep clear")
+            B.button(a,"build_here",cx+w*.23,y+h-52,w*.44,67,"Build here","build","gold")
             return
         end
         B.button(a,can and "mark_one" or "build_here",cx,y+h-52,w-40,67,

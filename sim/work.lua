@@ -98,7 +98,7 @@ function E.road(s,k,lay)
     local ok,note=W.allowed(s,"road",k)
     if not ok then return false,note end
     if s.lastPath then s.lastPath[k]=nil end
-    if lay then s.roads[k]=true else s.roads[k]=nil end
+    W.set_road(s,k,lay)
     W.index(s); s.reassign=true
     return true,lay and "Path laid" or "Path lifted"
 end
@@ -554,7 +554,7 @@ local function relax(s,p)
         end
         p.wander=k; p.pause_until=s.day*12+s.tick+W.rand(s,13)+6
     end
-    W.walk(s,p,p.wander)
+    W.walk(s,p,p.wander,true)
 end
 local function gather_resource(s,p,o)
     if W.walk(s,p,o.k) then
@@ -564,7 +564,7 @@ local function gather_resource(s,p,o)
             unmark(s,k)
             if o.kind~="ridge" then W.change(s,k,0) end
             if o.pave then
-                s.roads[k]=true
+                W.set_road(s,k,true)
                 W.index(s)
                 C.fx(s,k,"path",1)
             end

@@ -82,9 +82,9 @@ local topics={
         "An automatic production target rises for an order. Manual limits and stored reserves still apply. Keep inputs flowing. Make room in a full storehouse by trading or sending cargo.",
         "The town keeps 18 days of food and a small supply of firewood, tools, coats and herbs. When the season ends you get paid for a full order. Incomplete orders return their stock."}},
     {"Paths","path","Across the valley",{
-        "Use Paths to draw on clear ground. Connect starts at the hall. Tap a destination, or choose New start to move the first pin. Use Map for long routes.",
+        "Busy routes wear into paths. Tap worn grass to check progress or keep it clear. For an instant path, draw on open land. Drag from a path to erase it and keep that land clear.",
         "Green marks new paths. Gold means workers will gather wood or rock first. Blue uses an existing link or yard. Finish a bridge to cross rivers. Learn Cobbled paths to carve red steps for one tool each.",
-        "Undo lifts the latest connection and stops unfinished work on it. Goods already collected stay in town. You can also cancel a single clearance with Gather."}},
+        "Connect starts at the hall. Tap a destination or choose New start. Use Map for long routes. Undo lifts the last connection and cancels unfinished work. Harvested goods stay in town."}},
     {"Supply","tool_stores","Read a production chain",{
         "Choose a good in Stores, then Supply. Each row shows how much is free for work and how much the next batch needs. Tap a material to trace it back to its source.",
         "Compare recipes with the arrows above the diagram. Tap a workshop’s green switch to change what it makes. A field already sown waits until the next sowing.",

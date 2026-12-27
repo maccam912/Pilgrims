@@ -153,6 +153,23 @@ local function path(u,x,y,z,angle,snow)
     u:box("beam",x,y,92*z,41*z,snow and "907F71" or "725031",.64,nil,angle)
     u:box("beam",x,y-1*z,91*z,30*z,snow and "BBAA94" or "D9AC72",.9,nil,angle)
 end
+-- Narrow, translucent tracks run up to the doors and the existing path
+-- network. A pair of worn tiles shares a single connecting stroke.
+local function track(u,s,t,x,y,z,snow)
+    local k=t.k
+    local f=min(1,s.tracks[k]/W.path_marks)
+    local tint=snow and "8D8F97" or "C7A371"
+    local width=19+9*f
+    local function link(d,dx,dy)
+        local n=k+d
+        if s.roads[n] or s.map.build[n] or d>0 and (s.tracks[n] or 0)>=W.faint_marks then
+            local strength=min(f,((s.tracks[n] or 0)>0 and s.tracks[n] or W.path_marks)/W.path_marks)
+            u:box(snow and "tracks_snow" or "tracks",x+dx*z,y+dy*z,90*z,width*z,"FFFFFF",.44+.5*strength,nil,dx*dy<0 and 26.565 or -26.565)
+        end
+    end
+    link(1,36,18);link(-1,-36,-18);link(W.N,-36,18);link(-W.N,36,-18)
+    u:box("dirt",x,y,1.8*width*z,width*z,tint,.32+.39*f)
+end
 local function road(u,s,t,x,y,z,snow,lite)
     local k=t.k
     if lite then
@@ -310,6 +327,8 @@ local function live(a,s,u,c)
                             row[#row+1]={sx-6*z,sy-19*z,k,post=post}
                         end
                     end
+                elseif (s.tracks[k] or 0)>=W.faint_marks and not lite then
+                    track(u,s,t,sx,sy,z,snow)
                 elseif not t.wet and t.kind~="ridge" then
                     if not lite and t.kind=="tree" then
                         u:box("dirt",sx,sy+6*z,180*z,83*z,snow and "81A4BB" or "355D38",.32)
