@@ -260,6 +260,35 @@ for _,size in ipairs({{2400,1080},{1280,720},{1024,768},{2160,1080}}) do
     end
     for _,b in ipairs(s.buildings) do a:inspect(b.k);draw() end
 end
+-- Start from a missing prerequisite, inspect the live study, then return
+-- to town and finish it with the clock running at 8x.
+for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
+    ww,hh=unpack(size)
+    local v=G.new(7346)
+    v.ideas=9
+    a:start(v,1,nil,15)
+    draw();tap("council");tap("knowledge");tap("examine:feasts")
+    tap("examine:milling");tap("learn:milling")
+    assert(not a.page and a.speed==0 and v.research.id=="milling" and v.ideas==6)
+    update(self,.125);assert(v.tick_count==0)
+    tap("examine:milling");tap("resume_study");assert(a.speed==1 and not a.page)
+    tap("speed");tap("speed");assert(a.speed==8)
+    for i=1,6 do update(self,.125) end
+    local progress=C.research_progress(v,a.part)
+    assert(progress>.4 and progress<.5 and not v.tech.milling)
+    tap("council");tap("knowledge");tap("tab:2");tap("examine:stonework")
+    tap("examine:milling");assert(a.focus=="milling" and v.ideas==6)
+    update(self,.125);assert(C.research_progress(v,a.part)==progress)
+    assert(a:save(false))
+    a:start(v,1,nil,16)
+    assert(a.speed==0 and C.research_progress(v,a.part)==progress)
+    draw();tap("examine:milling");tap("resume_study")
+    tap("speed");tap("speed")
+    for i=1,8 do update(self,.125) end
+    assert(v.tech.milling and not v.research and a.message=="Learned Millstones")
+    tap("council");tap("knowledge");tap("examine:feasts");tap("learn:feasts")
+    assert(not a.page and a.speed==8 and v.research.id=="feasts" and v.ideas==0)
+end
 -- Try both stories, inspect a maker, meet an heir, change their mind,
 -- then give the object in person. Use every button on mobile and tablet.
 for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do

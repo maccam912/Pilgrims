@@ -26,7 +26,7 @@ local topics={
         "Hunters bring hides for coats. You can also weave wool or flax into cloth. Switch a tailor to woven coats to use cloth.",
         "Use the exchange if a resource runs out. Caravan stocks and requests refresh each season. A trading post improves prices and opens more goods."}},
     {"Growth","school","A place to call home",{
-        "Learn discoveries at the Council. A season brings one knowledge. Teachers, completed requests, ruins and charter goals add more.",
+        "Choose Knowledge in Council. Each town studies one discovery at a time. Watch the bar in the village. Earn knowledge from seasons, teachers, requests, ruins and charter goals.",
         "Visitors need spare beds. Healthy households can raise children when morale and supplies allow. At twelve, children can join the workforce.",
         "Tap the heart to see what affects morale. Despair drives people away. Adjust meals, warmth and shifts or invest in baths, markets and a tavern."}},
     {"Beyond","camp","Beyond the river",{

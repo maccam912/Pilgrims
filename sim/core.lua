@@ -291,6 +291,7 @@ end
 function C.study(s,id)
     local t=D.tech[id]
     if not t or s.tech[id] then return false,"Already learned" end
+    if s.research and s.research.id==id then return false,"Study in progress" end
     if t.need and not s.tech[t.need] then return false,"Learn "..D.tech[t.need].name.." first" end
     if t.winters and s.winters+(s.heritage or 0)<t.winters then return false,"Requires "..t.winters.." winters of experience" end
     if t.charter and not (s.chartered or s.joined) then return false,"Seal the valley charter" end
@@ -303,6 +304,7 @@ function C.study(s,id)
     end
     if t.grant and s.stock.coin<t.grant then return false,"Need "..t.grant.." silver for the grant" end
     if s.ideas<t.cost then return false,"Need "..(t.cost-s.ideas).." more knowledge" end
+    if s.research then return false,"Council busy" end
     return true
 end
 function C.learn(s,id)
@@ -310,10 +312,25 @@ function C.learn(s,id)
     if not ok then return false,why end
     local t=D.tech[id]
     if t.grant then C.adjust(s,"coin",-t.grant,"research") end
-    s.tech[id]=true; s.ideas=s.ideas-t.cost
+    s.ideas=s.ideas-t.cost
+    s.research={id=id,start=s.tick_count,due=s.tick_count+t.days*D.ticks}
+    return true,"Studying "..t.name.."  ·  "..C.units(t.days,"day")
+end
+function C.research_progress(s,part)
+    local r=s.research
+    if not r then return 0,0 end
+    local left=r.due-s.tick_count
+    return 1-(left-(part or 0))/(r.due-r.start),left
+end
+function C.finish_research(s)
+    local r=s.research
+    if not r or s.tick_count<r.due then return end
+    local id=r.id
+    local t=D.tech[id]
+    s.research=nil
+    s.tech[id]=true
     if id=="roads" then W.index(s) end
     C.log(s,"Learned "..t.name..". "..t.desc,"book")
-    return true,t.name.." learned"
 end
 function C.techs(s)
     local n=0

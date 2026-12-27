@@ -18,6 +18,8 @@ function M.council(a)
     for i,v in ipairs(bookmarks) do
         if i==1 and not S.chapter(s) then
             v={"projects","Civic chapters",D.monuments[s.province],s.chapterwork.stage.." of 6 complete"}
+        elseif v[1]=="knowledge" and s.research then
+            v={"knowledge","Knowledge","book","Studying "..D.tech[s.research.id].name}
         end
         local xx=x+24+((i-1)%3+.5)*step
         local yy=y+204+floor((i-1)/3)*204
@@ -61,6 +63,7 @@ function M.knowledge(a)
     local x,y,w,h,cx=B.start(a,"Knowledge",1111,677,"book",s.ideas.." AVAILABLE")
     B.tabs(a,{"Land","Craft","Society","Industry","Letters","Invention"},"tab",a.tab,cx,y+109,w-64,57)
     local list=D.branches[a.tab].ids
+    local progress,leftTicks=C.research_progress(s,a.part)
     local step=(w-43)/2
     for i,key in ipairs(list) do
         local tech=D.tech[key]
@@ -68,40 +71,66 @@ function M.knowledge(a)
         local yy=y+226+floor((i-1)/2)*145
         local left=xx-step/2+24
         local got=s.tech[key]
+        local active=s.research and s.research.id==key
         local blocked=tech.need and not s.tech[tech.need]
         local afford,why=C.study(s,key)
-        B.card(u,xx,yy,step-13,134,got and "C3CF91" or B.base,a.focus==key and B.gold or got and "6D8741" or B.edge)
+        B.card(u,xx,yy,step-13,134,got and "C3CF91" or active and B.panel or B.base,(active or a.focus==key) and B.gold or got and "6D8741" or B.edge)
         u:icon(tech.icon,left+41,yy-4,83,blocked and "A8B9AE" or "FFFFFF")
         u:text(tech.name,left+102,yy-39,23,got and B.green or B.text,"bold","left",step-271)
         u:wrap(tech.desc,left+102,yy-1,step-155,19,B.sub,"regular","left",2,21)
-        if not got then
-            u:text(afford and "Ready to study" or why,left+102,yy+45,18,afford and B.green or B.gold,"regular","left",step-152)
-        end
         if got then u:icon("check",xx+step/2-53,yy-36,30,B.green)
+        elseif active then
+            u:text("Studying",xx+step/2-30,yy-39,19,B.green,"bold","right")
+            B.progress(u,left+102+(step-152)/2,yy+45,step-152,13,progress,B.green)
         else
+            local note=C.units(tech.days,"day").."  ·  "..(afford and "Ready to study" or why)
+            u:text(note,left+102,yy+45,18,afford and B.green or B.gold,"regular","left",step-152)
             B.button(a,"examine:"..key,xx+step/2-78,yy-38,98,49,tostring(tech.cost),"book",afford and "gold" or "muted")
         end
         u:hit("examine:"..key,xx,yy,step-14,134)
     end
-    u:text("Earn knowledge each season, at schools, through requests and by searching ruins.",cx,y+h-47,20,B.sub,"regular",nil,w-69)
+    if s.research then
+        local t=D.tech[s.research.id]
+        local yy=y+h-47
+        B.card(u,cx,yy,w-56,65,B.base,B.edge)
+        u:icon("book",x+63,yy,42)
+        u:text("Studying "..t.name,x+97,yy,21,B.text,"bold","left",w*.34)
+        u:text(floor(progress*100).."%   ·   "..C.units(ceil(leftTicks/D.ticks),"day").." left",cx,yy,20,B.green,"bold")
+        u:text("Time pauses in menus",x+w-84,yy,19,B.sub,"regular","right")
+        u:icon("next",x+w-56,yy,23,B.gold)
+        u:hit("examine:"..t.id,cx,yy,w-56,65)
+    else
+        u:text("Earn knowledge each season, at schools, through requests and by searching ruins.",cx,y+h-47,20,B.sub,"regular",nil,w-69)
+    end
     B.done(a)
 end
 function M.discovery(a)
     local s,u=a.s,a.ui
     local t=D.tech[a.focus]
     local got=s.tech[a.focus]
-    local x,y,w,h,cx=B.start(a,t.name,936,657,t.icon,got and "LEARNED" or "DISCOVERY")
+    local active=s.research and s.research.id==a.focus
+    local x,y,w,h,cx=B.start(a,t.name,936,657,t.icon,got and "LEARNED" or active and "STUDYING" or "DISCOVERY")
     local wide=w*.47
     local left=x+wide/2+10
     u:icon(t.icon,left,y+208,199)
     u:wrap(t.desc,left,y+346,wide-42,24,B.text,"regular","center",4,28)
+    if active then
+        local progress,remaining=C.research_progress(s,a.part)
+        u:text(floor(progress*100).."%   ·   "..C.units(ceil(remaining/D.ticks),"day").." left",left,y+461,23,B.green,"bold")
+        B.progress(u,left,y+493,wide-75,18,progress,B.green)
+        u:text("Time pauses in menus",left,y+534,20,B.sub)
+    elseif not got then
+        B.line(u,left,y+459,wide-75)
+        u:text(C.units(t.days,"day").." of study",left,y+497,26,B.gold,"bold")
+        u:text("One study at a time in each town",left,y+534,20,B.sub)
+    end
     u:rect(x+wide+17,y+331,1.5,441,B.edge)
     local xx=x+wide+44
     local tw=w-wide-80
-    B.small(u,xx,y+121,got and "MASTERED" or "REQUIREMENTS")
+    B.small(u,xx,y+121,got and "MASTERED" or active and "REQUIREMENTS MET" or "REQUIREMENTS")
     for i,r in ipairs(C.requirements(s,t)) do
         local yy=y+121+i*55
-        local full=got or r.ok
+        local full=got or active or r.ok
         u:icon(r.icon,xx+19,yy,39)
         u:text(r.text,xx+49,yy,20,full and B.text or B.gold,"bold","left",tw-88)
         if full then u:icon("check",xx+tw-11,yy,26,B.green)
@@ -116,10 +145,15 @@ function M.discovery(a)
         if D.building[t.icon] and D.building[t.icon].tech==a.focus then
             B.button(a,"browse:"..t.icon,cx,y+h-61,w-66,69,"View plans","build","green")
         else B.button(a,"back",cx,y+h-61,w-66,69,"Done","check","green") end
+    elseif active then
+        B.button(a,"resume_study",cx,y+h-61,w-66,69,a.speed==0 and "Resume time in the village" or "Return to village","play","green")
     elseif t.need and not s.tech[t.need] then
         B.button(a,"examine:"..t.need,cx,y+h-61,w-66,69,"See "..D.tech[t.need].name,D.tech[t.need].icon,"green")
+    elseif s.research then
+        local current=D.tech[s.research.id]
+        B.button(a,"examine:"..current.id,cx,y+h-61,w-66,69,"Now studying "..current.name,"book","green")
     else
-        B.button(a,"learn:"..a.focus,cx,y+h-61,w-66,69,"Study "..t.name,"book",ok and "gold" or "muted")
+        B.button(a,"learn:"..a.focus,cx,y+h-61,w-66,69,"Study "..t.name.."   ·   "..C.units(t.days,"day"),"book",ok and "gold" or "muted")
     end
     B.done(a)
 end

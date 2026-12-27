@@ -6,7 +6,10 @@ local elapsed=os.clock()
 P.run(s,(tonumber(arg[4]) or 34)*96,actor,tonumber(arg[7]) or 96)
 P.report(s)
 for i=4,6 do
-    for _,id in ipairs(G.data.branches[i].ids) do print(id,a.first and a.first[id] and string.format("%.2f",a.first[id]/96) or select(2,G.core.study(s,id))) end
+    for _,id in ipairs(G.data.branches[i].ids) do
+        local learned=s.tech[id] and a.first and a.first[id]
+        print(id,learned and string.format("%.2f",learned/96) or select(2,G.core.study(s,id)))
+    end
 end
 print("Winters",s.winters,"Losses",s.deaths,"Births",s.births,"Events",a.events,"Sec",os.clock()-elapsed)
 print("Buildings",#s.buildings,"Orders",#s.orders,"Requests",s.requests,"Relics",s.relics,"Techs",G.core.techs(s),"Ideas",s.ideas)

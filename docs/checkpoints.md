@@ -99,3 +99,9 @@ Workshop crews keep partial work across changes of shift or a temporarily full s
 
 - On the Android 15 ARM64 emulator, `tools/droid.sh shell cmd game list-modes dev.maccam912.pilgrims` reported `unsupported` for 1.10.0. After installing the signed update in place, it reported `standard` and offered standard and custom modes. A launcher intent addressed to the package opened the game from a cold start.
 - `tools/verify.sh` rejected the previous APK and passed code 12. It checks both game flags on the compiled manifest’s application element. Visibility in a phone manufacturer’s launcher remains untested.
+
+## Timed research · Android 1.11.0
+
+- In the development APK on the Android 15 ARM64 emulator, opened Fermentation, followed the link to Millstones and started the two-day study. The [village bar](research.png) opened the study details. After a cold start, the saved study reopened at the same 36% with six knowledge left. The village clock stays paused on loading.
+- `luajit tests/research.lua` checks exact completion between dawns, one payment per study, building availability, road speeds, saves and separate town clocks. The touch tests cover starting while paused, following a prerequisite, inspecting progress from a different tab and finishing at 8×.
+- The scripted town in `luajit tests/industry.lua 7346 1 2 34 115 1 480` learned all 36 discoveries in 34 years. It completed Clockwork 32.10 years after founding and made 56 clocks by the end of the run.

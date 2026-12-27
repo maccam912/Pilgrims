@@ -16,13 +16,12 @@ end
 local screens={work=true,policy=true,stores=true,calendar=true,food=true,council=true,
     knowledge=true,mood=true,charter=true,ledger=true,map=true,journal=true,trade=true,warnings=true,trails=true}
 local function tech(a,key)
-    local s=a.s
-    local ok,msg=C.learn(s,key)
-    a:result(ok,msg)
-    if ok then
-        if a.page=="discovery" then a:back() end
-        a:changed();a.focus=nil
-    end
+    local ok,msg=C.learn(a.s,key)
+    if not ok then return a:toast(msg,true) end
+    -- Menus stop the town clock. Return to the live progress bar without
+    -- overriding a deliberate pause.
+    a:clear();a.focus=nil;a:changed()
+    a:toast(a.speed==0 and "Press play to begin studying "..D.tech[key].name or msg)
 end
 function M.act(a,key,arg,x,y)
     local s=a.s
@@ -229,6 +228,9 @@ function M.act(a,key,arg,x,y)
         a:open("discovery");a.focus=id
     elseif action=="examine" then a:open("discovery");a.focus=val
     elseif action=="learn" then tech(a,val)
+    elseif key=="resume_study" then
+        a:clear();a.focus=nil
+        if a.speed==0 then a:timeAction("pause") end
     elseif action=="policyset" then
         if val=="arrivals" then
             if s.policy.arrivals=="safe" then s.policy.arrivals=false

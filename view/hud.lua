@@ -83,6 +83,18 @@ local function advisor(a)
         u:hit(current and "projects" or "roads",x+width*.5,y,width,62)
         if current then B.button(a,"roads",x+width+44,y,67,59,false,"chart") end
     end
+    if s.research then
+        local t=D.tech[s.research.id]
+        local progress=C.research_progress(s,a.part)
+        local width=min(378,u.w*.34)
+        local yy=a.settings.advice and y+70 or y
+        B.card(u,x+width/2,yy,width,65,B.ink,B.brass,.97)
+        u:icon("book",x+33,yy,45)
+        u:text(t.name,x+63,yy-10,21,B.text,"bold","left",width-158)
+        u:text(a.speed==0 and "Paused" or floor(progress*100).."%",x+width-20,yy-10,19,B.gold,"bold","right")
+        B.progress(u,x+width/2+21,yy+12,width-84,12,progress,B.green)
+        u:hit("examine:"..t.id,x+width/2,yy,width,65)
+    end
     local warnings=a.warnings or {}
     local item=warnings[1]
     if item then

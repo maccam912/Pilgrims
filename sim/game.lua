@@ -94,6 +94,9 @@ function G.step(s)
     if s.tick>=D.ticks then
         s.tick=0
         L.advance(s)
+    end
+    if s.research then C.finish_research(s) end
+    if s.tick==0 then
         G.keepsakes.day(s)
         if not s.over then
             S.day(s);Realm.day(s);G.almanac.day(s)

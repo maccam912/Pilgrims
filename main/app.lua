@@ -25,6 +25,8 @@ end
 function App:save(manual)
     if not self.s or not self.slot then return false end
     local cam=self.page=="address" and self.topic.original or self.camera
+    -- Preserve the fraction shown on the study bar between simulation ticks.
+    self.s.tick_part=self.part
     local record=Storage.save(self.slot,self.s,cam,self.savedAt)
     if not record then
         self:toast("Save failed. Check free space.",true);self.savein=15;return false
@@ -86,7 +88,7 @@ function App:start(s,slot,camera,stamp)
     self:clear()
     self.s=s; self.slot=slot; self.flashes={}; self.savedAt=stamp or 0
     self.camera=camera or Valley.origin()
-    self.part=0;self.group=1;self.plan="cabin";self.warnings=G.warnings(s)
+    self.part=s.tick_part or 0;self.group=1;self.plan="cabin";self.warnings=G.warnings(s)
     self.route=1;self.qty=1;self.miniVersion=nil
     self.placeId=s.province;self.cutaway=false;self.pack=1
     self.flash=0;self.speed=stamp and 0 or 1;self.before=1
@@ -197,6 +199,7 @@ function App:update(dt)
         if not self.settings.still then self.scenery=(self.scenery or 0)+dt*(self.speed>1 and 1.38 or 1) end
         while self.part>=1 and not self.page do
             self.part=self.part-1
+            local research=s.research
             G.step(s)
             if s.tick==0 then
                 self.warnings=G.warnings(s)
@@ -205,6 +208,11 @@ function App:update(dt)
                     self:toast(s.map.kept_news);s.map.kept_news=nil
                 elseif s.map.announcement then self:toast(s.map.announcement);s.map.announcement=nil end
                 if s.map.milestone then Audio.effect(self,"chime");self:toast(s.map.milestone.."  ·  Complete");s.map.milestone=nil end
+            end
+            if research and not s.research then
+                self:changed()
+                Audio.effect(self,"chime")
+                self:toast("Learned "..D.tech[research.id].name)
             end
             if s.over or s.event then
                 self.touch=nil; self.part=0

@@ -25,7 +25,9 @@ function K.manage(s,a)
     a.first=a.first or {}
     for i=4,6 do
         for _,key in ipairs(D.branches[i].ids) do
-            if not s.tech[key] and C.learn(s,key) then a.first[key]=s.day end
+            if not s.tech[key] and C.learn(s,key) then
+                a.first[key]=s.day+D.tech[key].days
+            end
         end
     end
     local sites=0

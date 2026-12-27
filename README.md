@@ -16,6 +16,7 @@ Install the signed APK on an ARM Android device running Android 7 or newer. Play
 - Hold any main tool until its name appears. Slide along the strip to read the others, then release safely. The top left date opens the calendar. Tap the food basket to see how long supplies will last. Pause or cycle 1×, 3× and 8× at the top right.
 - Build a cabin on clear land. Put a fishing pier on the highlighted bank and add a second fisher. Try a hunting lodge beside the trees, a woodcutter to split logs and a forester to keep the woods alive. Keep one adult free to build.
 - Drag to pan and pinch to zoom. Use the eye to see through roofs and the house to find your hall. Tap a building for workers, priority, recipes and the reason work has stopped. Swipe across long lists to turn a page.
+- Open Council → Knowledge to start a discovery. Each town studies one subject at a time and pays its knowledge and any silver grant up front. Tap the [progress bar](docs/research.png) in the village to see how much time remains. Studies take 2 to 10 local days and pause when the town clock stops.
 - For long connections, choose Paths, Connect, then [Map](docs/route-chart.png). Tap a destination. Clear land takes paths immediately. Workers gather the marked trees and rocks before finishing other sections. With Cobbled paths, workers can carve steps into a ridge.
 - Open the [field guide](docs/guide.png) with the book in the pause menu. Follow the charter or set your own pace. A town can keep growing after the charter and the final journey.
 - Use the gear on the journal or in the pause menu to [adjust the sound and lighting](docs/mixer.png). Set the brass keys to change volume and use the switches to mute. The three lighting buttons select a slow cycle, daylight or [lamplight](docs/lamplight.png). Reduce motion freezes the automatic lighting and stops falling leaves and precipitation.
@@ -89,6 +90,7 @@ tools/build.sh android
 tools/verify.sh
 tools/build.sh debug
 luajit tests/ui.lua
+luajit tests/research.lua
 luajit tests/audio.lua
 luajit tests/light.lua
 luajit tests/storage.lua

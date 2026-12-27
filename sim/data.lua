@@ -118,7 +118,11 @@ local function branch(label,rows)
     local ids={}
     for _,r in ipairs(rows) do
         ids[#ids+1]=r[1]
-        D.tech[r[1]]={id=r[1],name=r[2],cost=r[3],need=r[4],desc=r[5],icon=r[6]}
+        -- Keep even expensive discoveries short, with another day for each
+        -- step up a chain (including steps that cost the same knowledge).
+        local days=math.ceil(math.sqrt(r[3]))
+        if r[4] then days=math.max(days,D.tech[r[4]].days+1) end
+        D.tech[r[1]]={id=r[1],name=r[2],cost=r[3],need=r[4],desc=r[5],icon=r[6],days=days}
     end
     D.branches[#D.branches+1]={name=label,ids=ids}
 end
