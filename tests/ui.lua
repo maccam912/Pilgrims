@@ -801,6 +801,33 @@ do
     tap("buy_ore");tap("back");assert(coast.stock.ore==1)
     tap("buy_ore");tap("confirm");assert(coast.stock.ore==1+n and coast.stock.coin==120-cost)
 end
+-- Comparing a woodland site or bridge after a long pan must not buy a
+-- building off screen. Return to the original preview with one tap.
+for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
+    ww,hh=unpack(size)
+    local v=G.new(607844,3,2)
+    local n,logs=#v.buildings,v.stock.log
+    v.stock.plank=5
+    a:start(v,1,nil,20)
+    draw();tap("build");tap("group:2");tap("plan:forester");tap("prepare")
+    local k=W.find_wood(v,"forester")
+    assert(k and a.sel==k)
+    local function away()
+        a.camera.x=1200;a.camera.y=900;a.camera.goal=nil
+        draw();tap("frame_site")
+        for _=1,20 do update(self,.05) end
+        draw()
+        assert(#v.buildings==n and v.stock.log==logs)
+    end
+    away()
+    assert(a.sel==k and require("view.valley").site_visible(a))
+    tap("cancel")
+    local span=W.span(v,W.center,true)
+    a:inspect(span.center);draw();tap("build_here");tap("prepare")
+    away()
+    assert(require("view.valley").site_visible(a))
+    tap("place");assert(v.map.build[span.center])
+end
 -- Guide the player across the river without placing anything until confirmed.
 do
     local v=G.new(45670,4,2)

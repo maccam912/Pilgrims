@@ -56,7 +56,7 @@ function M.build(a)
     local meta=C.units(d.labor,"worker-day")..(d.jobs==1 and "   ·   1 worker" or d.jobs>1 and "   ·   Up to "..d.jobs.." workers" or "")
     u:text(meta,x+w-303,yy-39,19,B.dull,"bold","right",w-610)
     u:wrap(C.building_description(s,selected),x+31,yy-4,w-337,22,B.sub,"regular","left",missing and 2 or 3,25)
-    local find=not a.anchor and (selected=="mine" or selected=="quarry")
+    local find=not a.anchor and (selected=="mine" or selected=="quarry" or d.terrain=="wood")
     if missing then
         B.button(a,"prepare",x+w-149,yy-37,235,57,find and "Find site" or "Preview site","target","gold")
         B.button(a,"materials",x+w-149,yy+31,235,57,"Materials",missing,"green")

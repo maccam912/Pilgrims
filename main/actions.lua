@@ -119,6 +119,8 @@ function M.press(a,key,arg)
         if not k and (a.plan=="mine" or a.plan=="quarry") then
             k=rock_site(a,a.plan)
             if not k then return end
+        elseif not k and D.building[a.plan].terrain=="wood" then
+            k=W.find_wood(s,a.plan)
         end
         if a.plan=="hamlet" and (not k or not W.allowed(s,"hamlet",k)) then
             a:open("map");a.tab=4
@@ -136,6 +138,9 @@ function M.press(a,key,arg)
     elseif key=="materials" or key=="blueprint" or key=="pin_site" or key=="drop_site" or key=="visit_site" or key=="pause_site" then
         require("main.blueprint").act(a,key)
     elseif key=="repeat" then a.repeatBuild=not a.repeatBuild
+    elseif key=="frame_site" then
+        if a.tool=="bridge" then require("view.bridge").frame(a,a.sel)
+        else Valley.center(a,a.sel) end
     elseif key=="place" then
         if not a.sel then a:toast("Tap a site on the map first",true);return end
         local ok,msg,b=E.place(s,a.tool,a.sel)

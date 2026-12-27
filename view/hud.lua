@@ -275,7 +275,7 @@ local function tools(a)
             ok,text=W.allowed(s,id,a.sel)
             if ok and id=="bridge" then
                 text="Spans "..C.units(#W.span(s,a.sel).tiles,"river tile").."\nOne order for both banks"
-            elseif ok and (id=="mine" or id=="quarry") then
+            elseif ok and (id=="mine" or id=="quarry" or d.terrain=="wood") then
                 local _,cost=W.depot(s,a.sel)
                 text=text..string.format("\n%.1f days to storage",cost/D.ticks)
             end
@@ -291,7 +291,7 @@ local function tools(a)
         local costWidth=min(236,max(154,w-794))
         local left,width=x+202+costWidth,w-497-costWidth
         local lead=text:match("^(.-) · ")
-        if lead and Draw.width(lead,22,"bold")<=width and Draw.width(text,22,"bold")>width then
+        if lead and not text:find("\n") and Draw.width(lead,22,"bold")<=width and Draw.width(text,22,"bold")>width then
             text=text:gsub(" · ","\n",1)
         end
         u:text(d.name,x+166,y-20,29,B.light,"serif","left",costWidth)
@@ -303,7 +303,9 @@ local function tools(a)
         if id=="hamlet" then B.button(a,"hamlet_map",x+w-236,y,60,66,false,"tool_map","select")
         elseif d.site then B.button(a,"next_site",x+w-236,y,60,66,false,"compass","select")
         else B.button(a,"repeat",x+w-236,y,60,66,false,"loop",a.repeatBuild and "select" or "plain") end
-        if missing then
+        if ok and not a.camera.goal and not Valley.site_visible(a) then
+            B.button(a,"frame_site",x+w-111,y,185,69,"View site","target","green")
+        elseif missing then
             B.button(a,"materials",x+w-111,y,185,69,"Materials",missing,"green")
         else
             B.button(a,"place",x+w-111,y,185,69,"Build","check",ok and "gold" or "muted")

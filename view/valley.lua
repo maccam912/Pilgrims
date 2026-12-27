@@ -23,6 +23,20 @@ function F.view(a,x,y)
     local c=a.camera
     return a.ui.w*.5+((x-y)*72-c.x)*c.z,a.ui.h*.5+((x+y)*36-c.y)*c.z
 end
+-- A drag or pinch while comparing sites may have left the preview
+-- outside the playable area. Keep the selection and offer to return.
+function F.site_visible(a)
+    local u=a.ui
+    local function visible(k)
+        local x,y=F.view(a,W.xy(k))
+        return x>=u.pad+24 and x<=u.w-u.pad-24 and y>=u.top+94 and y<=u.h-u.bottom-106
+    end
+    if a.tool=="bridge" then
+        local span=W.span(a.s,a.sel)
+        if span then return visible(span.near) and visible(span.far) end
+    end
+    return visible(a.sel)
+end
 function F.tile(a,x,y)
     local c=a.camera
     local u,v=((x-a.ui.w*.5)/c.z+c.x)/144,((y-a.ui.h*.5)/c.z+c.y)/72
@@ -303,6 +317,7 @@ local function live(a,s,u,c)
     a.signs=hilites
     local m=s.map
     local selected=m.build[marked]
+    local woodland=radius and marked and D.building[mode] and D.building[mode].terrain=="wood" and m.tiles[marked]
     local span=selected and selected.type=="bridge"
     local drawn={}
     a.hulls=drawn
@@ -315,6 +330,10 @@ local function live(a,s,u,c)
             if t then
                 local sx,sy=u.w*.5+(j*72-c.x)*z,u.h*.5+(i*36-c.y)*z
                 local b=m.build[k]
+                local inReach=radius and marked and not t.wet and W.within(marked,k,radius)
+                    and (not woodland or t.far==woodland.far)
+                local timber=woodland and inReach and t.kind=="tree" and k~=marked and not m.queue[k] and not b
+                local faded=woodland and not timber and t.kind=="tree"
                 local id,scale=art(s,t,a.scenery or 0,snow)
                 if not b and id and t.kind~="ridge" and not t.site then
                     sx=sx+z*(t.flavor-.5)*28;sy=sy+z*(t.alt-.5)*17
@@ -338,7 +357,7 @@ local function live(a,s,u,c)
                 elseif (s.tracks[k] or 0)>=W.faint_marks and not lite then
                     track(u,s,t,sx,sy,z,snow)
                 elseif not t.wet and t.kind~="ridge" then
-                    if not lite and t.kind=="tree" then
+                    if not lite and t.kind=="tree" and not faded then
                         u:box("dirt",sx,sy+6*z,180*z,83*z,snow and "81A4BB" or "355D38",.32)
                     end
                     if not lite and not snow and (t.alt>.68 or t.bank) and z>.65 then
@@ -371,13 +390,13 @@ local function live(a,s,u,c)
                     u:box("lozenge",sx,sy,146*z,73*z,"FFDA79",.59)
                     u:box("tileline",sx,sy,150*z,75*z,"FFECB0")
                     u:box("tileline",sx,sy,155*z,77*z,"FFECB0",.62)
-                elseif radius and marked and W.within(marked,k,radius) and not t.wet then
-                    u:box("lozenge",sx,sy,144*z,72*z,"85DC9C",.21)
+                elseif inReach then
+                    u:box("lozenge",sx,sy,144*z,72*z,"85DC9C",timber and .56 or .21)
                 end
                 u.daylight=grade
                 if id then
                     local sz=scale*z
-                    if not t.wet and not lite then
+                    if not t.wet and not lite and not faded then
                         if b then
                             u:box("dirt",sx+16*z,sy-8*z,151*z,64*z,"14282A",.41,nil,13)
                             shadow(u,sx,sy,b.type=="well" and 69 or 131,z,.47)
@@ -387,10 +406,12 @@ local function live(a,s,u,c)
                             shadow(u,sx,sy,wd,sz,.4)
                         end
                     end
-                    if lite and not street and not t.wet and not b then shadow(u,sx,sy,87,sz,.49) end
+                    if lite and not street and not t.wet and not b and not faded then shadow(u,sx,sy,87,sz,.49) end
                     local row=m.bridges[k] and decks or objects[i]
                     local alpha=1
-                    if not b and (mode and mode~="mark" or a.thin) and t.kind=="tree" then alpha=.39 end
+                    if not b and (mode and mode~="mark" or a.thin) and t.kind=="tree" then
+                        alpha=timber and .93 or woodland and .25 or .39
+                    end
                     if street then
                         if b and b.type~="bridge" or t.site then
                             local dim=sprites[id]

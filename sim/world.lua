@@ -257,7 +257,8 @@ local function competitors(s,k,id,preview)
     local sites=preview and s.buildings or s.map.bytype[id] or {}
     local n=0
     for _,b in ipairs(sites) do
-        if b.type==id and b.k~=k and (id~="fish" or b.want>0) and W.within(k,b.k,4) then
+        if b.type==id and b.k~=k and W.within(k,b.k,4) and
+            (id=="fish" and b.want>0 or id~="fish" and s.map.tiles[k].far==s.map.tiles[b.k].far) then
             n=n+1
         end
     end
@@ -360,7 +361,7 @@ function W.survey(s,k,id,pending)
         if preview and n==0 then
             note=#empty>0 and "No free trees · Plants first" or "No trees or planting space"
         end
-        return rating,note
+        return rating,note,n,#empty
     end
     if id=="mine" or id=="quarry" then
         local q=W.outcrops(s,k,id,pending)
@@ -408,10 +409,10 @@ function W.allowed(s,id,k)
         if t.kind then return false,"Clear this tile first" end
         return true,s.roads[k] and "Lift the path" or "Lay a path"
     end
-    local quality,note=W.survey(s,k,id)
+    local quality,note,trees,space=W.survey(s,k,id)
     if quality==0 then return false,note end
     if t.kind=="tree" then note=(note~="" and note.." · " or "").."Clear tree" end
-    return true,note~="" and note or "Open ground"
+    return true,note~="" and note or "Open ground",quality,trees,space
 end
 
 -- One daily work trip forms a path in 32 days, or 13 with Cobbled paths.
@@ -555,14 +556,26 @@ local function search(s,from,to,survey,legacy)
     end
     return nil,1e6
 end
--- Search backwards from all stores in one pass. Choose a productive
--- site with a short round trip, preferring open ground near town. Only
--- run on request. W.allowed and W.survey for rock never start a path.
-function W.find_rock(s,id)
-    assert(id=="mine" or id=="quarry")
-    local status,marked=W.deposit(s,id)
-    if status~="open" then return nil,status,marked end
+-- A stand that keeps the first gatherers fed may be a costly place to
+-- start cutting timber. Count each shared tree once, even between huts.
+local function forage_trees(s)
+    local used={}
+    for _,b in ipairs(s.buildings) do
+        if b.type=="gather" and b.want>0 then
+            local side=s.map.tiles[b.k].far
+            W.near(s,b.k,D.building.gather.radius,function(t)
+                if t.far==side and t.kind=="tree" and not s.map.queue[t.k] then used[t.k]=true end
+            end)
+        end
+    end
+    return used
+end
+-- Search backwards from all stores in one pass. Only run on request.
+-- A woodland workshop can move a few tiles to spare an established
+-- lane. A mine may have only one usable site beside its outcrop.
+local function find_workshop(s,id,wood)
     local base=D.ticks*D.building[id].recipes[1].days
+    local used=id=="forester" and forage_trees(s)
     local m=s.map
     epoch=epoch+1
     local pass,size=epoch,0
@@ -580,13 +593,27 @@ function W.find_rock(s,id)
             marks[k]=-pass
             local cost,t=dist[k],m.tiles[k]
             local pin=s.blueprint
-            if not (pin and pin.k==k and pin.id~=id) and W.allowed(s,id,k) then
-                local wear=s.tracks[k] or 0
-                local loss=(t.kind and 4 or 0)+(t.bank and 4 or 0)
-                    +(s.roads[k] and 12 or (wear>=W.faint_marks or wear<0) and 4 or 0)
-                local value=2*cost+base/W.survey(s,k,id)+loss+W.distance(k,W.center)/6
-                if value<best-1e-7 or abs(value-best)<1e-7 and k<site then
-                    site,best=k,value
+            local wear=s.tracks[k] or 0
+            local lane=s.roads[k] or wear>=W.faint_marks or wear<0
+            if not (pin and pin.k==k and pin.id~=id) and not (wood and lane) then
+                local ok,_,quality,trees,space=W.allowed(s,id,k)
+                -- A forester on bare ground needs room for its first stand.
+                if ok and id=="forester" and trees==0 then
+                    ok=space>0
+                    quality=.13
+                end
+                if ok then
+                    local loss=(t.kind and 4 or 0)+(t.bank and 4 or 0)
+                        +(s.roads[k] and 12 or lane and 4 or 0)
+                    if used then
+                        W.near(s,k,D.building.forester.radius,function(q)
+                            if used[q.k] and q.far==t.far then loss=loss+1 end
+                        end)
+                    end
+                    local value=2*cost+base/quality+loss+W.distance(k,W.center)/6
+                    if value<best-1e-7 or abs(value-best)<1e-7 and k<site then
+                        site,best=k,value
+                    end
                 end
             end
             -- The return trip enters k, not its predecessor. Walking
@@ -605,6 +632,16 @@ function W.find_rock(s,id)
     end
     if not site then return nil,"blocked" end
     return site
+end
+function W.find_rock(s,id)
+    assert(id=="mine" or id=="quarry")
+    local status,marked=W.deposit(s,id)
+    if status~="open" then return nil,status,marked end
+    return find_workshop(s,id,false)
+end
+function W.find_wood(s,id)
+    assert(D.building[id].terrain=="wood")
+    return find_workshop(s,id,true)
 end
 -- Survey costs must be at least .409, the lower bound in the heuristic.
 -- Surveys never populate the walking cache.

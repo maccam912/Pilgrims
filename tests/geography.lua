@@ -45,6 +45,39 @@ do
     end
 end
 
+-- Site suggestions spare existing lanes, ignore inaccessible woods and
+-- do not spend resources or change a pin. A bare plot can plant first.
+for region=1,4 do
+    local s=G.new(607844,region,2)
+    for _,id in ipairs({"forester","gather","hunt","healer"}) do
+        local k=assert(W.find_wood(s,id))
+        assert(not s.roads[k] and not s.map.tiles[k].far and W.allowed(s,id,k))
+        assert(W.find_wood(G.restore(G.pack(s)),id)==k)
+        s.blueprint={id="cabin",k=k}
+        assert(W.find_wood(s,id)~=k and s.blueprint.k==k)
+        s.blueprint=nil
+        for _,wear in ipairs({-1,W.faint_marks}) do
+            s.tracks[k]=wear
+            assert(W.find_wood(s,id)~=k and s.tracks[k]==wear)
+        end
+        s.tracks[k]=nil
+    end
+    for _,t in ipairs(s.map.tiles) do if not t.far and t.kind=="tree" then W.change(s,t.k,0) end end
+    local k=assert(W.find_wood(s,"forester"))
+    local trees,empty=W.tree_options(s,k)
+    assert(#trees==0 and #empty>0)
+    assert(select(2,W.allowed(s,"forester",k)):find("Plants first"))
+end
+
+-- A narrow channel separates woodland ranges but not the fishing water.
+do
+    local s=G.new(7346)
+    local span=W.span(s,W.key(0,-1),true)
+    assert(E.place(s,"bridge",span.center,true))
+    local yield=W.survey(s,span.far,"hunt")
+    assert(E.place(s,"hunt",span.near,true))
+    assert(W.within(span.near,span.far,4) and W.survey(s,span.far,"hunt")==yield)
+end
 -- Repeat-build can stake both piers while the clock is paused. Show the
 -- eventual rate, without slowing an open pier before its neighbour opens.
 for _,region in ipairs({1,4}) do
