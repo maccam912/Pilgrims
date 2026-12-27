@@ -1,7 +1,7 @@
 -- Compare Auto with the same guests welcomed by hand on a cold autumn day.
 local G,P=require("sim.game"),require("tests.play")
 local C,E,D,S=G.core,G.work,G.data,G.story
-local function gate(policy,food,fuel,extra,mood,warm)
+local function village(policy,food,fuel,extra,mood,warm)
     local s=G.new(835293,2,2)
     for _,id in ipairs({"cabin","house"}) do
         local ok,why,b=E.place(s,id,P.site(s,id),true)
@@ -17,6 +17,10 @@ local function gate(policy,food,fuel,extra,mood,warm)
     for _,id in ipairs(D.food) do s.stock[id]=0 end
     s.stock.roots=food or 500
     s.stock.firewood=fuel or 500
+    return s
+end
+local function gate(...)
+    local s=village(...)
     S.day(s)
     return s
 end
@@ -54,6 +58,37 @@ assert(not S.choose(ask,1) and ask.event and S.choose(ask,2))
 same(gate("safe",nil,nil,extra),ask)
 same(gate("safe",nil,nil,extra+1),gate(false,nil,nil,extra+1))
 print("Auto reserves after arrivals, single guests, declined groups, full homes and manual choices passed")
+-- The Salt road party returns two days after the visitors arrive. Its grain
+-- cannot feed anyone directly. Honey isolates the cost of the scouts' meals.
+do
+    local function returning(policy,id,n)
+        local s=village(policy,0)
+        assert(E.place(s,"camp",P.site(s,"camp"),true))
+        s.day=44;s.stock.bread=20;s.stock.coat=2
+        assert(S.travel(s,2))
+        s.day=61;s.stock[id]=n
+        S.day(s)
+        assert(s.trip.due==63 and s.stock[id]==n and s.spoiled==0)
+        return s
+    end
+    local full=returning(true,"honey",1)
+    assert(S.choose(full,1))
+    local need=2*C.consumption(full)+19*C.consumption(full,64)
+    local single=returning(true,"honey",need-1)
+    assert(S.gate(single,2).food>21 and S.choose(single,2))
+    same(returning("safe","honey",need-1),single)
+    local exact=returning("safe","honey",need)
+    same(exact,full)
+    -- With no new deliveries, the last ration runs out on the 21st dawn.
+    assert(E.staff(exact,exact.map.bytype.gather[1],-1))
+    P.run(exact,21,function() return 0 end)
+    assert(not exact.trip and exact.fed>.999999 and C.food(exact)<1e-6)
+    -- The same quantity of fresh fish spoils too soon for both visitors.
+    local manual=returning(true,"fish",need)
+    assert(S.choose(manual,1) and G.outlook.report(manual,"food").short==21)
+    same(returning("safe","fish",need),single)
+end
+print("Auto covers returning scouts and spoilage through the 21st dawn")
 -- All five previews must match those people after admission. Repeatedly
 -- changing the selection cannot create people or advance the random stream.
 for i=1,5 do

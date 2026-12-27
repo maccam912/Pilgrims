@@ -283,7 +283,7 @@ local function add_guest(s,pick,faces)
     s.high=max(s.high,#s.people)
     return p
 end
-function S.gate(s,count,pick)
+local function with_guests(s,count,pick)
     -- Predict the same guests and beds as a manual welcome. Only the preview
     -- advances its random stream, assigns addresses and counts residents.
     local map=setmetatable({build={},bytype={}},{__index=s.map})
@@ -300,12 +300,26 @@ function S.gate(s,count,pick)
     local guests,faces={},{}
     for i=1,count do guests[i]=add_guest(town,count==1 and pick or nil,faces) end
     if count>0 then C.house(town) end
+    return town,guests
+end
+function S.gate(s,count,pick)
+    local town,guests=with_guests(s,count,pick)
     return {people=guests,beds=C.beds(town)-#town.people,food=C.days(town),fuel=C.forecast(town,16)}
 end
 local function can_welcome(s,choice)
     if not S.permitted(s,choice) then return false end
-    local after=S.gate(s,choice.guests)
-    return after.food>=21 and s.stock.firewood>=after.fuel
+    local town=with_guests(s,choice.guests)
+    if C.days(town)<21 or s.stock.firewood<C.forecast(town,16) then return false end
+    -- The manual preview quotes today's rate. Auto also needs 21 full meals
+    -- from this pantry, including scouts from the dawn after they return.
+    local pantry={}
+    for _,id in ipairs(D.food) do pantry[id]=s.stock[id] end
+    for day=s.day+1,s.day+21 do
+        local need=C.consumption(town,day)
+        if C.eat(town,need,nil,pantry)<need-1e-6 then return false end
+        C.preserve(town,day,pantry)
+    end
+    return true
 end
 -- Morale moves toward a target. A choice changes the temporary events
 -- part of that target, which is capped and rounded to whole points.
