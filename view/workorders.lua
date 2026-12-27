@@ -22,7 +22,7 @@ local function adjust(a,x,y,width)
     end
     u:text(a.topic,x+width/2,y,31,B.text,"bold",nil,90)
 end
-local function materials(a,p,l,y,w)
+local function materials(a,p,l,y,w,rocks)
     local u,s=a.ui,a.s
     local mid=l+w/2
     if #p.rows==1 then
@@ -31,8 +31,12 @@ local function materials(a,p,l,y,w)
         u:text("Source",mid,y+124,30,B.light,"serif")
         B.line(u,mid,y+159,w)
         u:figure(B.source(kind,row.id),mid,y+298,212)
-        u:wrap(D.building[kind].desc,mid,y+447,w-68,23,B.text,"regular","center",4,29)
-        if kind=="field" or kind=="orchard" then
+        local desc=D.building[kind].desc
+        if rocks=="exhausted" then desc="Trade for workshop supplies. Purchases cannot fill this guild order." end
+        u:wrap(desc,mid,y+447,w-68,23,B.text,"regular","center",4,29)
+        if rocks=="exhausted" then
+            B.button(a,"trade",mid,y+597,w*.72,66,"Trade","coin")
+        elseif kind=="field" or kind=="orchard" then
             B.button(a,"farms",mid,y+597,w*.72,66,"Farm book","field","green")
         else
             B.button(a,"browse:"..kind,mid,y+597,w*.72,66,D.building[kind].name,"tool_build")
@@ -93,12 +97,30 @@ function M.guild(a)
         u:text("Fee    "..O.price(id,n).." silver",l+width-7,y+233,21,B.gold,"bold","right")
         adjust(a,l,y+288,width)
     end
+    local can,why,rocks
+    if q then rocks=O.outcrops(s,row.site)
+    else can,why,rocks=O.valid(s,id,n) end
     local status,ok=order_status(s,id,p)
-    if row.cargo>=n then status="On the way";ok=true end
+    if row.cargo>=n then status="On the way";ok=true
+    elseif rocks then status,ok="Site exhausted",false end
     u:text(status,mid,y+361,25,ok and B.green or B.red,"bold",nil,width-25)
     B.line(u,mid,y+395,width)
     local note=q and "The guild holds the next batch of materials and gives crews priority after starred work and builders. Your targets and reserves still apply."
         or "Prioritise local deliveries for up to one year. Starred jobs and builders come first. Check your reserves, manual limits and storage before paying."
+    if rocks and row.cargo>=n then
+        note=q and "Workers already carry enough to fill this order. The guild will count the goods on delivery."
+            or "Workers already carry enough to fill this order. They will deliver the goods without a guild fee."
+    elseif rocks=="exhausted" then
+        local mineral=id=="ore" and "iron" or "stone"
+        note="No "..mineral.." outcrops remain in this valley. Only new local deliveries count."
+        if row.cargo>0 then note=note.." Workers have "..row.cargo.." on the way." end
+    elseif rocks=="bridge" then
+        note="The remaining outcrops are across the river. Finish a bridge, then build a new site or mark rocks for gathering."
+    elseif rocks=="marked" then
+        note="The remaining outcrops are marked for work. Gathered ore and stone count on delivery. Cancel a mark to keep an outcrop for a new site."
+    elseif rocks=="open" then
+        note="Build beside another outcrop or mark rocks for gathering. Only local deliveries count."
+    end
     u:wrap(note,l+5,y+435,width-10,21,B.text,"regular","left",5,26)
     local by=y+h-68
     B.button(a,"supply:"..id,l+width*.225,by,width*.435,68,"Supply",id)
@@ -107,10 +129,9 @@ function M.guild(a)
     if q then B.button(a,"stop_guild",right,by,ww,68,"End order",nil,"red")
     elseif not s.tech.guilds then B.button(a,"examine:guilds",right,by,ww,68,"Trade guilds","book","green")
     else
-        local can,why=O.valid(s,id,n)
         B.button(a,"hire_guild",right,by,ww,68,can and "Issue order" or why,can and "scroll" or nil,can and "gold" or "muted")
     end
-    materials(a,p,cx+19,y,width)
+    materials(a,p,cx+19,y,width,rocks)
     B.done(a)
 end
 return M

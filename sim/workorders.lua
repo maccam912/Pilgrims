@@ -3,6 +3,7 @@
 local C=require("sim.core")
 local D=require("sim.data")
 local Q=require("sim.supply")
+local W=require("sim.world")
 local O={term=D.year_length,max=999}
 local floor,ceil,min,max=math.floor,math.ceil,math.min,math.max
 function O.price(id,n) return 8+ceil(n*D.item[id].price*.065) end
@@ -74,6 +75,12 @@ function O.plan(s,id,n)
     end
     return p
 end
+-- A spent site alone does not rule out a delivery. Builders can still
+-- gather marked rocks, and loads already on the road count on arrival.
+function O.outcrops(s,b)
+    if not b or (b.type~="mine" and b.type~="quarry") then return end
+    if W.survey(s,b.k,b.type)==0 then return W.deposit(s,b.type) end
+end
 function O.valid(s,id,n)
     if s.workorder then return false,"A guild order is already open" end
     if not Q.sources[id] or type(n)~="number" or n~=floor(n) or n<1 or n>O.max then return false,"Choose an amount from 1 to "..O.max end
@@ -82,8 +89,13 @@ function O.valid(s,id,n)
     if not b then return false,"Build "..D.building[r.kind].name:lower() end
     if not Q.matches(b,r) then return false,"Set a recipe for "..D.item[id].name:lower() end
     if b.want==0 then return false,"Assign a worker" end
-    if O.price(id,n)>s.stock.coin then return false,"Need "..O.price(id,n).." silver" end
-    return true
+    -- Only the requested good must be made here. A smith can use imports.
+    local rocks=O.outcrops(s,b)
+    if rocks=="exhausted" and (s.map.cargo[id] or 0)<n then
+        return false,id=="ore" and "No iron deposits" or "No stone deposits",rocks
+    end
+    if O.price(id,n)>s.stock.coin then return false,"Need "..O.price(id,n).." silver",rocks end
+    return true,nil,rocks
 end
 function O.start(s,id,n)
     local ok,why=O.valid(s,id,n)

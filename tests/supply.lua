@@ -217,6 +217,58 @@ s.day=s.workorder.finish;E.assign(s)
 assert(not s.workorder and not s.map.workorder and s.lastorder.result=="expired")
 assert(C.target(s,"bread")==180)
 print("Two batches of bread from grain in",tick,"ticks. Assignment, floors, stars, automatic targets, imports, reload, expiry and cancellation passed.")
+-- Older towns can have an exhausted mine or quarry. A second site,
+-- builders gathering rock, and their last load in transit all still count.
+for _,case in ipairs({{"ore","mine",3,-4,2,-3,5},{"stone","quarry",-1,4,-1,3,6}}) do
+    local id,kind,x,y,bx,by,amount=unpack(case)
+    s=G.new(7346)
+    s.tech.guilds=true;s.stock.coin=200
+    local old=build(kind,2,1)
+    old.priority=true
+    local rock=W.key(x,y)
+    for _,t in ipairs(s.map.tiles) do
+        if t.k~=rock and (t.kind==id or id=="stone" and t.kind=="ridge") then W.change(s,t.k,0) end
+    end
+    local live=build(kind,bx,by)
+    assert(O.plan(s,id,4).posts[1]==live and O.valid(s,id,4))
+    E.assign(s)
+    assert(old.quality==0 and live.quality>0)
+    assert(E.remove(s,live.k))
+    assert(E.mark(s,rock,true))
+    assert(O.valid(s,id,amount))
+    for i=1,80 do
+        E.tick(s)
+        if s.map.cargo[id] then break end
+    end
+    assert(s.map.cargo[id]==amount and W.deposit(s,kind)=="exhausted")
+    local silver=s.stock.coin
+    assert(not O.valid(s,id,amount+1) and not O.start(s,id,amount+1))
+    assert(not s.workorder and s.stock.coin==silver)
+    assert(O.start(s,id,amount))
+    s=G.restore(G.pack(s))
+    for i=1,30 do E.tick(s);if not s.workorder then break end end
+    assert(s.lastorder.result=="filled" and s.totals[id]==amount)
+    assert(s.stock.coin==silver-O.price(id,amount))
+    -- An older save may already have paid for an impossible order.
+    -- Keep its progress and allow normal cancellation.
+    s.workorder={id=id,amount=10,done=3,began=s.day,finish=s.day+O.term,price=O.price(id,10)}
+    s=G.restore(G.pack(s))
+    assert(G.story.trade(s,id,2,true))
+    silver=s.stock.coin
+    assert(s.workorder.done==3 and O.cancel(s) and s.stock.coin==silver)
+    assert(not O.start(s,id,1) and s.stock.coin==silver and s.totals[id]==amount)
+    if id=="ore" then
+        -- Buying the requested good never counts. Imported ore can still
+        -- feed a local smith and the smith's tools do count.
+        build("smith",2,0)
+        s.stock.ore=0
+        assert(O.start(s,"tools",2))
+        assert(G.story.trade(s,"ore",2,true) and s.workorder.done==0)
+        for i=1,80 do E.tick(s);if not s.workorder then break end end
+        assert(not s.workorder and s.lastorder.id=="tools" and s.lastorder.result=="filled")
+    end
+end
+print("Guild deliveries from working sites, gathered rock, loads on the road and imported ingredients passed")
 if arg[1] then
     s=require("tests.import")(arg[1])
     local P=require("tests.play")
