@@ -306,3 +306,10 @@ In Android 15, started with no planks and pinned the bridge at (7, −2). Follow
 - At 15 residents and 16 beds, followed the [18-person goal](visitor-date.png) to a cabin, then to the crew and finally to visitor policy. Two of eight campaign towns reached 18 people 33 days sooner. Three reached 30 people 24 to 39 days earlier. In a separate Loam save, Auto declined visitors because food for day 21 would spoil. Verified the reason survived a reload.
 - In Foxmere, the second plot had flax scheduled while the first grew roots. Supply now shows Next spring. In Community 1028, completed the market, built two cabins and welcomed Adrien and Basil. Saved Loam on Autumn 15 with 14 residents and 20 beds.
 - All 32 local suites passed with 8,746 GUI frames. Rechecked arrivals and charter guidance after refining the spoilage notice. Verified and installed the signed update over 1.35 and reopened Kingswood.
+
+## The path map · Android 1.37.0
+
+- In Hearthglen in Year 128, 182 walked tiles took up 46 pages. The [new map](path-map.png) shows all 191 paths at once. Checked phone and tablet layouts. Selected a distant lane at (30, 9), zoomed in and followed Find to the matching Autumn 19, Year 23 formation date. Lifted it and returned to the same spot. The walked count fell to 181 and Kept clear rose to one.
+- On Sunreach seed 51422, a track at (−2, −2) reached 204 marks before the next dawn, enough to display 106%. Followed it from [Forms at dawn](before-dawn.png) to a [new dirt path](after-dawn.png) on Spring 21. It saved 45% travel time. The map went from six worn patches to five.
+- Checked 288 road reports across 48 seeds, including cancellations, brush and survey undo, and old saves. A lifted stairway remains visible as protected ground after reload. On seed 32935, the map leaves a gap beside the bridge railing where a walker must take three steps.
+- All 32 local suites passed with 8,782 GUI frames. Checked picking at both zoom levels and the colours at both sides of the railing on three screen sizes. Verified the signed update over 1.36 and reopened Kingswood.
