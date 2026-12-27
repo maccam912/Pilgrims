@@ -8,7 +8,9 @@ local function begin(a,x,y)
     if a.page then a.flash=0 end
     local hit=a.ui:pick(x,y)
     a.touch={x=x,y=y,px=x,py=y,time=a.time,began=a.time,key=hit and hit.key,hit=hit}
-    a.camera.goal=nil;a.camera.dx=0;a.camera.dy=0
+    -- Pausing or inspecting a button shouldn't interrupt a flight to a site.
+    if not hit then a.camera.goal=nil end
+    a.camera.dx=0;a.camera.dy=0
 end
 local function drag(a,x,y)
     local t=a.touch
@@ -24,7 +26,12 @@ local function drag(a,x,y)
         return
     end
     local dx,dy=x-t.x,y-t.y
-    if not t.dragged and dx*dx+dy*dy>=13*13 then t.dragged=true end
+    if not t.dragged and dx*dx+dy*dy>=13*13 then
+        -- Small movements inside the tap tolerance may already cross a
+        -- tile boundary. The first tile decides whether the brush erases.
+        t.dragged=true
+        t.px,t.py,t.time=t.x,t.y,t.began
+    end
     if t.dragged and not t.hit and not a.page and a.s then
         a.tracking=nil;a.follow=nil;a.camera.goal=nil
         if a.tool=="road" or a.tool=="mark" then
@@ -76,11 +83,15 @@ local function multi(a,points)
         local bx,by=xy(a,q)
         local x,y=(ax+bx)/2,(ay+by)/2
         local r=max(12,sqrt((ax-bx)^2+(ay-by)^2))
-        if a.pinch and a.s and not a.page then
+        if a.s and not a.page then
             local c=a.camera
-            c.x=c.x+(a.pinch.x-x)/c.z
-            c.y=c.y+(a.pinch.y-y)/c.z
-            Valley.zoom(a,c.z*r/a.pinch.r,x,y)
+            c.dx,c.dy=0,0
+            c.goal=nil
+            if a.pinch then
+                c.x=c.x+(a.pinch.x-x)/c.z
+                c.y=c.y+(a.pinch.y-y)/c.z
+                Valley.zoom(a,c.z*r/a.pinch.r,x,y)
+            end
         end
         a.pinch={x=x,y=y,r=r};a.touch=nil
     elseif a.pinch then

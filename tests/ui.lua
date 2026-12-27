@@ -136,7 +136,11 @@ local function pinch(factor,released)
     end
     on_input(self,"touches",{touch=touches})
 end
-pinch(1);pinch(1.5);pinch(2,true);assert(a.camera.z>1.6 and not a.pinch)
+F.center(a,W.key(4,2))
+tap("pause");tap("pause");assert(a.camera.goal and a.speed==0)
+a.camera.dx,a.camera.dy=123,456
+pinch(1);assert(not a.camera.goal and a.camera.dx==0 and a.camera.dy==0)
+pinch(1.5);pinch(2,true);assert(a.camera.z>1.6 and not a.pinch)
 tap("map")
 -- Minimap UVs start on the bottom row in Defold. A river tile must be in
 -- the same place as the corresponding terrain, site and survey hit targets.
@@ -724,9 +728,17 @@ end
 do
     local v=G.new(7355)
     local left,right=W.key(-10,1),W.key(-6,-3)
-    local function point(k,pressed,released)
+    local function point(k,pressed,released,offset)
         local x,y=F.view(a,W.xy(k))
+        x=x+(offset or 0)
         on_input(self,"touches",{touch={{x=x*a.ui.sx,y=720-y*a.ui.sy,id=1,pressed=pressed,released=released}}})
+    end
+    local function slow(k)
+        -- Move off the marked tile while still inside tap tolerance.
+        for step=0,16,2 do point(k,step==0,false,72*a.camera.z-5+step) end
+        local t=a.touch.stroke or a.touch.harvest
+        assert(t.cells[k]==-1 and t.count==1)
+        pinch(1);pinch(1,true);draw()
     end
     local function count()
         local n=0
@@ -748,7 +760,7 @@ do
         tap("brush_undo");assert(count()==9)
         tap("brush_undo");assert(count()==0 and not next(v.tracks))
         point(left,true);point(left,false,true);draw()
-        assert(count()==1);tap("brush_undo");assert(count()==0)
+        assert(count()==1);slow(left);tap("brush_undo");assert(count()==0)
         tap("finish")
         local first,last=W.key(-11,-8),W.key(-6,-8)
         a:start(v,1,{x=-.5*72,y=-16.5*36,z=1.25,dx=0,dy=0},20);draw();tap("mark")
@@ -756,6 +768,7 @@ do
         assert(a.touch.harvest.count==6 and #v.orders==0)
         pinch(1);pinch(1,true);draw();assert(#v.orders==0)
         point(first,true);point(last,false,true);draw();assert(#v.orders==6)
+        slow(first)
         point(last,true);point(first);draw()
         assert(a.touch.harvest.count==6 and #v.orders==6)
         pinch(1);pinch(1,true);draw();assert(#v.orders==6)
