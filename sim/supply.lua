@@ -31,6 +31,13 @@ for _,g in ipairs(D.build_groups) do
     end
 end
 uses("grain","fold")
+-- A build order stores a workshop recipe, independent of the position
+-- of that workshop among the sources of an individual good.
+function Q.initial(kind,number)
+    local recipes=D.building[kind].recipes
+    if recipes and recipes[number] then return number end
+    return kind=="smith" and 3 or 1
+end
 -- These are recalculated from current stock, temperature and service cover.
 -- Do not write a temporary ingredient choice back to the player's switch.
 function Q.recipe(s,b,n)
@@ -169,6 +176,29 @@ function Q.select(s,id,index,site)
     end
     return entry,example
 end
+-- Keep unfinished workshops out of live production and the guild planner.
+-- Supply can still open at an order that will make this good when it opens.
+local function pending(s,id)
+    for _,b in ipairs(s.buildings) do
+        if not b.done then
+            for _,r in ipairs(Q.sources[id]) do
+                if Q.matches(b,r) then return r,b end
+            end
+        end
+    end
+end
+function Q.browse(s,id,site)
+    local r,b=Q.select(s,id,nil,site)
+    if not r or b and (site==b.k or Q.matches(b,r)) then return r end
+    local order=pending(s,id)
+    if order then return order end
+    if not b then
+        for _,choice in ipairs(Q.sources[id]) do
+            if choice.kind==r.kind and choice.number==Q.initial(r.kind) then return choice end
+        end
+    end
+    return r
+end
 function Q.details(s,id,index,site)
     local r,b=Q.select(s,id,index,site)
     if not r then return end
@@ -204,7 +234,10 @@ function Q.details(s,id,index,site)
         end
     end
     for _,v in ipairs(s.buildings) do
-        if not v.done and v.type==r.kind then info.started=info.started+1 end
+        if not v.done and v.type==r.kind then
+            info.started=info.started+1
+            if not info.order or not Q.matches(info.order,r) and Q.matches(v,r) then info.order=v end
+        end
     end
     return info
 end
@@ -225,9 +258,10 @@ end
 function Q.status(s,id,work)
     local r,b=Q.select(s,id)
     if not r then return "Trade at the pass" end
+    if (not b or not Q.matches(b,r)) and pending(s,id) then return "Under construction" end
     if not b then
         for _,v in ipairs(s.buildings) do
-            if v.type==r.kind then return "Under construction" end
+            if v.type==r.kind then return v.type=="field" and "Other crop planned" or "Other method planned" end
         end
         local tech=D.building[r.kind].tech
         if tech and not s.tech[tech] then return "Learn "..D.tech[tech].name end

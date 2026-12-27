@@ -581,7 +581,7 @@ function F.draw(a)
         if ok and a.tool=="fish" then
             jetty(u,s,s.map.tiles[a.sel],x,y,c.z,false,clr,.82)
         end
-        image(u,Widgets.source(a.tool,a.planCrop or "roots"),x,y,c.z,false,clr,.82)
+        image(u,Widgets.source(a.tool,a.methods.field or "roots"),x,y,c.z,false,clr,.82)
         u:box("tileline",x,y,146*c.z,73*c.z,clr,1)
     end
     u:overlay()

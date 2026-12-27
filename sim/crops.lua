@@ -30,7 +30,7 @@ function F.set(s,b,plan)
     local repeat_crop=plan[1]==plan[2] and plan[2]==plan[3]
     if not repeat_crop and not s.tech.rotation then return false,"Learn Crop rotation" end
     local now=F.open(s,b)
-    if now then b.crop=plan[1] end
+    if now or not b.done then b.crop=plan[1] end
     b.rotation=nil
     if not repeat_crop then b.rotation=shift(plan,now and 1 or 0) end
     b.next_crop=b.rotation and b.rotation[1] or plan[1]

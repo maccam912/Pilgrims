@@ -260,7 +260,7 @@ local function tools(a)
         u:hit("finish",x+w-111,y,174,88)
     else
         local d=D.building[id]
-        u:figure(B.source(id,a.planCrop or "roots"),x+114,y,79)
+        u:figure(B.source(id,a.methods.field or "roots"),x+114,y,79)
         local missing,shortfall
         local ok,text=false,"Tap a clear tile"
         if d.site and not a.sel then text="Find "..W.land.sites[d.site].name:lower()
@@ -290,11 +290,15 @@ local function tools(a)
         -- Leave room for both the site forecast and a material shortage.
         local costWidth=min(236,max(154,w-794))
         local left,width=x+202+costWidth,w-497-costWidth
+        if d.recipes and #d.recipes>1 and not text:find("\n") and (ok or not a.sel) then
+            local method=d.recipes[G.supply.initial(id,a.methods[id])].label
+            text=text=="Open ground" and method or method.."\n"..text
+        end
         local lead=text:match("^(.-) · ")
         if lead and not text:find("\n") and Draw.width(lead,22,"bold")<=width and Draw.width(text,22,"bold")>width then
             text=text:gsub(" · ","\n",1)
         end
-        local title=id=="field" and D.item[a.planCrop or "roots"].name.." field" or d.name
+        local title=id=="field" and D.item[a.methods.field or "roots"].name.." field" or d.name
         u:text(title,x+166,y-20,29,B.light,"serif","left",costWidth)
         B.cost(u,d.cost,x+166,y+19,costWidth,31,s)
         u:rect(left-20,y,1.5,70,B.edge,.81)
@@ -450,6 +454,9 @@ local function inspector(a)
     local desc=C.building_description(s,b.type)
     local forestry,advice=G.supply.forester(s,b,wait)
     if forestry then state,desc=forestry,advice end
+    if not b.done and d.recipes and #d.recipes>1 then
+        state="Building  ·  "..d.recipes[b.recipe].label
+    end
     if b.type=="field" then
         local sow=G.crops.sowing_days(s,b)
         if sow==0 or b.harvest>=1 or s.day%96>=72 then
@@ -533,7 +540,13 @@ local function inspector(a)
         u:text(b.staff>0 and C.units(b.staff,"builder").." assigned" or "Waiting for builders",cx,base+12,24,b.staff>0 and B.text or B.gold,"bold")
         B.progress(u,cx,base+52,w-70,18,1-b.remaining/b.work)
         u:text(C.units(ceil(b.remaining),"worker-day").." left",cx,base+87,21,B.sub)
-        B.button(a,"priority",cx,base+160,w-48,61,b.priority and "Urgent" or "Make urgent","star",b.priority and "select" or nil)
+        if b.type=="field" or d.recipes and #d.recipes>1 then
+            local first=b.type=="field" and D.item[b.crop].name or d.recipes[b.recipe].label
+            B.button(a,"recipe",cx-36,base+160,w-118,61,first,"loop","green")
+            B.button(a,"priority",x+w-55,base+160,61,61,false,"star",b.priority and "gold" or nil)
+        else
+            B.button(a,"priority",cx,base+160,w-48,61,b.priority and "Urgent" or "Make urgent","star",b.priority and "select" or nil)
+        end
     elseif span then
         B.button(a,"look:"..span.far,cx,base+33,w-48,64,"View far bank","target")
         if ruins then

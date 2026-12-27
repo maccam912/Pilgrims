@@ -32,7 +32,7 @@ function E.available(s,id)
     if not ok then return false,"Need "..C.amount(missing,n,true),missing end
     return true
 end
-function E.place(s,id,k,starter,crop)
+function E.place(s,id,k,starter,method)
     local d=D.building[id]
     if not starter then
         local ok,note=E.available(s,id)
@@ -47,12 +47,11 @@ function E.place(s,id,k,starter,crop)
         k=W.span(s,k,starter).center
         t=s.map.tiles[k]
     end
-    local b={type=id,k=k,staff=0,want=min(1,d.jobs),priority=false,recipe=1,done=starter or false,
+    local b={type=id,k=k,staff=0,want=min(1,d.jobs),priority=false,recipe=Supply.initial(id,method),done=starter or false,
         remaining=d.labor,work=d.labor,since=s.day,delivered=0,produced={},cycle=0}
-    if id=="smith" then b.recipe=3 end
     if id=="hamlet" then H.start(b,assert(H.land.anchor(s,k,W))) end
     if id=="field" then
-        b.crop=Crops.days[crop] and crop or "roots"
+        b.crop=Crops.days[method] and method or "roots"
         b.next_crop=b.crop;b.sown=0;b.growth=0;b.harvest=0
     end
     if id=="orchard" then b.care=0; b.harvest=0 end

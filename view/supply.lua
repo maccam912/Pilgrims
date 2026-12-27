@@ -96,13 +96,23 @@ local function works(a,f,x,y,w)
     elseif f.matching<#sites then
         caption=f.matching.." / "..#sites.." sites    ·    "..f.staff.." / "..f.want.." posts filled"
     end
-    if #sites==0 then caption=f.started>0 and "Under construction" or "None in town" end
+    if #sites==0 then
+        caption="None in town"
+        if f.order then
+            caption=Q.matches(f.order,f.route) and "Under construction" or
+                (f.kind=="field" and "Other crop planned" or "Other method planned")
+        end
+    end
     u:text(caption,x+114,y+155,20,B.sub,"regular","left",w-129)
     B.line(u,mid,y+192,w)
     if #sites==0 then
         local ok,reason=E.available(s,f.kind)
         u:figure(B.source(f.kind,f.id),mid,y+321,187)
-        u:text(f.started>0 and "A crew is building here" or ok and "Ready to build" or reason,mid,y+448,23,ok and B.green or B.red,"bold",nil,w-35)
+        if f.order then
+            B.button(a,"look:"..f.order.k,mid,y+446,246,57,"View site","target","green")
+        else
+            u:text(ok and "Ready to build" or reason,mid,y+448,23,ok and B.green or B.red,"bold",nil,w-35)
+        end
         B.cost(u,f.building.cost,mid,y+504,w-13,40,s,true)
     end
     local per=3

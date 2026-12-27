@@ -11,11 +11,14 @@ local function proposal(a)
         local span=W.span(a.s,k)
         k=span and span.center
     end
-    return {id=id,k=k,crop=id=="field" and a.planCrop or nil}
+    local recipes=D.building[id].recipes
+    return {id=id,k=k,crop=id=="field" and a.methods.field or nil,
+        recipe=recipes and #recipes>1 and G.supply.initial(id,a.methods[id]) or nil}
 end
 function M.same(s,q)
     local p=s.blueprint
     return p and p.id==q.id and p.k==q.k and (p.crop or "roots")==(q.crop or "roots")
+        and G.supply.initial(p.id,p.recipe)==G.supply.initial(q.id,q.recipe)
 end
 -- Check at simulation tick boundaries. At top speed a delivery and the
 -- next workshop batch can both fit in the same rendered frame.
@@ -68,7 +71,7 @@ function M.act(a,key)
     elseif key=="visit_site" then
         if not q.k then a:back();a:action("prepare");return end
         a:clear();a:pick_plan(q.id)
-        a.planCrop=q.crop
+        a.methods={[q.id]=q.crop or q.recipe}
         a.tool=q.id;a.sel=q.k;a.repeatBuild=false;a.radius=D.building[q.id].radius
         if q.id=="bridge" and W.allowed(s,q.id,q.k) then require("view.bridge").frame(a,q.k)
         else F.center(a,q.k) end

@@ -157,7 +157,7 @@ function M.act(a,key,arg,x,y)
         a:open(action);a.item=val
         if action=="supply" then
             a.topic=arg and {site=arg,jump=true}
-            a.tab=G.supply.select(s,val,nil,arg).index
+            a.tab=G.supply.browse(s,val,arg).index
         end
     elseif action=="tool_sets" then
         a:open("supply");a.item="tools";a.tab=n;a.topic={site=arg,jump=true}
@@ -281,9 +281,12 @@ function M.act(a,key,arg,x,y)
         if not a.anchor and bridge then F.center(a,W.span(s,bridge.k).far) end
     elseif action=="browse" then
         local firstBridge=val=="bridge" and not s.map.far and (a.page=="charter" or a.page=="objective")
-        local crop=val=="field" and a.page=="supply" and G.crops.days[a.item] and a.item
+        local route=a.page=="supply" and G.supply.sources[a.item][a.tab]
         a:open("build");a.anchor=nil;a:pick_plan(val)
-        if crop then a.planCrop=crop end
+        if route and route.kind==val then
+            if val=="field" then a.methods.field=route.id
+            elseif not route.harvest then a.methods[val]=route.number end
+        end
         if firstBridge then a.anchor=S.charter.first_span(s) end
     elseif action=="at_site" then
         a.anchor=a.sel

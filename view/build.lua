@@ -37,7 +37,7 @@ function M.build(a)
             u:box("glow",px,py-23,step*.876,tall*.8,"B6B475",.25)
             u:icon("check",px+step/2-34,py-tall*.5+33,24,B.light)
         end
-        u:figure(B.source(id,a.planCrop or "roots"),px,py-29,icon,locked and "A99076" or "FFFFFF")
+        u:figure(B.source(id,a.methods.field or "roots"),px,py-29,icon,locked and "A99076" or "FFFFFF")
         u:text(d.name,px,py+tall*.181,24,chosen and B.light or B.text,"bold",nil,step-31)
         if locked then
             u:text(D.tech[d.tech].name,px,py+tall*.35,19,B.dull,"regular",nil,step-45)
@@ -56,12 +56,30 @@ function M.build(a)
     local meta=C.units(d.labor,"worker-day")..(d.jobs==1 and "   ·   1 worker" or d.jobs>1 and "   ·   Up to "..d.jobs.." workers" or "")
     u:text(meta,x+w-303,yy-39,19,B.dull,"bold","right",w-610)
     if selected=="field" then
-        local crop=a.planCrop or "roots"
+        local crop=a.methods.field or "roots"
         local days=G.crops.sowing_days(s,{type="field",sown=0})
         local note=days==0 and "Plant next spring" or "Sow by Summer 12"
         u:text(note,x+31,yy+9,21,B.sub,"bold","left",205)
         B.tabs(a,{"Roots","Grain","Flax"},"field_crop",crop=="flax" and 3 or crop=="grain" and 2 or 1,
             x+247+(w-551)/2,yy+9,w-551,58)
+    elseif not lock and d.recipes and #d.recipes>1 then
+        local n=G.supply.initial(selected,a.methods[selected])
+        local names={}
+        for i,r in ipairs(d.recipes) do names[i]=r.label end
+        local r=E.recipe(s,{type=selected},n)
+        local split=x+w-571
+        local width=split-x-45
+        B.tabs(a,names,"build_method",n,x+26+width/2,yy+8,width,57)
+        if next(r.need) then
+            B.cost(u,r.need,split+70,yy+8,145,31,s,true,true)
+            u:icon("arrow",split+156,yy+8,26,B.gold)
+            B.cost(u,r.out,split+222,yy+8,94,31,nil,true)
+        elseif next(r.out) then
+            u:text(selected=="forester" and "Per cut" or "Per batch",split+12,yy+8,21,B.sub,"bold","left")
+            B.cost(u,r.out,split+129,yy+8,117,31)
+        else
+            u:text("Grow trees only",split+129,yy+8,21,B.sub,"bold")
+        end
     else
         u:wrap(C.building_description(s,selected),x+31,yy-4,w-337,22,B.sub,"regular","left",missing and 2 or 3,25)
     end
@@ -89,6 +107,9 @@ function M.materials(a)
     local status=not valid and note or ok and "Materials ready" or why
     u:figure(B.source(q.id,q.crop or "roots"),x+86,y+151,110)
     local title=q.id=="field" and D.item[q.crop or "roots"].name.." field" or d.name
+    if d.recipes and #d.recipes>1 then
+        title=title.."  ·  "..d.recipes[G.supply.initial(q.id,q.recipe)].label
+    end
     u:text(title,x+174,y+125,30,B.text,"serif","left",w-431)
     u:text(status,x+174,y+169,22,valid and ok and B.green or B.red,"bold","left",w-431)
     if q.k then

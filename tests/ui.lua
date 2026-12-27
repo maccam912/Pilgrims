@@ -219,7 +219,7 @@ tap("person:2");tap("back");tap("back");tap("back");assert(a.page=="family" and 
 tap("back");tap("back");assert(a.tab==2 and a.page=="work")
 tap("back");tap("council");tap("policy");tap("policy_heat:1");assert(s.policy.heat==1)
 tap("back");tap("back");tap("stores");tap("stock:tools");tap("cap:more");assert(s.limits.tools);tap("cap:auto");assert(not s.limits.tools)
-tap("supply:tools");tap("method:1");tap("supply:coal");tap("supply:log")
+tap("supply:tools");assert(a.tab==3);tap("method:-1");tap("supply:coal");tap("supply:log")
 assert(a.item=="log" and a.page=="supply")
 tap("back");tap("back");assert(a.tab==2 and a.item=="tools")
 tap("stock:tools");assert(a.page=="stock")
@@ -810,9 +810,9 @@ for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
     v.stock.log=0
     a:start(v,1,nil,20)
     a.item="grain";page("supply");tap("browse:field")
-    assert(a.planCrop=="grain")
+    assert(a.methods.field=="grain")
     tap("field_crop:3");tap("materials");tap("back")
-    assert(a.planCrop=="flax")
+    assert(a.methods.field=="flax")
     tap("prepare");a.sel=k;draw();tap("materials");tap("pin_site")
     assert(v.blueprint.crop=="flax")
     v=G.restore(G.pack(v));v.stock.log=20
@@ -820,11 +820,63 @@ for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
     tap("build");tap("blueprint");tap("visit_site");tap("place")
     local b=v.map.build[k]
     assert(b.crop=="flax" and b.next_crop=="flax" and not v.blueprint)
-    tap("build");tap("group:3");assert(not a.planCrop)
+    tap("build");tap("group:3");assert(not a.methods.field)
     tap("field_crop:2");tap("prepare")
     a.sel=W.key(2,0);draw();tap("place")
     local other=v.map.build[W.key(2,0)]
     assert(other.crop=="grain" and other.next_crop=="grain")
+end
+-- The fourth source of tools is the steelworks' second recipe. Exercise
+-- every catalogue link with real orders, including rock and woodland sites.
+do
+    local Q,P=G.supply,require("tests.play")
+    local count=0
+    for _,id in ipairs(D.stock_order) do
+        for n,r in ipairs(Q.sources[id] or {}) do
+            local v=G.new(1,1,2)
+            assert(E.place(v,"bridge",W.center,true))
+            for tech in pairs(D.tech) do v.tech[tech]=true end
+            for item,cost in pairs(D.building[r.kind].cost) do v.stock[item]=v.stock[item]+cost end
+            a:start(v,1,nil,20);a:action("supply:"..id);draw()
+            for _=1,#Q.sources[id] do if a.tab==n then break end;tap("method:1") end
+            assert(a.tab==n)
+            if r.kind=="mine" or r.kind=="quarry" then tap("find_rock:"..r.kind)
+            else tap("browse:"..r.kind);tap("prepare") end
+            if not a.sel then a.sel=assert(P.site(v,r.kind));draw() end
+            local k=a.sel
+            tap("place")
+            assert(Q.matches(v.map.build[k],r),id.." / "..r.kind)
+            count=count+1
+        end
+    end
+    assert(count>=66)
+end
+-- The first method survives a saved pin and repeat placement. An
+-- unfinished workshop can switch methods without cancelling the build.
+do
+    local v=G.new(1,1,2)
+    v.tech.spinning=true;v.stock.plank=0
+    local k=W.key(1,0)
+    a:start(v,1,nil,20);a:action("supply:cloth");draw()
+    tap("method:1");tap("browse:weave");tap("prepare")
+    a.sel=k;draw();tap("materials");tap("pin_site")
+    assert(v.blueprint.recipe==2)
+    v=G.restore(G.pack(v))
+    v.stock.log=50;v.stock.plank=50;v.stock.stone=50
+    a:start(v,1,nil,20);draw()
+    tap("build");tap("blueprint");tap("visit_site");tap("repeat");tap("place")
+    assert(v.map.build[k].recipe==2)
+    a.sel=W.key(2,0);draw();tap("place")
+    assert(v.map.build[W.key(2,0)].recipe==2)
+    tap("cancel")
+    a:action("supply:cloth");draw()
+    assert(a.tab==2 and G.supply.status(v,"cloth",E)=="Under construction")
+    tap("look:"..k);tap("recipe");tap("priority")
+    assert(v.map.build[k].recipe==1 and v.map.build[k].priority)
+    tap("cancel");tap("build");tap("group:4");tap("plan:smith")
+    tap("build_method:2");tap("plan:weave");tap("plan:smith")
+    tap("prepare");a.sel=W.key(0,2);draw();tap("place")
+    assert(v.map.build[W.key(0,2)].recipe==2)
 end
 -- Comparing a woodland site or bridge after a long pan must not buy a
 -- building off screen. Return to the original preview with one tap.
