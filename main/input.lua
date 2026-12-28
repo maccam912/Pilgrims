@@ -49,11 +49,11 @@ local function drag(a,x,y)
     end
     if t.dragged and not t.hit and not a.page and a.s then
         a.tracking=nil;a.follow=nil;a.camera.goal=nil
-        if a.tool=="road" or a.tool=="mark" then
+        if a.tool=="mark" then
             local n=max(1,ceil((abs(x-t.px)+abs(y-t.py))/(16*a.camera.z)))
             for i=0,n do
                 local sx,sy=t.px+(x-t.px)*i/n,t.py+(y-t.py)*i/n
-                if a.tool=="mark" and not t.harvest then
+                if not t.harvest then
                     startGather(a,t)
                 elseif not t.raised or (sx-t.raised[1])^2+(sy-t.raised[2])^2>18^2 then
                     t.raised=nil
@@ -90,7 +90,6 @@ local function finish(a,x,y)
         if a.page and a.maxpage and a.maxpage>1 and max(abs(x-t.x),abs(y-t.y))>60 then
             local diff=abs(x-t.x)>abs(y-t.y) and x-t.x or y-t.y
             a:action(diff<0 and "next" or "prev")
-        elseif t.stroke and a.tool=="road" and not a.page then a:paint(t.stroke)
         elseif t.harvest and a.tool=="mark" and not a.page then a:gather(t.harvest) end
         return
     end
@@ -164,15 +163,15 @@ function M.input(a,id,v)
 end
 local help={
     guide="Field guide",settings="Settings",new="New settlement",slots="Saved settlements",continue="Resume settlement",
-    build="Build",mark="Gather resources",road="Lay paths",work="People and jobs",stores="Stores",council="Council",
+    build="Build",mark="Gather resources",pathbook="Path book",work="People and jobs",stores="Stores",council="Council",
     trade="Trade",map="Valley map",charter="Charter",projects="Civic chapters",roads="Lantern Roads",cutaway="See through roofs",
     ["nav:plus"]="Zoom in",["nav:minus"]="Zoom out",["nav:home"]="Return to the hall",more="Add one worker",
-    less="Remove one worker",priority="Toggle priority",menu="Pause menu",survey_to="Survey a path",finish="Done",
+    less="Remove one worker",priority="Toggle priority",menu="Pause menu",finish="Done",
     ["repeat"]="Keep building",next_site="Next site",back="Back",cancel="Close",roll="Try another map",save="Save now",
     ["cap:more"]="Raise target",["cap:less"]="Lower target",prev="Previous page",next="Next page",calendar="Almanac",mood="Morale",
     ["stock:firewood"]="Firewood",["stock:log"]="Logs",["stock:stone"]="Stone",["stock:tools"]="Tools",food="Food and heat",
     recipe="Change recipe",confirm="Confirm",warnings="Warnings",knowledge="Knowledge",policy="Policies",
-    survey_map="Survey on the map",["method:1"]="Next recipe",["method:-1"]="Previous recipe",
+    ["method:1"]="Next recipe",["method:-1"]="Previous recipe",
     all_plots="Show all fields",unwatch="Stop following",book_help="About keepsakes",
     release_maker="Put aside the work",withdraw_heir="Release this heir",inscription="Read the family book"
 }

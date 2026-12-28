@@ -11,6 +11,11 @@ function rand(i,j) {
 }
 function profile(mask,x,y) {
     const ax=abs(x), ay=abs(y)
+    // A full centre-to-centre diagonal projects vertically or horizontally.
+    if (mask===16 || mask===32) {
+        const sign=mask===16 ? 1 : -1
+        return abs(x-sign*y)*Math.SQRT1_2
+    }
     let d=hypot(x,y)
     if (mask & (x>=0 ? 1 : 2)) d=min(d,ay)
     if (mask & (y>=0 ? 4 : 8)) d=min(d,ax)
@@ -48,7 +53,7 @@ function gravel(x,y,d,grain,snow) {
 function sample(x,y,mask,paved,snow) {
     // No variation at the end of a branch, to avoid a seam where two
     // different masks meet. Two units of overlap cover subpixel rounding.
-    const end=max(abs(x),abs(y))
+    const end=mask===16 ? abs(x+y)/2 : mask===32 ? abs(x-y)/2 : max(abs(x),abs(y))
     if (end>38) return
     const dist=profile(mask,x,y)
     if (dist>18) return
@@ -68,19 +73,21 @@ function sample(x,y,mask,paved,snow) {
 async function roads() {
     for (const paved of [false,true]) for (const snow of [false,true]) {
         const id=(snow?'frost_':'')+(paved?'cobbles':'lane')
-        for (let mask=0;mask<16;mask++) {
-            const raw={width:size,height:size/2,channels:4}
-            const pixels=Buffer.alloc(size*size*2)
-            for (let y=0;y<raw.height;y++) for (let x=0;x<size;x++) {
+        for (const mask of [...Array(16).keys(),16,32]) {
+            const width=mask===16 ? 44 : mask===32 ? 220 : size
+            const height=mask===16 ? 110 : mask===32 ? 22 : size/2
+            const raw={width,height,channels:4}
+            const pixels=Buffer.alloc(width*height*4)
+            for (let y=0;y<raw.height;y++) for (let x=0;x<width;x++) {
                 let r=0,g=0,b=0,a=0
                 for (const dx of [.25,.75]) for (const dy of [.25,.75]) {
-                    const u=(x+dx)*72/size-36,v=(y+dy)*144/size-36
+                    const u=(x+dx-width/2)*72/size,v=(y+dy-height/2)*144/size
                     const c=sample(u+v,v-u,mask,paved,snow)
                     if (!c) continue
                     r+=c[0]*c[3];g+=c[1]*c[3];b+=c[2]*c[3];a+=c[3]
                 }
                 if (!a) continue
-                const pos=(y*size+x)*4
+                const pos=(y*width+x)*4
                 const rgb=[r,g,b]
                 for (let i=0;i<3;i++) pixels[pos+i]=Math.round(min(255,max(0,rgb[i]/a)))
                 pixels[pos+3]=Math.round(a*255/4)

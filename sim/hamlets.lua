@@ -40,7 +40,6 @@ function H.spot(s,b,id)
 end
 function H.start(b,site)
     b.source=site
-    b.approach=false
     b.sales={0,0}
     b.bundles={}
 end
@@ -102,7 +101,7 @@ function H.invite(s,b,apply)
 end
 function H.ready(s,b)
     if not b.done then return false,"Building hall" end
-    if not s.map.roadsHome[b.k] then return false,b.journey and "Cart waiting for a path" or "Connect a path" end
+    if not s.map.roadsHome[b.k] then return false,"Route to town blocked" end
     if b.journey then return true end
     local n=H.houses(s,b)
     if n<H.households then return false,"Needs "..C.units(H.households-n,"resident") end
@@ -118,32 +117,30 @@ function H.filled(b,order)
     return true
 end
 function H.delay(s,b) return max(0,(b.opens or 0)-s.day) end
--- Journey fractions survive detours, but a save or repeated daily
--- additions can put an exact tile boundary a hair behind the cart.
+-- Four open tiles per day. The route has cumulative travel costs at each
+-- corner, so a diagonal, a climb and a busy lane each take the right time.
 local tolerance=1e-7
-local function progress(b,length,extra)
-    local pos=(b.journey or 0)*length+(extra or 0)
-    local tile=floor(pos+.5)
-    if math.abs(pos-tile)<=tolerance*length then return tile end
-    return pos
+local function corner(path,cost)
+    local i=1
+    while i<#path and path.times[i+1]<=cost+tolerance do i=i+1 end
+    return i
 end
 function H.days(s,b)
     local path=s.map.roadsHome[b.k]
-    if path then
-        local length=#path-1
-        return ceil((length-progress(b,length))/4)
-    end
+    if path then return ceil((1-(b.journey or 0))*path.cost/4-tolerance) end
 end
 function H.track(s,b,part)
     local path=s.map.roadsHome[b.k]
     if not b.journey or not path then return end
-    local pos=min(#path-1,progress(b,#path-1,4*(s.tick+(part or 0))/D.ticks))
-    local i=min(floor(pos)+1,#path-1)
+    local cost=min(path.cost,b.journey*path.cost+4*(s.tick+(part or 0))/D.ticks)
+    local at=corner(path,cost)
+    if math.abs(cost-path.times[at])<=tolerance then cost=path.times[at] end
+    local i=min(at,#path-1)
     local x,y=W.xy(path[i])
     local xx,yy=W.xy(path[i+1])
     local dx,dy=xx-x,yy-y
-    local f=pos-(i-1)
-    return x+dx*f,y+dy*f,dx,dy,path[floor(pos)+1],pos
+    local f=max(0,(cost-path.times[i])/(path.times[i+1]-path.times[i]))
+    return x+dx*f,y+dy*f,dx,dy,path[at],cost/path.cost
 end
 function H.status(s,b)
     local ok,reason=H.ready(s,b)
@@ -246,12 +243,16 @@ function H.day(s)
             if b.journey then
                 -- A broken link holds the consignment. A detour preserves the
                 -- fraction already travelled, even across a save or a visit.
-                local path=s.map.roadsHome[b.k]
+                local path=L.route(s,W,b)
                 if path then
-                    b.journey=b.journey+4/(#path-1)
+                    local start=b.journey*path.cost
+                    for i=corner(path,start)+1,corner(path,start+4) do
+                        W.tread(s,path[i-1],path[i])
+                    end
+                    b.journey=(start+4)/path.cost
                     if b.journey>=1-tolerance then
                         b.sales[b.patron]=H.count(b)+1
-                        b.journey=nil;b.bundles={}
+                        b.journey=nil;b.cartPath=nil;b.bundles={}
                         C.give(s,q.gift,"patron")
                         C.fx(s,W.center,"cart",1)
                         s.reassign=true
@@ -267,7 +268,9 @@ function H.day(s)
                 end
             elseif H.delay(s,b)==0 then
                 s.reassign=true
+                L.route(s,W,b)
                 if H.filled(b,q) and H.ready(s,b) then
+                    b.cartPath=s.map.roadsHome[b.k]
                     b.journey=0
                     b.opens=s.day+H.renewal
                     C.fx(s,b.k,"cart",1)

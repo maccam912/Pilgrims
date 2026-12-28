@@ -10,6 +10,12 @@ local B={
 }
 local floor,min,max=math.floor,math.min,math.max
 local fields={roots="rootsplot",grain="field",flax="flaxplot"}
+function B.depot_walk(s,k)
+    local W=G.world
+    local _,cost=W.depot(s,k)
+    if cost>=1e6 then return "No route to storage" end
+    return string.format("%.1f days to storage",cost/(D.ticks*W.walk_speed))
+end
 function B.source(kind,id)
     return kind=="field" and fields[id] or kind
 end

@@ -59,13 +59,10 @@ function E.place(s,id,k,starter,method)
         b.clearing=t.kind; b.growth_before=t.grows
         b.work=b.work+1; b.remaining=b.work
     end
-    b.had_road=s.roads[k]
-    -- A pending building covers the old surface. Keep it intact until
-    -- the crew finishes so either undo order restores the same ground.
-    if not starter and (s.tracks[k] or 0)>0 then b.track_before=s.tracks[k] end
-    if starter and s.lastPath then s.lastPath[k]=nil end
-    s.roads[k]=nil
-    if not t.wet then W.change(s,k,0) end
+    if not t.wet then
+        if not t.kind then W.clear_traffic(s,k) end
+        W.change(s,k,0)
+    end
     s.buildings[#s.buildings+1]=b
     local plan=s.blueprint
     if plan and plan.id==id and (plan.k==k or d.unique) then s.blueprint=nil end
@@ -89,8 +86,6 @@ function E.remove(s,k)
     for i,v in ipairs(s.buildings) do if v==b then table.remove(s.buildings,i); break end end
     for id,n in pairs(d.cost) do C.adjust(s,id,b.done and floor(n*.5) or n,"salvage") end
     if not b.done and b.clearing then W.change(s,k,b.growth_before or -1) end
-    if b.had_road then s.roads[k]=b.had_road end
-    if not b.done and b.track_before then s.tracks[k]=b.track_before end
     for _,p in ipairs(s.people) do
         if p.job==b.k then p.job=nil; p.progress=0 end
     end
@@ -98,18 +93,9 @@ function E.remove(s,k)
     C.log(s,(b.done and "Dismantled " or "Cancelled ")..d.name..".","build",k)
     return true,b.done and "Recovered half the materials" or "Materials returned"
 end
-function E.road(s,k,lay)
-    if not not s.roads[k]==lay then return false,"Unchanged" end
-    local ok,note=W.allowed(s,"road",k)
-    if not ok then return false,note end
-    if s.lastPath then s.lastPath[k]=nil end
-    W.set_road(s,k,lay)
-    W.index(s); s.reassign=true
-    return true,lay and "Path laid" or "Path lifted"
-end
 local yields={tree={log=7},stone={stone=6},ore={ore=5},ruin={coin=18,tools=3}}
 function E.gather_yield(kind) return yields[kind] end
-local duration={tree=1.25,stone=1.86,ore=1.86,ruin=3.5,ridge=3.75}
+local duration={tree=1.25,stone=1.86,ore=1.86,ruin=3.5}
 function E.gather_days(kind) return duration[kind] end
 local function unmark(s,k)
     for i,o in ipairs(s.orders) do if o.k==k then table.remove(s.orders,i); break end end
@@ -134,8 +120,6 @@ function E.mark(s,k,on)
     if not ok then return false,why or "Mark a tree, rock or ruin" end
     local t=s.map.tiles[k]
     if s.map.queue[k] then
-        if s.lastPath then s.lastPath[k]=nil end
-        if t.kind=="ridge" then C.adjust(s,"tools",1,"paths") end
         unmark(s,k); return true,"Order cancelled"
     end
     local o={k=k,kind=t.kind,remaining=duration[t.kind]}
@@ -198,6 +182,7 @@ function E.block(s,b,output)
         return "Active for "..C.units(b.until_day-s.day,"day")
     end
     if b.want==0 then return "Paused" end
+    if not W.can_deliver(s,b.k) then return "No route to storage" end
     if d.ward then
         if (b.quality or 0)<1 then return "Needs neighbours" end
         local cost=V.program(b,true).cost
@@ -400,7 +385,7 @@ function E.assign(s)
     end
     local function enlist(job,skill)
         if #free==0 then return false end
-        local index,best=1,-1e6
+        local index,best=nil,-1e6
         local hall=m.outlying[abs(job)]
         local b=m.build[job]
         local dest=b and work_tile(s,b) or abs(job)
@@ -418,10 +403,11 @@ function E.assign(s)
                 +(promise and promise.maker==p.id and (promise.skill==skill and 990 or -810) or 0)
                 -distance(p.k,dest,s)*.53-(p.sick>0 and 25 or 0)
             local available=first and not p.course or false
-            if available and not teacher or available==teacher and score>best then
+            if (available and not teacher or available==teacher and score>best) and W.access(s,p.drop or p.k,dest) then
                 best=score;index=i;teacher=available
             end
         end
+        if not index then return false end
         local p=table.remove(free,index)
         if p.job~=job then p.progress=0 end
         p.job=job
@@ -464,7 +450,7 @@ function E.assign(s)
             if b.staff<(D.building[b.type].monument and 8 or b.type=="beacon" and 6 or 3) and enlist(b.k) then b.staff=b.staff+1;return true end
         end
         for _,o in ipairs(s.orders) do
-            if not o.worker and enlist(-o.k) then o.worker=true;return true end
+            if not o.worker and W.can_deliver(s,o.k) and enlist(-o.k) then o.worker=true;return true end
         end
     end
     for _,o in ipairs(s.orders) do o.worker=nil end
@@ -492,8 +478,6 @@ function E.assign(s)
 end
 
 local function finish_build(s,b)
-    if s.lastPath then s.lastPath[b.k]=nil end
-    b.track_before=nil
     b.done=true; b.remaining=0; b.since=s.day; b.staff=0
     if b.clearing=="tree" then C.adjust(s,"log",3,"production") end
     b.clearing=nil; b.growth_before=nil
@@ -668,20 +652,13 @@ local function gather_resource(s,p,o)
         if o.remaining<=0 and s.map.queue[o.k]==o then
             local k=o.k
             unmark(s,k)
-            if o.kind~="ridge" then W.change(s,k,0) end
-            if o.pave then
-                W.set_road(s,k,true)
-                W.index(s)
-                C.fx(s,k,"path",1)
-            end
+            W.change(s,k,0)
             if o.kind=="ruin" then
                 C.knowledge(s,3);s.ruins=s.ruins+1
                 C.log(s,"An old trail marker concealed a cache. Gained tools, silver and 3 knowledge.","book",k)
             end
-            if o.kind~="ridge" then
-                haul(s,p,k,yields[o.kind])
-                s.harvested=s.harvested+1
-            end
+            haul(s,p,k,yields[o.kind])
+            s.harvested=s.harvested+1
         end
         return true
     end

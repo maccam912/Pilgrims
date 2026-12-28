@@ -155,52 +155,12 @@ function M.press(a,key,arg)
             a.outsite=b.source
             a:open("hamlet");a.focus=b.source
         end
-    elseif key=="lift_path" then
-        a:result(E.road(s,a.sel,false));a:changed()
-    elseif key=="toggle_track" then
-        if s.tracks[a.sel]==-1 then s.tracks[a.sel]=nil
-        else s.tracks[a.sel]=-1 end
-        a:dirty()
-    elseif key=="mark" or key=="road" then a:clear();a.tool=key
+    elseif key=="mark" then a:clear();a.tool=key
     elseif key=="pathbook" or key=="path_map" then
         a:open("pathbook")
         a.topic=require("sim.pathbook").report(s)
-        if key=="path_map" then a.tab=4;a.topic.highlight=a.sel end
-    elseif action=="survey_route" then
-        a.survey=n and a.topic.routes[n] and a.topic.routes[n].plan
-        a.origin=W.center
-        a:open("survey_map")
-    elseif key=="survey" or key=="survey_to" then
-        local dest=key=="survey_to" and (arg or a.sel)
-        local bridge=dest and a.sel and s.map.bridges[a.sel] and s.map.build[a.sel]
-        a:clear();a.tool="survey";a.origin=W.center
-        if dest then a:plan_path(dest,bridge and bridge.k);Valley.center(a,dest) end
-    elseif key=="survey_start" then
-        a.origin=nil;a.survey=nil;a.flash=0
-    elseif key=="survey_home" then
-        a.origin=W.center;a.survey=nil;a.flash=0
-    elseif key=="survey_map" then a:open("survey_map")
-    elseif key=="survey_zoom" then
-        local k=a.survey and a.survey.to or a.origin
-        local origin,p=a.origin,a.survey
-        a:clear();a.tool="survey";a.origin=origin;a.survey=p
-        if k then Valley.center(a,k) end
-    elseif key=="survey_lay" then
-        local ok,msg,preview=G.paths.lay(s,a.survey)
-        if a:result(ok,msg) then
-            local k=a.survey.to
-            local chart=a.page=="survey_map"
-            a:clear();a.tool="road";a:changed()
-            if chart then Valley.center(a,k) end
-        elseif preview then a.survey=preview end
-    elseif key=="brush_undo" and a.strokes then
-        local stroke=table.remove(a.strokes)
-        if #a.strokes==0 then a.strokes=nil end
-        if a:result(require("sim.brush").undo(s,stroke)) then a:changed() end
-    elseif key=="survey_undo" then
-        a:ask("Lift the last path?", "This removes its new path tiles and cancels unfinished clearances. Earlier orders stay. Gathered resources and tools used on finished steps cannot be restored.","Lift path","path",function()
-            a:result(G.paths.undo(s));a:back();a:changed()
-        end)
+        if key=="path_map" then a.tab=3;a.topic.highlight=a.sel
+        elseif #a.topic.tracks==0 and a.topic.laid>0 then a.tab=2 end
     elseif key=="finish" then a:clear();a:changed()
     elseif key=="mark_one" then
         if a:result(E.mark(s,a.sel)) then a:clear();a:changed() end

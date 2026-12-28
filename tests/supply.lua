@@ -154,8 +154,8 @@ do
     for _,k in ipairs(trees) do assert(E.mark(s,k,false));W.change(s,k,0) end
     assert(Q.status(s,"log",E)=="No trees to cut")
     assert(E.cycle(s,b))
-    for _,k in ipairs(trees) do s.tracks[k]=-1 end
-    for _,k in ipairs(ground) do s.tracks[k]=-1 end
+    for _,k in ipairs(trees) do s.tracks[k]=W.faint_marks end
+    for _,k in ipairs(ground) do s.tracks[k]=W.faint_marks end
     E.assign(s)
     assert(Q.status(s,"log",E)=="No planting space")
     s.tracks[ground[1]]=nil

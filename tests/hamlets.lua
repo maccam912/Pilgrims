@@ -1,22 +1,23 @@
 -- A compact fixture for interactions. tests/settle.lua sends a real workforce.
 local G=require("sim.game")
-local C,W,E,H,D,P=G.core,G.world,G.work,G.hamlets,G.data,G.paths
+local C,W,E,H,D=G.core,G.world,G.work,G.hamlets,G.data
 local L=H.land
 -- Report the same dawn and tile as the driver even after rounding
 -- the saved journey fraction, including a last day under four tiles.
 do
-    local path={}
+    local path={times={0}}
     local b={k=W.center}
     local s={map={roadsHome={[b.k]=path}}}
     path[1]=b.k
     for length=1,256 do
         path[length+1]=W.key(length%50,math.floor(length/50))
+        path.cost=length;path.times[length+1]=length
         b.journey=0
         for travelled=0,length-1,4 do
             s.tick=0
             assert(H.days(s,b)==math.ceil((length-travelled)/4))
             local _,_,_,_,k,pos=H.track(s,b)
-            assert(k==path[travelled+1] and pos==travelled)
+            assert(k==path[travelled+1] and math.abs(pos*length-travelled)<1e-7)
             s.tick=D.ticks-1
             local x,y,_,_,last=H.track(s,b,1)
             assert(last==path[math.min(length,travelled+4)+1] and W.key(x,y)==last)
@@ -48,16 +49,7 @@ local function new(kind,index)
     end
     assert(H.houses(s,b)>=4)
     s.tech.roads=true
-    local path=assert(P.plan(s,W.center,k))
-    local spare
-    for _,step in ipairs(path.steps) do
-        if not s.map.build[step] then
-            if s.map.tiles[step].kind~="ridge" then
-                W.change(s,step,0);if W.distance(W.center,step)<19 then spare=step end
-            end
-            s.roads[step]=true
-        end
-    end
+    local spare=W.center-1
     W.index(s);E.assign(s)
     assert(H.ready(s,b) and s.map.roadsHome[k][1]==k)
     assert(H.sign(s,b,index));E.assign(s)
@@ -98,12 +90,15 @@ for _,kind in ipairs(W.land.types) do
         day(s);day(s)
         assert(b.journey and not H.sign(s,b,0) and not E.remove(s,b.k))
         local phase=b.journey
-        assert(E.road(s,gap,false));day(s)
+        -- Close the four hall entrances, then reopen one. Even if
+        -- diagonal ground is clear beyond the ring the cart must wait.
+        for i=1,4 do assert(E.place(s,"cabin",W.center+W.directions[i],true)) end
+        day(s)
         assert(not s.map.roadsHome[b.k] and b.journey==phase and s.stock.coin==sign)
         s=G.restore(G.pack(s));b=s.map.build[b.k]
         assert(b.journey==phase and not s.map.roadsHome[b.k])
-        assert(E.road(s,gap,true))
-        for i=1,32 do day(s) end
+        assert(E.remove(s,gap) and s.map.roadsHome[b.k])
+        for i=1,40 do day(s) end
         assert(not b.journey and b.sales[index]==1 and s.stock.coin==sign+q.gift.coin)
         assert(not H.demand(s,src.k,q.needs[1].id))
         assert(H.sign(s,b,3-index))
@@ -113,7 +108,7 @@ for _,kind in ipairs(W.land.types) do
             s.day=b.opens
             E.assign(s)
             pack(s,b,q,src,maker)
-            for i=1,32 do day(s) end
+            for i=1,40 do day(s) end
             assert(H.count(b)==j)
             local a=H.extra(s,{cycle=1},q.bonus)
             local c=H.extra(s,{cycle=3},q.bonus)
@@ -143,4 +138,4 @@ E.assign(s)
 assert(H.demand(s,src.k,"roots"))
 local left=H.collect(s,src.k,{roots=5})
 assert(left.roots==3 and s.stock.roots==498 and b.bundles.roots==2)
-print(total.." patrons, 144 loads. Checked local output, broken paths, restarts, reserves, tiers and changes of patron.")
+print(total.." patrons, 144 loads. Checked local output, blocked halls, restarts, reserves, tiers and changes of patron.")

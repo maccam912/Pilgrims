@@ -3,10 +3,6 @@
 io.stdout:setvbuf("line")
 local G,T,P=require("sim.game"),require("tests.township"),require("tests.play")
 local C,D,R,S=G.core,G.data,G.realm,G.story
--- Leave routes to the settlers, optionally picking the first suggestion
--- when a chapter explicitly calls for more paths.
-P.paths=os.getenv("PILGRIMS_PATHS")
-assert(not P.paths or P.paths=="natural" or P.paths=="survey","Expected natural or survey")
 local min,max,floor=math.min,math.max,math.floor
 local seed,years,max_towns,output=tonumber(arg[1]) or 7346,tonumber(arg[2]) or 165,tonumber(arg[3]) or 13,arg[4]
 local s=arg[7] and require("tests.import")(arg[7]) or G.new(seed,tonumber(arg[5]) or 1,tonumber(arg[6]) or 2)

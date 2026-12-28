@@ -32,12 +32,15 @@ function P.site(s,id,edge)
             local dist=math.abs(t.x)+math.abs(t.y)
             local want=(id=="hunt" or id=="forester" or id=="gather") and 15 or 4
             if id=="fish" then want=38 end
-            local v=q*want-dist-(s.roads[t.k] and 4 or 0)-(t.kind=="tree" and 2 or 0)
+            local span=id=="bridge" and W.span(s,t.k)
+            local crowded=s.map.landings[t.k] or span and (s.map.build[span.near] or s.map.build[span.far])
+            local v=q*want-dist-(crowded and 150 or 0)-(s.roads[t.k] and 4 or 0)-(t.kind=="tree" and 2 or 0)
             if t.bank and D.building[id].terrain~="bank" then v=v-5 end
             if id=="forester" and W.service(s,t.k,"gather",3) then v=v-4 end
+            -- Leave lanes to the hall and the founding storehouse.
+            if not t.wet and ((x+1)%4==0 or (y+1)%4==0) then v=v-13 end
             if spread and not t.wet then
                 -- Reserve lanes, seek intact forests and serve distant producers.
-                if (x+1)%4==0 or (y+1)%4==0 then v=v-13 end
                 if def.terrain=="wood" then v=v+q*16 end
                 if id=="field" or id=="orchard" then v=v+(q-.7)*17 end
                 if def.beds and W.service(s,t.k,"well") then v=v+2 end
@@ -56,13 +59,6 @@ function P.place(s,id,edge)
         local k=P.site(s,id,edge)
         if k then
             local ok,_,b=E.place(s,id,k)
-            if ok and not P.paths and #s.buildings>18 and not s.map.tiles[k].wet then
-                W.near(s,k,2,function(t)
-                    if not t.kind and not s.roads[t.k] and ((t.x+1)%4==0 or (t.y+1)%4==0) then
-                        E.road(s,t.k,true)
-                    end
-                end)
-            end
             return ok and b
         end
     end

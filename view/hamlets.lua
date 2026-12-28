@@ -109,7 +109,7 @@ local function proposal(a,k,l,y,width)
     u:text(spec.name,mid,y+306,29,B.gold,"serif",nil,width)
     u:text(t.x..", "..t.y.."    ·    "..W.distance(k,W.center).." tiles to town",mid,y+349,20,B.sub,"bold")
     B.line(u,mid,y+389,width)
-    u:wrap("Set a hall near this site. Link a path to town and house four people within seven tiles. The hall stores goods and takes orders once it opens.",mid,y+427,width-8,21,B.text,"regular","center",4,26)
+    u:wrap("Set a hall near this site. House four people within seven tiles. Carts find their own route to town. The hall stores goods and takes orders once it opens.",mid,y+427,width-8,21,B.text,"regular","center",4,26)
     B.cost(u,hall.cost,mid,y+546,width-12,39,s,true)
     local ok,why=E.available(s,"hamlet")
     local key,title,icon="stake:"..k,"Choose site","tool_build"
@@ -138,7 +138,7 @@ local function localwork(a,b,q,l,y,w)
     B.line(u,mid,y+234,w)
     local rows={
         {icon="rowhouse",key="settlers:"..b.source,label=filled.." / "..cap.." beds",note=filled<4 and "Settle four people" or "Households",ok=filled>=4},
-        {icon="tool_road",key=road and (b.journey and "cart_view" or "look:"..b.k) or "local_road",label=road and C.units(#road-1,"tile") or "Survey path",note=road and (b.journey and "Find cart" or "Connected") or "To the town hall",ok=road~=nil}
+        {icon="tool_road",key=b.journey and "cart_view" or "look:"..b.k,label=road and C.units(#road-1,"step") or "Blocked",note=road and (b.journey and "Find cart" or "To town") or "Check access",ok=road~=nil}
     }
     for i,need in ipairs(q.needs) do
         local maker=H.maker(s,b,need)

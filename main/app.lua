@@ -52,11 +52,9 @@ function App:open(name,replace)
     self.camera.dx=0;self.camera.dy=0
 end
 function App:clear(keep)
-    self.bridgePath=nil
     self.page=nil; self.stack={}; self.maxpage=1; self.tracking=nil; self.follow=nil
     if not keep then
-        self.sel=nil;self.radius=nil;self.tool=nil;self.anchor=nil;self.survey=nil;self.origin=nil
-        self.strokes=nil
+        self.sel=nil;self.radius=nil;self.tool=nil;self.anchor=nil
     end
 end
 function App:back()
@@ -165,30 +163,12 @@ function App:changed()
     self.warnings=G.warnings(s)
     self:dirty()
 end
-function App:plan_path(k,crossing)
-    if not self.origin then
-        if G.paths.kept(self.s,k) then return self:toast("Ground kept clear. Choose another start.",true) end
-        local ok,note=G.paths.endpoint(self.s,k)
-        if not ok then return self:toast(note,true) end
-        self.origin=k;self.survey=nil
-        self.flash=0
-        return true
-    end
-    if k==self.origin then self.survey=nil;self.flash=0;return true end
-    local plan,note=G.paths.plan(self.s,self.origin,k,true,crossing)
-    self.survey=plan
-    if not plan then return self:toast(note,true) end
-    self.flash=0
-    return true
-end
 function App:mapTap(x,y)
     if not self.s or self.page then return end
     local s=self.s
     local k=Valley.pick(self,x,y,self.tool=="mark")
     if k==0 then return end
-    if self.tool=="survey" then self:plan_path(k)
-    elseif self.tool=="mark" then self:result(E.mark(s,k));self:changed()
-    elseif self.tool=="road" then self:paint(Brush.visit(s,nil,k))
+    if self.tool=="mark" then self:result(E.mark(s,k));self:changed()
     elseif self.tool then
         self.sel=k
         if self.tool=="bridge" then require("view.bridge").frame(self,k) end
@@ -197,20 +177,10 @@ function App:mapTap(x,y)
         else self:inspect(k) end
     else self:inspect(k) end
 end
-function App:paint(preview)
-    local ok,note,stroke=Brush.apply(self.s,preview)
-    if self:result(ok,note) then
-        local undo=self.strokes or {}
-        if #undo>=16 then table.remove(undo,1) end
-        undo[#undo+1]=stroke;self.strokes=undo
-        self:changed()
-    end
-end
 function App:brush(k)
     if not self.tool or k==0 or not self.touch then return end
     local t=self.touch
-    if self.tool=="road" then t.stroke=Brush.visit(self.s,t.stroke,k)
-    elseif self.tool=="mark" then t.harvest=Brush.gather(self.s,t.harvest,k) end
+    if self.tool=="mark" then t.harvest=Brush.gather(self.s,t.harvest,k) end
 end
 function App:gather(preview)
     if self:result(Brush.apply_gather(self.s,preview)) then self:changed() end

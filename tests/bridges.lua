@@ -1,5 +1,5 @@
 -- Tap anywhere across a channel. Builders work from the home bank, then
--- both walkers and road surveys can use the entire crossing.
+-- both walkers and carts can use the entire crossing.
 local G=require("sim.game")
 local W,E=G.world,G.work
 local function tick(s)
@@ -41,7 +41,7 @@ local function build(s,span,fromFar,save)
         assert(s.map.build[k]==b and not s.map.bridges[k])
         assert(not W.allowed(s,"bridge",k) and not W.path(s,span.near,k))
     end
-    assert(not G.paths.plan(s,span.near,span.far))
+    assert(not W.path(s,span.near,span.far))
     local worked=false
     while not b.done do
         assert(s.tick_count-start<240,"Builders stalled in "..s.name)
@@ -69,14 +69,8 @@ local function build(s,span,fromFar,save)
     assert(site~=span.far and s.map.tiles[site].far and not s.map.tiles[site].kind)
     assert(not s.roads[site] and not s.tracks[site] and W.allowed(s,"shed",site))
     local walk=assert(W.path(s,span.near,span.far))
-    -- A ruin at either end must still be searched before surveying a road.
-    local route
-    if G.paths.endpoint(s,span.near) and G.paths.endpoint(s,span.far) then
-        route=assert(G.paths.plan(s,span.near,span.far))
-    end
     for i,k in ipairs(span.tiles) do
         assert(walk[i]==k and s.map.bridges[k])
-        if route then assert(route.marks[k]=="reuse") end
     end
     assert(walk[#span.tiles+1]==span.far and not E.remove(s,last))
     return s
@@ -99,6 +93,7 @@ for id,n in pairs(before) do assert(s.stock[id]==n) end
 assert(not s.map.build[span.center] and not s.map.far)
 s=reload(build(s,span,true,true))
 assert(s.map.bridges[span.tiles[1]] and s.map.bridges[span.tiles[2]])
+assert(W.access_warning(s,"cabin",span.far)=="Blocks a bridge landing")
 local ok,why,cabin=E.place(s,"cabin",span.far)
 assert(ok,why)
 local crossed={}
@@ -131,10 +126,6 @@ do
     assert(E.place(v,"bridge",p.center,true))
     local k=assert(G.hamlets.land.site(v,W.key(16,30),W))
     assert(E.place(v,"hamlet",k,true))
-    local plan=assert(G.paths.plan(v,W.center,k))
-    assert(plan.marks[p.near]=="reuse" and plan.marks[p.center]=="reuse")
-    assert(G.paths.lay(v,plan))
-    for n=1,240 do if v.map.roadsHome[k] then break end;tick(v) end
     v=reload(v)
     assert(not v.roads[p.near] and W.allowed(v,"claypit",p.near))
     local found
@@ -144,20 +135,10 @@ do
     assert(E.place(v,"claypit",p.near))
     assert(not v.map.roadsHome[k] and not W.site_landing(v,p.near))
     assert(E.remove(v,p.near) and v.map.roadsHome[k])
-    assert(E.place(v,"claypit",p.near,true) and v.map.roadsHome[k])
+    assert(E.place(v,"claypit",p.near,true) and not v.map.roadsHome[k])
     assert(not W.site_landing(v,p.near) and not v.roads[p.near])
-end
--- A bridge-specific survey must keep the selected crossing when checked
--- again at confirmation, even when a different bridge is less expensive.
-do
-    local v=G.new(30,2)
-    local p,other=check(v,12),check(v,0)
-    assert(E.place(v,"bridge",other.center,true) and E.place(v,"bridge",p.center,true))
-    local direct=assert(G.paths.plan(v,W.center,p.far))
-    assert(direct.marks[other.center])
-    local selected=assert(G.paths.plan(v,W.center,p.far,nil,p.tiles[1]))
-    assert(selected.marks[p.center] and not selected.marks[other.center])
-    assert(G.paths.lay(v,selected))
+    -- A second crossing gives the cart a way round a blocked landing.
+    assert(E.place(v,"bridge",check(v,0).center,true) and v.map.roadsHome[k])
 end
 local count=tonumber(arg[1]) or 26
 local rows,tiles,low,high=0,0,math.huge,0

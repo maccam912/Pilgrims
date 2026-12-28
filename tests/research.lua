@@ -49,6 +49,9 @@ s.ideas=D.tech.roads.cost
 assert(C.learn(s,"roads"))
 advance(s,D.tech.roads.days*D.ticks-1)
 local from,to=W.key(-2,-1),W.key(1,-1)
+for k=from,to-1 do
+    for _=1,32 do W.tread(s,k,k+1) end
+end
 local _,before=W.path(s,from,to)
 assert(not s.tech.roads and s.tech.trails)
 advance(s,1)

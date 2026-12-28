@@ -1,4 +1,4 @@
--- Two patients, one herb. Let a real opening run out of medicine.
+-- Two patients, one herb. Fix illness durations independently of travel RNG.
 local G,P=require("sim.game"),require("tests.play")
 local E,C,L,S=G.work,G.core,G.life,G.story
 assert(C.amount("herbs",1)=="1 herb" and C.amount("lens",1)=="1 lens")
@@ -6,9 +6,10 @@ assert(C.amount("berries",1,true)=="1 more berry" and C.amount("canvas",1)=="1 c
 assert(C.amount("glass",1)=="1 glass" and C.amount("tools",2)=="2 tools")
 local s=G.new(14,2,2)
 assert(S.trade(s,"herbs",s.stock.herbs,false))
-P.run(s,103,P.basic)
+P.run(s,12,P.basic)
 local sel,bea=C.getperson(s,12),C.getperson(s,1)
-assert(sel.sick==1 and bea.sick==5 and not sel.treated and not bea.treated)
+sel.sick=1;bea.sick=5
+assert(not sel.treated and not bea.treated)
 local t=L.care(s)
 assert(t.sick==2 and t.short==1 and t.herbs==1 and t.treated==0)
 local n,cost=S.herb_offer(s,t.short)
@@ -40,8 +41,10 @@ for _,hp in ipairs({80,100}) do
 end
 -- Civics count each treatment once. Infirmaries can finish the recovery
 -- during a work shift and release the alert immediately.
-local v=G.new(2,1,1)
-P.run(v,17,P.basic)
+local v=G.new(3,1,1)
+P.run(v,16,P.basic)
+v.people[3].sick=9
+P.run(v,1,P.basic)
 local p=v.people[3]
 assert(p.sick==3 and p.treated and v.chapterwork.healed==1)
 v.tech.medicine=true

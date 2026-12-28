@@ -28,7 +28,7 @@ for i=1,count do
             if k then
                 assert(W.allowed(s,"hamlet",k))
                 assert(L.anchor(s,k,W)==site)
-                local path=G.paths.plan(s,W.center,k)
+                local path=W.path(s,W.center,k)
                 if path then roads=roads+1 end
             end
         end

@@ -56,7 +56,7 @@ for region=1,4 do
         s.blueprint={id="cabin",k=k}
         assert(W.find_wood(s,id)~=k and s.blueprint.k==k)
         s.blueprint=nil
-        for _,wear in ipairs({-1,W.faint_marks}) do
+        for _,wear in ipairs({W.faint_marks,W.path_marks}) do
             s.tracks[k]=wear
             assert(W.find_wood(s,id)~=k and s.tracks[k]==wear)
         end
@@ -90,7 +90,7 @@ do
     assert(E.place(s,"forester",plant,false,2))
     assert(select(2,W.survey(s,plant,"forester"))==space.." planting spots")
     local _,ground=W.tree_options(s,plant)
-    for _,k in ipairs(ground) do s.tracks[k]=-1 end
+    for _,k in ipairs(ground) do s.tracks[k]=W.faint_marks end
     assert(select(2,W.survey(s,plant,"forester"))=="No planting space")
     s.tracks[ground[1]]=nil
     assert(select(2,W.survey(s,plant,"forester"))=="1 planting spot")
@@ -103,7 +103,7 @@ end
 do
     local s=G.new(13562,1,2)
     W.near(s,W.center,13,function(t)
-        if W.allowed(s,"road",t.k) and not s.roads[t.k] then W.change(s,t.k,-1) end
+        if W.can_wear(s,t.k) and not s.roads[t.k] then W.change(s,t.k,-1) end
     end)
     local woods=assert(W.find_wood(s,"forester"))
     assert(select(2,W.allowed(s,"forester",woods,2)):find("No planting space"))
@@ -163,7 +163,7 @@ do
     for _,key in ipairs(trees) do assert(key~=k and E.mark(s,key,true)) end
     local ok,note=W.allowed(s,"forester",k)
     assert(ok and note:find("Plants first") and note:find("Clear tree"))
-    for _,key in ipairs(ground) do s.tracks[key]=-1 end
+    for _,key in ipairs(ground) do s.tracks[key]=W.faint_marks end
     assert(select(2,W.allowed(s,"forester",k)):find("No trees or planting space"))
     assert(E.mark(s,trees[1],false))
     assert(select(2,W.allowed(s,"forester",k)):find("1 tree to cut"))
@@ -172,7 +172,7 @@ do
     assert(#free==1 and free[1]==trees[1] and #empty==0)
 end
 
--- A sapling on either landing can block a path survey for a season.
+-- A sapling on either landing can interfere with a busy approach.
 -- Pins change without rebuilding the map. A cancelled site frees both banks.
 do
     local s=G.new(27033,2,2)
@@ -207,7 +207,7 @@ do
     Play.run(s,14)
     W.near(s,k,4,function(t) if t.kind=="sapling" then planted=planted+1 end end)
     assert(planted>0 and not s.map.tiles[span.far].kind)
-    assert(G.paths.plan(s,W.center,span.far,true,span.center))
+    assert(W.path(s,W.center,span.far))
     -- A mature tree from an older town must not start another regrowth
     -- cycle on the landing. A clear-cut can still harvest it.
     W.change(s,span.far,-1)

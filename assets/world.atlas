@@ -624,8 +624,10 @@ images { image: "/assets/ui/cobbles12.png" }
 images { image: "/assets/ui/cobbles13.png" }
 images { image: "/assets/ui/cobbles14.png" }
 images { image: "/assets/ui/cobbles15.png" }
+images { image: "/assets/ui/cobbles16.png" }
 images { image: "/assets/ui/cobbles2.png" }
 images { image: "/assets/ui/cobbles3.png" }
+images { image: "/assets/ui/cobbles32.png" }
 images { image: "/assets/ui/cobbles4.png" }
 images { image: "/assets/ui/cobbles5.png" }
 images { image: "/assets/ui/cobbles6.png" }
@@ -645,8 +647,10 @@ images { image: "/assets/ui/frost_cobbles12.png" }
 images { image: "/assets/ui/frost_cobbles13.png" }
 images { image: "/assets/ui/frost_cobbles14.png" }
 images { image: "/assets/ui/frost_cobbles15.png" }
+images { image: "/assets/ui/frost_cobbles16.png" }
 images { image: "/assets/ui/frost_cobbles2.png" }
 images { image: "/assets/ui/frost_cobbles3.png" }
+images { image: "/assets/ui/frost_cobbles32.png" }
 images { image: "/assets/ui/frost_cobbles4.png" }
 images { image: "/assets/ui/frost_cobbles5.png" }
 images { image: "/assets/ui/frost_cobbles6.png" }
@@ -661,8 +665,10 @@ images { image: "/assets/ui/frost_lane12.png" }
 images { image: "/assets/ui/frost_lane13.png" }
 images { image: "/assets/ui/frost_lane14.png" }
 images { image: "/assets/ui/frost_lane15.png" }
+images { image: "/assets/ui/frost_lane16.png" }
 images { image: "/assets/ui/frost_lane2.png" }
 images { image: "/assets/ui/frost_lane3.png" }
+images { image: "/assets/ui/frost_lane32.png" }
 images { image: "/assets/ui/frost_lane4.png" }
 images { image: "/assets/ui/frost_lane5.png" }
 images { image: "/assets/ui/frost_lane6.png" }
@@ -678,8 +684,10 @@ images { image: "/assets/ui/lane12.png" }
 images { image: "/assets/ui/lane13.png" }
 images { image: "/assets/ui/lane14.png" }
 images { image: "/assets/ui/lane15.png" }
+images { image: "/assets/ui/lane16.png" }
 images { image: "/assets/ui/lane2.png" }
 images { image: "/assets/ui/lane3.png" }
+images { image: "/assets/ui/lane32.png" }
 images { image: "/assets/ui/lane4.png" }
 images { image: "/assets/ui/lane5.png" }
 images { image: "/assets/ui/lane6.png" }

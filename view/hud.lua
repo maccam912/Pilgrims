@@ -1,6 +1,5 @@
 local B=require("view.widgets")
 local V=require("sim.wards")
-local Survey=require("view.survey")
 local Valley=require("view.valley")
 local G=require("sim.game")
 local W,C,D,E,S=G.world,G.core,G.data,G.work,G.story
@@ -169,7 +168,7 @@ local function advisor(a)
         u:hit("pause",u.w/2,y-8,81,64)
     end
 end
-local commands={{"build","tool_build",85},{"mark","axe",76},{"road","tool_road",82},{"work","people",78},
+local commands={{"build","tool_build",85},{"mark","axe",76},{"pathbook","tool_road",82},{"work","people",78},
     {"stores","tool_stores",82},{"council","tool_council",82},{"trade","tool_trade",83},{"map","tool_map",85}}
 local function toolbar(a)
     local u=a.ui
@@ -231,37 +230,24 @@ local function tools(a)
     B.card(u,x+w*.5,y,w,h,B.ink,B.brass,.982,14)
     u:hit("placement",x+w/2,y,w,h,"noop")
     B.button(a,"cancel",x+45,y,60,69,false,"x","plain")
-    if id=="survey" then Survey.bar(a,x,y,w)
-    elseif id=="mark" or id=="road" then
-        local harvest=id=="mark"
+    if id=="mark" then
         local n=#s.orders
-        if harvest then
-            local t=a.touch and a.touch.harvest
-            local note="Tap or brush trees, rocks and ruins. Start on a mark to erase."
-            if t then
-                note=t.count==0 and (t.reason or "Brush over trees, rocks or ruins.")
-                    or (t.mark and "Mark " or "Unmark ")..C.units(t.count,"tile").." on release"
-            end
-            u:icon("axe",x+117,y,68)
-            u:text("Gather resources",x+172,y-19,28,B.light,"serif","left")
-            u:text(note,x+172,y+19,21,B.sub,"regular","left",w-415)
-            u:text(n.." marked",x+w-259,y-18,22,B.gold,"bold","right")
-        else
-            local undo=a.strokes or s.lastPath and next(s.lastPath)
-            local t=a.touch and a.touch.stroke
-            local note=t and ((t.lay and "Lay " or "Lift ")..C.units(t.count,"tile").." on release")
-                or "Draw on land. Drag from a path to erase."
-            B.button(a,"pathbook",x+195,y-16,210,53,"Path book","tool_road")
-            u:text(note,x+96,y+27,21,B.sub,"regular","left",w-(undo and 657 or 536))
-            B.button(a,"survey",x+w-321,y,186,69,"Connect","target","green")
-            if undo then B.button(a,a.strokes and "brush_undo" or "survey_undo",x+w-485,y,115,69,"Undo") end
+        local t=a.touch and a.touch.harvest
+        local note="Tap or brush trees, rocks and ruins. Start on a mark to erase."
+        if t then
+            note=t.count==0 and (t.reason or "Brush over trees, rocks or ruins.")
+                or (t.mark and "Mark " or "Unmark ")..C.units(t.count,"tile").." on release"
         end
+        u:icon("axe",x+117,y,68)
+        u:text("Gather resources",x+172,y-19,28,B.light,"serif","left")
+        u:text(note,x+172,y+19,21,B.sub,"regular","left",w-415)
+        u:text(n.." marked",x+w-259,y-18,22,B.gold,"bold","right")
         u:stamp("tool_sign",x+w-111,y,B.down(a,"finish") and 75 or 89)
         u:hit("finish",x+w-111,y,174,88)
     else
         local d=D.building[id]
         u:figure(B.source(id,a.methods.field or "roots"),x+114,y,79)
-        local missing,shortfall
+        local missing,shortfall,warning
         local ok,text=false,"Tap a clear tile"
         if d.site and not a.sel then text="Find "..W.land.sites[d.site].name:lower()
         elseif not a.sel then
@@ -290,21 +276,23 @@ local function tools(a)
                     or market and "Market nearby" or "No well or market nearby"
                 text=text=="Open ground" and access or text.."\n"..access
             elseif ok and (id=="mine" or id=="quarry" or d.terrain=="wood") then
-                local _,cost=W.depot(s,a.sel)
-                text=text..string.format("\n%.1f days to storage",cost/D.ticks)
+                text=text.."\n"..B.depot_walk(s,a.sel)
             end
             if ok then
                 local can,why,item=E.available(s,id)
                 if not can then
                     ok=false;missing=item
                     if item and text~="Open ground" then shortfall=why else text=why end
+                else
+                    warning=W.access_warning(s,id,a.sel)
+                    if warning then text=warning end
                 end
             end
         end
         -- Leave room for both the site forecast and a material shortage.
         local costWidth=min(236,max(154,w-794))
         local left,width=x+202+costWidth,w-497-costWidth
-        if d.recipes and #d.recipes>1 and not text:find("\n") and (ok or not a.sel) then
+        if not warning and d.recipes and #d.recipes>1 and not text:find("\n") and (ok or not a.sel) then
             local method=d.recipes[G.supply.initial(id,a.methods[id])].label
             text=text=="Open ground" and method or method.."\n"..text
         end
@@ -316,7 +304,7 @@ local function tools(a)
         u:text(title,x+166,y-20,29,B.light,"serif","left",costWidth)
         B.cost(u,d.cost,x+166,y+19,costWidth,31,s)
         u:rect(left-20,y,1.5,70,B.edge,.81)
-        local color=ok and B.green or shortfall and B.text or a.sel and B.red or B.sub
+        local color=warning and B.red or ok and B.green or shortfall and B.text or a.sel and B.red or B.sub
         u:wrap(text,left,y-(shortfall and 25 or 12),width,22,color,"bold","left",2,25)
         if shortfall then u:text(shortfall,left,y+25,20,B.red,"bold","left",width) end
         if id=="hamlet" then B.button(a,"hamlet_map",x+w-236,y,60,66,false,"tool_map","select")
@@ -331,7 +319,7 @@ local function tools(a)
         end
     end
 end
-local tasks={tree="cut logs",stone="gather stone",ore="dig iron ore",ridge="carve steps",ruin="search the ruin"}
+local tasks={tree="cut logs",stone="gather stone",ore="dig iron ore",ruin="search the ruin"}
 local function order_panel(a,o,x,y,w,h)
     local s,u=a.s,a.ui
     local cx=x+w*.5
@@ -352,7 +340,7 @@ local function order_panel(a,o,x,y,w,h)
         u:wrap(note,x+23,y+126,w-46,22,B.sub,"regular","left",4,27)
     end
     local done=1-o.remaining/E.gather_days(o.kind)
-    local phase=o.kind=="ridge" and "Carving steps" or o.pave and "Clearing the path" or o.kind=="ruin" and "Searching" or "Gathering"
+    local phase=o.kind=="ruin" and "Searching" or "Gathering"
     u:text(phase.."  ·  "..floor(done*100).."%",cx,y+264,23,B.text,"bold","center",w-46)
     B.progress(u,cx,y+302,w-55,17,done,B.green)
     B.button(a,"mark_one",cx-w*.228,y+h-55,w*.432,67,"Cancel order",false,"red")
@@ -365,7 +353,7 @@ local function inspector(a)
     local w=inspector_width(u)
     local order=s.map.queue[k]
     local h=b and min(u.h-119,555) or order and 431 or 318
-    local pathTile=not b and not order and (s.roads[k] or (s.tracks[k] or 0)>=W.faint_marks or G.paths.kept(s,k))
+    local pathTile=not b and not order and (s.roads[k] or (s.tracks[k] or 0)>=W.faint_marks)
     if pathTile then h=h+73 end
     local x=u.w-u.pad-w
     local y=u.top+94
@@ -380,51 +368,44 @@ local function inspector(a)
             u:text(spec.name,x+107,y+44,30,B.text,"serif","left",w-164)
             u:text(W.distance(k,W.center).." tiles from the hall",x+108,y+78,18,B.gold,"bold","left")
             u:wrap(spec.text,x+23,y+125,w-46,21,B.sub,"regular","left",4,26)
-            B.button(a,"survey_to",x+57,y+h-52,72,67,false,"path")
-            B.button(a,"at_site:"..spec.works,cx+43,y+h-52,w-126,67,D.building[spec.works].name,spec.works,"gold")
+            B.button(a,"at_site:"..spec.works,cx,y+h-52,w-40,67,D.building[spec.works].name,spec.works,"gold")
             return
         end
         local ids={tree="fir1",stone="boulder",ore="ironstone",ridge="ridge",ruin="ruin",sapling="fir2",water="fish"}
         local msgs={tree={"Woodland","Clearing woodland reduces forage and game nearby. A forester can plant new trees."},
             stone={"Stone outcrop","Gather the stone once or keep it to supply a nearby quarry."},
             ore={"Iron outcrop","Dig up the ore once or keep it to supply a nearby iron mine."},
-            ridge=s.roads[k] and {"Carved pass","Steps cross this ridge. A quarry can still use the cliffs. Drag from a path to remove them."} or
-            {"Rocky ridge","A quarry can work these cliffs. Learn Cobbled paths to cut steps for one tool."},
+            ridge={"Rocky ridge","A quarry can work these cliffs. Travellers take longer to cross them."},
             ruin={"Trail ruin","A gathering party can search the ruins for a cache and knowledge."},
             water={"River","Choose a bank for fishing and sawmills. A single bridge will span the channel."},
             sapling={"Sapling","This young tree will mature in "..C.units((t.grows or s.day)-s.day,"day").."."}}
         local info=msgs[t.kind] or {t.bank and "Riverbank" or "Meadow","Open land. Tap Build to choose a structure for this spot."}
         local marks=s.tracks[k] or 0
-        local track=not t.kind and (marks>=W.faint_marks or marks<0)
-        if not t.kind then
+        if pathTile then
+            local day=W.formed(s,k)
             if s.roads[k] then
-                local day=W.formed(s,k)
-                local origin=day and "Foot traffic formed this path on "..C.date({day=day}).."."
-                    or "Busy routes become paths on their own."
-                info={s.tech.roads and "Cobbled path" or "Dirt path",origin.." Lift the path to keep the ground clear."}
-            elseif marks<0 then
-                info={"Kept clear","Foot traffic and surveys leave this tile clear. Allow paths again or draw one here by hand."}
-            elseif track then
-                info={"Worn grass","If people keep walking here, a faster path will form. Unused tracks fade away."}
+                local origin=day and "Walkers made this path on "..C.date({day=day}).."." or "An old path runs here."
+                info={s.tech.roads and "Cobbled path" or "Dirt path",origin.." The grass returns when traffic drops."}
+            else
+                info={"Worn grass","Each crossing makes this route a little faster. If people stop coming, the grass grows back."}
             end
-        end
-        if order and order.pave then
-            info={"Path on order"}
         end
         local protected=not order and W.protected(s,k)
         local pinned=not protected and (t.kind=="ore" or t.kind=="stone") and W.pinned_outcrop(s)==k
         if protected then info[2]="The last outcrop for the "..D.building[protected.type].name:lower()..". Its workers will keep gathering here." end
         if pinned then info[2]="Your pinned "..D.building[s.blueprint.id].name:lower().." needs this last outcrop. If you gather it, you'll need a new site." end
-        u:icon(ids[t.kind] or (s.roads[k] or track) and "path" or "leaf",x+58,y+53,68,not ids[t.kind] and B.green or nil)
+        u:icon(ids[t.kind] or pathTile and "path" or "leaf",x+58,y+53,68,not ids[t.kind] and B.green or nil)
         u:text(info[1],x+107,y+44,30,B.text,"serif","left",w-164)
         local detail=t.wet and C.units(#W.span(s,k).tiles,"tile").." across" or select(2,W.survey(s,k,"field"))
         if t.kind=="ruin" then detail=C.units(E.gather_days(t.kind),"worker-day").." to search"
         elseif E.gather_yield(t.kind) then detail="Yields "..C.items(E.gather_yield(t.kind))
-        elseif order and order.pave then detail="Cancel to recover 1 tool"
-        elseif t.kind=="ridge" and not s.roads[k] then detail="Stone for a nearby quarry"
-        elseif track and marks>=W.path_marks then detail="Forms at dawn"
-        elseif track and marks>0 then detail="Path forming   ·   "..math.floor(marks*100/W.path_marks).."%"
-        elseif s.roads[k] then detail=math.floor((1-W.road_cost(s))*100+.5).."% less travel time" end
+        elseif t.kind=="ridge" then detail="Stone for a nearby quarry"
+        elseif pathTile then
+            detail=math.floor(100*W.bonus(s,marks)+.5).."% faster"
+            if not s.roads[k] then
+                detail=detail.."  ·  "..(marks>=W.path_marks+2 and "Forms at dawn" or math.min(99,floor(marks*100/W.path_marks)).."% worn")
+            end
+        end
         u:text(detail,x+108,y+78,18,B.gold,"bold","left")
         if order then return order_panel(a,order,x,y,w,h) end
         u:wrap(info[2],x+23,y+127,w-46,22,B.sub,"regular","left",4,28)
@@ -434,13 +415,8 @@ local function inspector(a)
             return
         end
         local can=E.gather_yield(t.kind)
-        if t.kind=="ridge" and not can then
-            if marks<0 then
-                B.button(a,"toggle_track",cx,y+h-52,w-40,67,"Allow steps","path","gold")
-                return
-            end
-            B.button(a,s.roads[k] and "road" or "survey_to",cx,y+h-52,w-40,67,
-                s.roads[k] and "Edit paths" or "Survey steps","path","gold")
+        if t.kind=="ridge" then
+            B.button(a,"browse:quarry",cx,y+h-52,w-40,67,"Plan quarry","quarry","gold")
             return
         end
         if protected then
@@ -450,12 +426,6 @@ local function inspector(a)
         if pinned then
             B.button(a,"mark_one",cx-w*.236,y+h-52,w*.44,67,"Gather","axe")
             B.button(a,"blueprint",cx+w*.222,y+h-52,w*.45,67,"Pinned site","flag","gold")
-            return
-        end
-        if track or s.roads[k] then
-            B.button(a,s.roads[k] and "lift_path" or "toggle_track",cx-w*.23,y+h-52,w*.44,67,
-                s.roads[k] and "Lift path" or marks<0 and "Allow path" or "Keep clear")
-            B.button(a,"build_here",cx+w*.23,y+h-52,w*.44,67,"Build here","build","gold")
             return
         end
         B.button(a,can and "mark_one" or "build_here",cx,y+h-52,w-40,67,
@@ -502,19 +472,22 @@ local function inspector(a)
         desc=floor(s.stock[reserved]).." in store. Lower the reserve from "..C.reserve(s,reserved).." to "..
             floor(s.stock[reserved]-need).." to free "..C.amount(reserved,need).."."
     end
+    if wait=="No route to storage" then
+        desc="Leave a gap beside the workplace and a way through to a store. Check both landings if workers cross a bridge."
+    end
     if delivery then
-        desc=stopped and "The cart will resume its trip when the path reopens. Check for unfinished work or a missing link."
-            or "The cart travels four tiles a day. Payment arrives when it reaches the settlers' hall."
+        desc=stopped and "The cart will resume when the way reopens. Check both halls and the bridge landings."
+            or "Carts cover four tiles a day on grass and travel faster on busy trails. Payment arrives at the settlers' hall."
     end
     if not b.done and d.beds and b.staff==0 then
         state="No crew"
         desc=b.priority and "Other urgent sites and starred jobs can take every builder. Check jobs or reserve more hands in Policies."
             or "Make urgent to move this home ahead of ordinary construction. Reserve more hands in Policies."
     end
-    local obstacle,visit,connection
+    local obstacle,visit
     if span then
         state=(b.done and "Open" or "Building").."   ·   "..C.units(#span.tiles,"river tile")
-        desc=b.done and "People and freight can cross here. A path to the far bank can speed up deliveries."
+        desc=b.done and "People and freight cross here. Busy approaches wear into paths on their own."
             or "Builders work from the home bank. The crossing opens when the last planks are in place."
         if b.done then
             for _,k in ipairs({span.near,span.far}) do
@@ -522,40 +495,18 @@ local function inspector(a)
                 local side=k==span.near and "home" or "far"
                 if t.kind=="ruin" then
                     obstacle,visit=k,"Find ruins"
-                    desc="People can cross. Search the ruins on the "..side.." bank to make room for a cart path."
+                    desc="Search the ruins on the "..side.." bank to leave room for a trail."
                     break
                 elseif t.kind=="sapling" then
                     obstacle,visit=k,"Find sapling"
                     desc="People can cross. The sapling on the "..side.." bank can be cleared in "..C.units((t.grows or s.day)-s.day,"day").."."
                     break
-                elseif G.paths.kept(s,k) then
+                elseif s.map.build[k] then
                     obstacle,visit=k,"View landing"
-                    desc="The "..side.." landing is kept clear. Allow paths there before planning a route for carts."
+                    desc="A building occupies the "..side.." landing. Travellers need an open way through."
                     break
                 elseif W.site_landing(s,k) then
-                    desc="A path across this landing keeps the "..W.land.sites[s.map.tiles[k].site].name:lower().." available for future work."
-                end
-            end
-            if not obstacle then
-                -- Recheck on a changed road network, not every rendered frame.
-                local cache=a.bridgePath
-                if not cache or cache.k~=b.k or cache.revision~=s.map.revision or cache.orders~=#s.orders then
-                    cache={k=b.k,revision=s.map.revision,orders=#s.orders,
-                        plan=G.paths.plan(s,W.center,span.far,true,b.k)}
-                    a.bridgePath=cache
-                end
-                local p=cache.plan
-                if p and p.add==0 then
-                    local count=G.paths.waiting(s,p)
-                    if count>0 then
-                        connection="Check path work"
-                        desc=C.units(count,"unfinished job").." on the path from the hall to the far bank."
-                    else
-                        local walked,roads=G.paths.existing(s,p)
-                        connection="View hall path"
-                        desc="The hall has a path across this bridge."
-                        if walked>0 then desc=desc.." Foot traffic formed "..walked.." of "..roads.." path tiles." end
-                    end
+                    desc="Travellers can cross the "..W.land.sites[s.map.tiles[k].site].name:lower().." on this bank without disturbing it."
                 end
             end
         end
@@ -606,7 +557,7 @@ local function inspector(a)
         if obstacle then
             B.button(a,"look:"..obstacle,cx,base+126,w-48,64,visit,visit=="Find ruins" and "ruin" or "target","green")
         else
-            B.button(a,"survey_to",cx,base+126,w-48,64,connection or "Plan path from hall","path","green",span.far)
+            B.button(a,"look:"..span.near,cx,base+126,w-48,64,"View home bank","target","green")
         end
     elseif outpost then
         if delivery then
@@ -685,8 +636,7 @@ local function inspector(a)
             if b.type=="field" and not G.crops.open(s,b) then label="Next spring  ·  "..label end
             B.button(a,"recipe",cx-36,base+159,w-118,62,label,"loop","green")
         else
-            local _,cost=W.depot(s,k)
-            u:text(string.format("Depot walk   %.1f days",cost/12),x+22,base+159,21,B.sub,"regular","left",w-118)
+            u:text(B.depot_walk(s,k),x+22,base+159,21,B.sub,"regular","left",w-118)
         end
         B.button(a,"priority",x+w-53,base+159,63,62,false,"star",b.priority and "gold" or nil)
     elseif a.coverage then
@@ -776,14 +726,13 @@ function H.draw(a)
             end
             if hall and a.tracking and hall.journey and a.flash==0 then
                 local x,y=u.w*.5,u.h-u.bottom-155
-                local path=s.map.roadsHome[hall.k]
                 local _,_,_,_,_,pos=G.hamlets.track(s,hall,a.part)
                 B.card(u,x,y,648,87,B.ink)
                 u:icon("cart",x-271,y,76)
                 u:text(G.hamlets.name(s,hall),x-221,y-16,25,B.text,"serif","left",246)
                 u:text(G.hamlets.offer(s,hall).title,x-221,y+17,20,B.sub,"regular","left",246)
                 u:text(G.hamlets.status(s,hall),x+140,y-15,22,B.green,"bold","center",208)
-                B.progress(u,x+140,y+18,192,14,pos and pos/(#path-1) or hall.journey,B.green)
+                B.progress(u,x+140,y+18,192,14,pos or hall.journey,B.green)
                 u:hit("hamlet:"..hall.source,x-37,y,570,87)
                 B.button(a,"unwatch",x+284,y,59,62,false,"x","plain")
             elseif hall then

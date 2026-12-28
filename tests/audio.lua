@@ -47,8 +47,8 @@ a.page="stores";assert(not move(2,1).carpenter)
 a.page=nil
 local hamlet={journey=.5,k=W.key(-35,0)}
 s.map.hamlets[1]=hamlet
-local road={}
-for i=-35,0 do road[#road+1]=W.key(i,0) end
+local road={times={},cost=35}
+for i=-35,0 do road[#road+1]=W.key(i,0);road.times[#road]=i+35 end
 s.map.roadsHome[hamlet.k]=road
 assert(move(-17,0).hooves and not move(-32,0).hooves)
 a.speed=0;assert(not move(-17,0).hooves and not move(2,1).carpenter)

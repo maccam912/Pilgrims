@@ -2,7 +2,7 @@ local G=require("sim.game")
 local H,C,D,W,E=G.hamlets,G.core,G.data,G.world,G.work
 local F=require("view.valley")
 local L=H.land
-local M={commands={pin_outpost=true,hamlet_type=true,pick_patron=true,hamlet=true,hamlet_map=true,local_make=true,local_road=true,
+local M={commands={pin_outpost=true,hamlet_type=true,pick_patron=true,hamlet=true,hamlet_map=true,local_make=true,
     stake=true,patron=true,cart_view=true,settlers=true,move_family=true,local_home=true}}
 local function proposal(a,id,k)
     local ok,why,missing=E.available(a.s,id)
@@ -75,14 +75,14 @@ function M.act(a,action,n)
             local person,note=H.invite(s,b,true)
             a:result(person~=nil,note)
             if person then a:changed() end
-        elseif action=="local_road" or action=="cart_view" then
+        elseif action=="cart_view" then
             local _,_,_,_,k=H.track(s,b)
             if k then
                 a:clear();a.cutaway=false;F.center(a,k);a.tracking=b.k
                 if not a.bulletin and not a.bad then a.flash=0 end
             else
-                a:clear();a.tool="survey";a.origin=W.center
-                a:plan_path(b.k);F.center(a,b.k);a:open("survey_map")
+                a:inspect(b.k)
+                a:toast("Leave a way out of both halls and keep the bridge landings open.",true)
             end
         elseif action=="patron" then sign(a,b,n) end
     end

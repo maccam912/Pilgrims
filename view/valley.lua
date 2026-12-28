@@ -4,7 +4,6 @@ local Widgets=require("view.widgets")
 local sprites=Draw.sprites
 local masks=require("view.shapes")
 local V=require("sim.wards")
-local Survey=require("view.survey")
 local Bridge=require("view.bridge")
 local River=require("view.riverfront")
 local ridge=require("view.ridges")
@@ -162,9 +161,6 @@ local function art(s,t,anim,snow)
         if not snow and (s.day%96)>=47+t.flavor*12 and index>3 then id=index==4 and "golden" or "russet" end
         scale=(.758+t.flavor*.477)*(t.kind=="sapling" and .426 or 1)
     elseif t.kind=="ore" then id,scale="ironstone",.85+t.flavor*.36
-    elseif t.kind=="ridge" and s.roads[t.k] then
-        local function links(d) return (s.roads[t.k+d] or s.map.build[t.k+d]) and 1 or 0 end
-        id,scale=links(1)+links(-1)>=links(W.N)+links(-W.N) and "passx" or "passy",1
     elseif t.kind=="ridge" then id,scale=ridge(s,t)
     elseif t.kind=="stone" then id,scale="boulder",.92+t.flavor*.41
     elseif t.kind=="ruin" then id,scale="ruin",1.08
@@ -172,48 +168,53 @@ local function art(s,t,anim,snow)
     if snow and id and sprites[id.."_snow"] then id=id.."_snow" end
     return id,scale
 end
--- Narrow, translucent tracks run up to the doors and the existing path
--- network. A pair of worn tiles shares a single connecting stroke.
-local function track(u,s,t,x,y,z,snow)
+-- Only connect worn edges. Draw a diagonal once, in the same ground
+-- projection as a walker. The sixteen cardinal junctions stay single sprites.
+local function trail(u,s,t,x,y,z,snow,lite)
     local k=t.k
-    local f=min(1,s.tracks[k]/W.path_marks)
-    local tint=snow and "8D8F97" or "C7A371"
-    local width=19+9*f
-    local function link(d,dx,dy)
-        local n=k+d
-        if abs(d)==W.N and s.map.tiles[n] and s.map.tiles[n].wet then return end
-        if s.roads[n] or s.map.build[n] or d>0 and (s.tracks[n] or 0)>=W.faint_marks then
-            local strength=min(f,((s.tracks[n] or 0)>0 and s.tracks[n] or W.path_marks)/W.path_marks)
-            u:box(snow and "tracks_snow" or "tracks",x+dx*z,y+dy*z,90*z,width*z,"FFFFFF",.44+.5*strength,nil,dx*dy<0 and 26.565 or -26.565)
+    local id=(snow and "frost_" or "")..(s.tech.roads and "cobbles" or "lane")
+    local mask,vertical,horizontal=0,0,0
+    local function link(d,dx,dy,bit)
+        local n=W.link(s,k,k+d)
+        if n==0 then return end
+        local door=s.map.build[k+d]
+        if n>=W.path_marks and s.roads[k] and (s.roads[k+d] or door) then
+            if bit<16 then mask=mask+bit
+            else
+                if bit==16 then vertical=vertical+1 else horizontal=horizontal+1 end
+                if d>0 or door then
+                    u:box(id..bit,x+dx*z,y+dy*z,(bit==16 and 36 or 180)*z,(bit==16 and 90 or 18)*z,nil,.98)
+                end
+            end
+        elseif not lite and (d>0 or door) then
+            local f=min(1,n/W.path_marks)
+            local length=dx==0 and 78 or dy==0 and 150 or 90
+            local angle=dx==0 and 90 or dy==0 and 0 or dx*dy<0 and 26.565 or -26.565
+            local width=(dx==0 and 1.5 or dy==0 and .76 or 1)*(14+12*f)
+            u:box(snow and "tracks_snow" or "tracks",x+dx*z,y+dy*z,length*z,width*z,"FFFFFF",.31+.64*f,nil,angle)
         end
     end
-    link(1,36,18);link(-1,-36,-18);link(W.N,-36,18);link(-W.N,36,-18)
-    u:box("dirt",x,y,1.8*width*z,width*z,tint,.32+.39*f)
-end
--- A whole junction is one sprite at every zoom. Beds and workshops
--- still connect to the lane even when their footprints cover the end.
-local function road(u,s,t,x,y,z,snow)
-    local k,b,r=t.k,s.map.build,s.roads
-    local up,down=b[k-W.N],b[k+W.N]
-    local mask=((b[k+1] or r[k+1]) and 1 or 0)+((b[k-1] or r[k-1]) and 2 or 0)
-        +((down and down.type~="bridge" or r[k+W.N]) and 4 or 0)
-        +((up and up.type~="bridge" or r[k-W.N]) and 8 or 0)
-    local id=s.tech.roads and "cobbles" or "lane"
-    u:box((snow and "frost_" or "")..id..mask,x,y,144*z,72*z,nil,.98)
+    link(1,36,18,1);link(-1,-36,-18,2)
+    link(W.N,-36,18,4);link(-W.N,36,-18,8)
+    link(W.N+1,0,36,16);link(-W.N-1,0,-36,16)
+    link(W.N-1,-72,0,32);link(1-W.N,72,0,32)
+    local f=min(1,s.tracks[k]/W.path_marks)
+    if s.roads[k] then
+        if mask>0 or vertical<2 and horizontal<2 then
+            u:box(id..mask,x,y,144*z,72*z,nil,.98)
+        end
+    elseif not lite then
+        local width=(12+13*f)*z
+        u:box("dirt",x,y,1.8*width,width,snow and "8D8F97" or "C7A371",.21+.48*f)
+    end
 end
 local function valid(s,id,t)
     local m=s.map
-    if id=="survey" then
-        return (not t.wet or m.bridges[t.k]) and (not t.far or m.far) and
-            (t.kind~="ridge" or s.tech.roads) and t.kind~="ruin" and t.kind~="sapling"
-    end
     if m.build[t.k] or m.queue[t.k] or t.far and not m.far or abs(t.x)>=W.R or abs(t.y)>=W.R then return false end
     if id=="bridge" then return t.wet end
-    if id=="road" and s.roads[t.k] then return true end
     if t.wet or t.kind and t.kind~="tree" and t.kind~="sapling" then return false end
     local d=D.building[id]
     if t.site or d and d.site then return d and d.site==t.site end
-    if id=="road" then return not t.kind end
     if id=="hamlet" then return W.survey(s,t.k,id)>0 end
     if d.ward and not V.spaced(s,t.k,W) then return false end
     if d.terrain=="bank" then return t.bank end
@@ -273,7 +274,7 @@ local function wagons(a,s,rows,u)
             local row=rows[i]
             if row and sx>=-135 and sy>=-90 and sx<=u.w+135 and sy<=u.h+142 then
                 local back=dx+dy<0 and "1" or "0"
-                local frame=a.settings.still and 2 or floor(pos*24)%8
+                local frame=a.settings.still and 2 or floor(pos*s.map.roadsHome[b.k].cost*24)%8
                 local q=s.map.tiles[k].kind=="ridge" and 8 or 0
                 row[#row+1]={sx,sy-q*a.camera.z,"wagon"..back..frame,a.camera.z*.96,dx-dy<0,false,x+y,79}
                 if a.tracking==b.k then watched={sx,sy,i,k} end
@@ -352,17 +353,15 @@ local function live(a,s,u,c)
                         if not lite then u:box("dirt",sx,sy+2*z,158*z,83*z,snow and "908873" or "8C603A",.58) end
                         u:box("dirt",sx,sy,132*z,65*z,snow and "D0CCBC" or "C89660",.73)
                     end
-                elseif s.roads[k] then
-                    road(u,s,t,sx,sy,z,snow)
-                    if not lite then
+                elseif s.roads[k] or not lite and (s.tracks[k] or 0)>=W.faint_marks then
+                    trail(u,s,t,sx,sy,z,snow,lite)
+                    if s.roads[k] and not lite then
                         local post=Light.onroad(s,t)
                         if post~=nil then
                             local row=rows[i]
                             row[#row+1]={sx-6*z,sy-19*z,k,post=post}
                         end
                     end
-                elseif (s.tracks[k] or 0)>=W.faint_marks and not lite then
-                    track(u,s,t,sx,sy,z,snow)
                 elseif not t.wet and t.kind~="ridge" then
                     if not lite and t.kind=="tree" and not faded then
                         u:box("dirt",sx,sy+6*z,180*z,83*z,snow and "81A4BB" or "355D38",.32)
@@ -378,16 +377,7 @@ local function live(a,s,u,c)
                 if mode and mode~="mark" and sy>0 and sy<u.h+36*z and sx>0 and sx<u.w+72*z then
                     local ok=valid(s,mode,t)
                     local clr=ok and "FFF5C7" or "A35638"
-                    local stroke=mode=="road" and a.touch and a.touch.stroke
-                    local change=stroke and stroke.cells[k]
-                    if change then
-                        clr=change==1 and "70FFC4" or change==-1 and "FF9F86" or "BA544B"
-                        u:box("lozenge",sx,sy,142*z,71*z,clr,change==0 and .22 or .6)
-                    elseif (mode=="survey" or mode=="road") and G.paths.kept(s,k) then
-                        clr="FADA88";ok=true
-                        u:box("lozenge",sx,sy,136*z,68*z,"32402D",.89)
-                        hilites[#hilites+1]={sx,sy,0,"leaf",k}
-                    elseif ok and (mode=="bridge" or mode=="fish" or mode=="sawyer" or mode=="mine" or mode=="quarry" or mode=="hamlet" or t.site) then
+                    if ok and (mode=="bridge" or mode=="fish" or mode=="sawyer" or mode=="mine" or mode=="quarry" or mode=="hamlet" or t.site) then
                         u:box("lozenge",sx,sy,141*z,70*z,"5AFFBC",.47)
                     end
                     u:box("tileline",sx,sy,144*z,72*z,clr,ok and .64 or .145)
@@ -487,8 +477,7 @@ local function live(a,s,u,c)
                         hilites[#hilites+1]={x,y+top*sz-10,1,1-b.remaining/b.work,b.k,half=lite and 10 or 22}
                     end
                 elseif gathering==1 or m.queue[k] and gathering~=-1 then
-                    local paving=m.queue[k] and m.queue[k].pave
-                    hilites[#hilites+1]={x,y-24*sz,0,paving and "path" or "axe",k}
+                    hilites[#hilites+1]={x,y-24*sz,0,"axe",k}
                 elseif t.kind=="ruin" then hilites[#hilites+1]={x,y+top*sz-3,0,"compass",k}
                 elseif t.site then hilites[#hilites+1]={x,y+top*sz-11,0,W.land.sites[t.site].icon,k} end
             end
@@ -517,15 +506,6 @@ local function live(a,s,u,c)
             u:box("coinback",x,y,size,size,"F5C177")
             u:box("coinback",x,y,size-4,size-4,"742D1E")
             u:icon(r[4],x,y,size-10)
-        elseif r[4]=="leaf" then
-            -- A nearby roof can cover the protected tile and its outline.
-            local size=min(44,43*z)
-            u:box("coinback",x,y,size,size,"26422D")
-            u:icon("leaf",x,y,size*.78,"FFE6A3")
-        elseif r[4]=="path" then
-            -- Even at low zoom, show why an unfinished lane has a gap.
-            u:box("coinback",x,y,36,36,"523317",.96)
-            u:icon("path",x,y,24,"FFDA79")
         elseif lite and r[3]==0 then
             u:icon(r[4],x,y,21,"FFCE69")
         elseif lite then
@@ -548,7 +528,7 @@ function F.sign(a,x,y,only)
         local dx,dy=abs(x-r[1]),abs(y-r[2])
         if r[3]==1 then dx=max(0,dx-r.half);dy=dy*1.6 end
         local d=dx*dx+dy*dy
-        if d<nearest and (not only or r[4]=="axe" or r[4]=="path" or r[4]=="compass") then
+        if d<nearest and (not only or r[4]=="axe" or r[4]=="compass") then
             sign,nearest,marker=r[5],d,r
         end
     end
@@ -584,11 +564,9 @@ function F.draw(a)
     c.z=max(c.z,.56*math.sqrt(u.w*u.h/1450000))
     land(a,s,u,c)
     live(a,s,u,c)
-    if a.tool=="survey" then
-        Survey.overlay(a,F.view)
-    elseif a.tool=="bridge" and a.sel and W.allowed(s,"bridge",a.sel) then
+    if a.tool=="bridge" and a.sel and W.allowed(s,"bridge",a.sel) then
         Bridge.preview(a,F.view,image)
-    elseif a.tool and a.sel and a.tool~="mark" and a.tool~="road" and s.map.tiles[a.sel] then
+    elseif a.tool and a.sel and a.tool~="mark" and s.map.tiles[a.sel] then
         local x,y=F.view(a,W.xy(a.sel))
         local ok=W.allowed(s,a.tool,a.sel,a.methods[a.tool])
         local clr=ok and "93FFB1" or "FF8270"

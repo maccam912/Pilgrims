@@ -1,218 +1,190 @@
--- A survey is a preview. Only confirmation creates paths and work orders.
--- The previous survey is reversible, including its unfinished clearances.
-local W=require("sim.world")
-local E=require("sim.work")
-local C=require("sim.core")
-local D=require("sim.data")
+-- Foot traffic belongs to an undirected edge. Two neighbouring tiles may be
+-- busy without anyone ever crossing between them. Keep the strongest imprint
+-- on each patch of ground for planting, the Path book and the valley map.
 local P={}
-local abs=math.abs
-local clearing={tree=2.15,stone=3.4,ore=4.1}
--- A path crosses an occupied yard without laying a tile. Keep the
--- player's choice underneath so it survives demolition.
-function P.kept(s,k)
-    return s.tracks[k]==-1 and not s.map.build[k]
-end
-function P.endpoint(s,k)
-    local m=s.map
-    local t=m.tiles[k]
-    if not t or abs(t.x)>=W.R or abs(t.y)>=W.R then return false,"Beyond the valley" end
-    if t.wet and not m.bridges[k] or t.far and not m.far then return false,"Build a bridge to cross" end
-    if t.kind=="ruin" then return false,"Search the ruins first" end
-    if t.kind=="sapling" then return false,"Choose a tile beside the sapling" end
-    if not m.queue[k] and W.protected(s,k) then return false,"A worksite needs this last outcrop" end
-    return true
-end
--- Reserve one productive outcrop per works, even if a path crosses several
--- at once. Prefer a rock away from both ends so a selected end stays usable.
-local function reserves(s,from,to)
-    local keep={}
-    local function reserve(k,id)
-        local best,score
-        W.outcrops(s,k,id,nil,function(t,d)
-            local rank=(t.kind=="ridge" or keep[t.k]) and -1 or
-                (t.k==from or t.k==to) and 999 or d
-            if not score or rank<score then best,score=t.k,rank end
-        end)
-        if best and s.map.tiles[best].kind~="ridge" then keep[best]=true end
-        return best
+local abs,min,max=math.abs,math.min,math.max
+
+function P.init(W)
+    local N=W.N
+    local directions={1,-1,N,-N,N+1,N-1,1-N,-1-N}
+    W.directions=directions
+    local offsets={1,N,N+1,N-1}
+    local index={[1]=0,[N]=1,[N+1]=2,[N-1]=3}
+    -- Four positive directions per tile, including both diagonal slopes.
+    local function edge(a,b)
+        if a>b then a,b=b,a end
+        return 4*a+index[b-a]
     end
-    for _,b in ipairs(s.buildings) do
-        if b.type=="mine" or b.type=="quarry" then reserve(b.k,b.type) end
+    local function endpoints(e)
+        local i=e%4
+        local k=(e-i)/4
+        return k,k+offsets[i+1]
     end
-    local pin=W.pinned_works(s)
-    if pin then
-        local k=reserve(pin.k,pin.id)
-        if keep[k] and (k==from or k==to) then
-            return nil,"Leave an outcrop for your pinned "..D.building[pin.id].name:lower()
+
+    local function open(m,k)
+        local t=m.tiles[k]
+        return t and not t.wet and not t.kind and not t.site and not m.build[k] and not m.queue[k]
+    end
+    function W.can_wear(s,k)
+        local t=s.map.tiles[k]
+        return open(s.map,k) and abs(t.x)<W.R and abs(t.y)<W.R and (not t.far or s.map.far)
+    end
+    -- Open both sides of the corner, even for a diagonal into a door.
+    -- A deck can only be entered and left at its two landings.
+    function W.can_step(m,a,b,goal)
+        local t=m.tiles[b]
+        if not t or abs(t.x)>=W.R or abs(t.y)>=W.R or t.wet and not m.bridges[b] then return false end
+        if m.build[b] and not m.bridges[b] and b~=goal then return false end
+        local d=b-a
+        if abs(d)==1 then return true end
+        if abs(d)==N then return not W.railing(m,a,b) end
+        if abs(d)~=N-1 and abs(d)~=N+1 then return false end
+        local u=m.tiles[a]
+        if u.wet or t.wet or u.kind or t.kind or u.site or t.site then return false end
+        local side=d>0 and N or -N
+        return open(m,a+side) and open(m,b-side)
+    end
+
+    W.path_marks=160
+    W.faint_marks=24
+    W.full_marks=240
+    function W.bonus(s,n) return (s.tech.roads and .60 or .45)*min(n/W.full_marks,1) end
+    function W.road_cost(s) return 1/(1+W.bonus(s,W.full_marks)) end
+    function W.formed(s,k)
+        local value=s.roads[k]
+        return type(value)=="number" and value or nil
+    end
+    local function markable(s,a,b)
+        local m=s.map
+        local left,right=open(m,a),open(m,b)
+        return (left and (right or m.build[b]) or right and m.build[a]) and W.can_step(m,a,b,b)
+    end
+    function W.tread(s,a,b,stroll)
+        if not markable(s,a,b) then return end
+        local key=edge(a,b)
+        local n=s.traffic[key] or 0
+        if n>=W.full_marks then return end
+        n=min(W.full_marks,n+(stroll and 1 or s.tech.roads and 12 or 8))
+        s.traffic[key]=n
+        if not s.map.build[a] then s.tracks[a]=max(n,s.tracks[a] or 0) end
+        if not s.map.build[b] then s.tracks[b]=max(n,s.tracks[b] or 0) end
+        local changes=s.map.terrainChanges
+        changes[#changes+1]=a
+    end
+    local function wear(s,a,b) return s.traffic[edge(a,b)] or 0 end
+    W.wear=wear
+
+    -- Leave the weakest side of a one-tile loop unjoined. Break equal
+    -- strengths by the same edge number from either direction. This affects
+    -- the ink only, never the traveller's choice of route.
+    local function weakest(s,a,b,side,n)
+        local c,d=a+side,b+side
+        local rank=edge(a,b)
+        local function stronger(x,y)
+            local v=wear(s,x,y)
+            return v>n or v==n and edge(x,y)<rank
         end
+        return stronger(a,c) and stronger(b,d) and stronger(c,d)
     end
-    return keep
-end
-local function tile(s,from,to,k,t,keep)
-    local m=s.map
-    if m.bridges[k] or s.roads[k] or m.queue[k] and m.queue[k].pave then return "reuse",.48 end
-    if m.build[k] then return "yard",(k==from or k==to) and 1 or 12 end
-    if t.site then
-        if k==from or k==to then return "site",1 end
-        if W.site_landing(s,k) then return "reuse",1 end
-        return
+    function W.link(s,a,b)
+        local n=wear(s,a,b)
+        if n<W.faint_marks then return 0 end
+        local d=abs(b-a)
+        local side=d==1 and N or d==N and 1 or d==N+1 and N-1 or N+1
+        if weakest(s,a,b,side,n) or weakest(s,a,b,-side,n) then return 0 end
+        return n
     end
-    if t.wet or keep[k] then return end
-    if not t.kind then return "new",1 end
-    if t.kind=="ridge" then return "steps",s.tech.roads and 9.5 or 1000 end
-    if clearing[t.kind] then return t.kind,m.queue[k] and 1.05 or clearing[t.kind] end
-end
-function P.plan(s,from,to,avoidClear,crossing)
-    if from==to then return nil,"Choose a different destination" end
-    local ok,note=P.endpoint(s,from)
-    if not ok then return nil,note end
-    ok,note=P.endpoint(s,to)
-    if not ok then return nil,note end
-    -- The bridge inspector requests this particular deck. Ordinary surveys
-    -- remain free to choose a less expensive crossing elsewhere.
-    if crossing then
-        local span=W.span(s,crossing)
-        if not span or not s.map.bridges[crossing] then return nil,"Finish this bridge first" end
-        crossing=span.center
-        ok,note=P.endpoint(s,span.near)
-        if not ok then return nil,note end
-        if avoidClear and P.kept(s,span.near) then return nil,"Home landing kept clear" end
-    end
-    local keep,reason=reserves(s,from,to)
-    if not keep then return nil,reason end
-    if keep[from] or keep[to] then return nil,"Leave a deposit for the nearby works" end
-    if avoidClear and (P.kept(s,from) or P.kept(s,to)) then return nil,"Ground kept clear. Tap it to allow paths." end
-    local route=W.survey_path(s,from,to,function(k,t,bend)
-        if crossing and t.wet and s.map.build[k].k~=crossing then return end
-        if avoidClear and P.kept(s,k) then return end
-        local _,cost=tile(s,from,to,k,t,keep)
-        return cost and cost+(bend and .17 or 0)
-    end)
-    if not route then return nil,"No crossing here. Try a nearby tile." end
-    table.insert(route,1,from)
-    local a={from=from,to=to,avoidClear=avoidClear,steps=route,marks={},new=0,tree=0,stone=0,ore=0,clear=0,yards=0,stairs=0}
-    a.crossing=crossing
-    for _,k in ipairs(route) do
-        local id=tile(s,from,to,k,s.map.tiles[k],keep)
-        a.marks[k]=id
-        if clearing[id] then
-            a[id]=a[id]+1
-            a.clear=a.clear+1
-        elseif id=="steps" then a.stairs=a.stairs+1
-        elseif id=="new" then a.new=a.new+1
-        elseif id=="yard" and k~=from and k~=to then a.yards=a.yards+1 end
-    end
-    a.add=a.new+a.clear+a.stairs
-    return a
-end
--- A crew may finish while the survey is open. Read current orders and
--- yards, not the state at the time the route was drawn.
-function P.pending(s,k)
-    local b=s.map.build[k]
-    local o=s.map.queue[k]
-    return b and not b.done or o and o.pave
-end
-function P.waiting(s,a)
-    local n,first=0
-    for _,k in ipairs(a.steps) do
-        if P.pending(s,k) then
-            first=first or k
-            n=n+1
+
+    -- Old journals stored permanent tiles and a negative "keep clear" flag.
+    -- Seed only their cardinal joins. Both old and new lanes now grow over.
+    function W.restore_traffic(s)
+        if not s.pathHistory then
+            s.pathHistory={}
+            for k in pairs(s.roads) do s.pathHistory[k]=true end
         end
-    end
-    return n,first
-end
--- A finished survey is useful for tracing a route, even when there's
--- nothing to lay. Count just the ground tiles, separate from decks and yards.
-function P.existing(s,a)
-    local walked,roads,decks,yards=0,0,0,0
-    for _,k in ipairs(a.steps) do
-        if s.map.bridges[k] then decks=decks+1
-        elseif s.map.build[k] then yards=yards+1
-        elseif s.roads[k] then
-            roads=roads+1
-            if W.formed(s,k) then walked=walked+1 end
+        if s.traffic then return end
+        s.traffic={}
+        s.lastPath,s.lastTracks=nil,nil
+        for i=#s.orders,1,-1 do
+            local order=s.orders[i]
+            if order.kind=="ridge" then
+                table.remove(s.orders,i)
+                s.stock.tools=s.stock.tools+1
+                s.reassign=true
+            else order.pave=nil end
         end
-    end
-    return walked,roads,decks,yards
-end
-function P.ready(s,a)
-    if not a then return false,"Choose both ends" end
-    if a.add<1 then
-        local n,k=P.waiting(s,a)
-        if k then return false,C.units(n,"unfinished job").." on this route",k end
-        return false,"Already connected"
-    end
-    if a.stairs>0 then
-        if not s.tech.roads then return false,"Learn Cobbled paths to carve steps" end
-        if s.stock.tools<a.stairs then return false,"Steps need "..C.units(a.stairs,"tool") end
-    end
-    return true
-end
-function P.lay(s,a)
-    local ok,reason=P.ready(s,a)
-    if not ok then return false,reason end
-    -- The clock can advance while the player inspects the preview. A change
-    -- that would fell a different tree must be shown before spending labour.
-    local check,note=P.plan(s,a.from,a.to,a.avoidClear,a.crossing)
-    if not check then return false,note end
-    for i,k in ipairs(a.steps) do
-        if check.steps[i]~=k or check.marks[k]~=a.marks[k] then
-            return false,"Land changed. Review the new route.",check
+        for k,n in pairs(s.tracks) do
+            if n<=0 then s.tracks[k]=nil
+            else s.tracks[k]=min(W.path_marks-1,n) end
         end
-    end
-    local last,tracks={},{}
-    if a.stairs>0 then C.adjust(s,"tools",-a.stairs,"paths") end
-    for _,k in ipairs(a.steps) do
-        local id=a.marks[k]
-        if id=="new" or id=="steps" or clearing[id] then tracks[k]=s.tracks[k] end
-        if id=="new" then
-            W.set_road(s,k,true)
-            last[k]=1
-        elseif id=="steps" then
-            local order={k=k,kind="ridge",remaining=E.gather_days("ridge"),pave=true}
-            s.orders[#s.orders+1]=order;s.map.queue[k]=order
-            last[k]=3
-        elseif clearing[id] then
-            local order=s.map.queue[k]
-            if order then last[k]=2
-            else
-                assert(E.mark(s,k,true))
-                order=s.map.queue[k]
-                last[k]=3
+        for k in pairs(s.roads) do
+            if W.can_wear(s,k) then s.tracks[k]=W.full_marks
+            else s.roads[k]=nil end
+        end
+        for k,n in pairs(s.tracks) do
+            for i=1,4 do
+                local q=k+directions[i]
+                local v=s.tracks[q] or s.map.build[q] and n
+                if v and markable(s,k,q) then s.traffic[edge(k,q)]=min(n,v) end
             end
-            order.pave=true
         end
     end
-    s.lastPath,s.lastTracks=last,tracks
-    W.index(s);s.reassign=true
-    local jobs=a.clear+a.stairs
-    local note=C.units(a.add,"path tile")..(jobs>0 and "  ·  "..C.units(jobs,"crew order") or " laid")
-    C.log(s,note,"path",a.to)
-    return true,note
-end
-function P.undo(s)
-    if not s.lastPath or not next(s.lastPath) then return false,"No recent survey" end
-    local last,tracks=s.lastPath,s.lastTracks
-    s.lastPath,s.lastTracks=nil,nil
-    for k,mode in pairs(last) do
-        local order=s.map.queue[k]
-        local b=s.map.build[k]
-        local prior=tracks and tracks[k]
-        if order and order.pave then
-            if mode==3 then E.mark(s,k,false) else order.pave=nil end
-        elseif b and not b.done and b.had_road then
-            -- A pending build hides the road. Undoing it before cancelling
-            -- the build must not bring a piece of the route back later.
-            b.had_road=nil
-            if prior and prior>0 then b.track_before=prior else s.tracks[k]=prior end
-        elseif not b then
-            s.roads[k]=nil
-            if mode==1 or prior then s.tracks[k]=prior end
+    -- A tile loses its old speed and date if its last busy link is severed.
+    local function refresh(s,k)
+        local n=0
+        if W.can_wear(s,k) then
+            for _,d in ipairs(directions) do n=max(n,wear(s,k,k+d)) end
+        end
+        s.tracks[k]=n>0 and n or nil
+        if n<W.path_marks then s.roads[k]=nil end
+    end
+    function W.prune_traffic(s)
+        for key in pairs(s.traffic) do
+            local a,b=endpoints(key)
+            if not markable(s,a,b) then
+                s.traffic[key]=nil
+                refresh(s,a);refresh(s,b)
+            end
         end
     end
-    W.index(s);s.reassign=true
-    C.log(s,"Lifted the last path. Harvested goods remain in stores.","path")
-    return true,"Last path lifted"
+    -- Construction can close a diagonal even when it covers neither end.
+    function W.clear_traffic(s,k)
+        s.tracks[k],s.roads[k]=nil,nil
+        local function remove(a,b)
+            local key=edge(a,b)
+            if s.traffic[key] then
+                s.traffic[key]=nil
+                if a~=k then refresh(s,a) end
+                refresh(s,b)
+            end
+        end
+        for _,d in ipairs(directions) do remove(k,k+d) end
+        for _,dx in ipairs({-1,1}) do
+            remove(k+dx,k+N)
+            remove(k+dx,k-N)
+        end
+    end
+    function W.paths_at_dawn(s)
+        local first,changed
+        local function fade(n) return n>2 and n-2 or nil end
+        for key,n in pairs(s.traffic) do s.traffic[key]=fade(n) end
+        for k,n in pairs(s.tracks) do
+            n=W.can_wear(s,k) and fade(n) or nil
+            s.tracks[k]=n
+            if n and n>=W.path_marks then
+                if not s.roads[k] then
+                    s.roads[k]=s.day
+                    s.pathHistory[k]=true
+                    if not first or k<first then first=k end
+                end
+            elseif s.roads[k] then
+                s.roads[k]=nil
+                changed=true
+            end
+        end
+        if first or changed then s.map.revision=s.map.revision+1 end
+        W.reset_paths(s)
+        return first
+    end
 end
 return P

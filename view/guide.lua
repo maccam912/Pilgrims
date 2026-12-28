@@ -32,7 +32,7 @@ local topics={
         "Visitors need spare beds. Healthy households can raise children when morale and supplies allow. At twelve, children can join the workforce.",
         "Tap the heart to see what affects morale. Despair drives people away. Adjust meals, warmth and shifts or invest in baths, markets and a tavern."}},
     {"Beyond","camp","Beyond the river",{
-        "Make planks at a sawmill. Choose a bridge and tap the river to see both landings. One order spans the channel. Tap the finished bridge to plan a path across.",
+        "Make planks at a sawmill. Choose a bridge and tap the river to see both landings. One order spans the channel. Leave the landings open for travellers.",
         "A trail camp sends two healthy adults out of the valley. Take care not to send the last farmers at harvest. Returning parties bring silver, goods and discoveries.",
         "Follow the charter to raise a beacon on the far bank. The valley continues after the beacon is lit. Keep a balance of homes, food and newcomers."}},
     {"Deposits","crystal","Find the right ground",{
@@ -84,9 +84,9 @@ local topics={
         "An automatic production target rises for an order. Manual limits and stored reserves still apply. Keep inputs flowing. Make room in a full storehouse by trading or sending cargo.",
         "The town keeps 18 days of food and a small supply of firewood, tools, coats and herbs. When the season ends you get paid for a full order. Incomplete orders return their stock."}},
     {"Paths","path","Across the valley",{
-        "Busy routes wear into paths. Tap worn grass to check progress or keep it clear. For an instant path, draw on open land. Drag from a path to erase it and keep that land clear.",
-        "Green marks new paths. Gold means workers will gather wood or rock first. Blue uses an existing link or yard. Finish a bridge to cross rivers. Learn Cobbled paths to carve red steps for one tool each.",
-        "Connect starts at the hall. Tap a destination or choose New start. Use Map for long routes. Undo lifts the last connection and cancels unfinished work. Harvested goods stay in town."}},
+        "People choose the quickest walk. They can cross open ground diagonally, but need room on both sides of a corner. Leave a way out of each building.",
+        "Each crossing makes the next a little quicker. A busy dirt path is up to 45% faster than grass. Cobbled paths form sooner and reach 60%.",
+        "Open the Path book to see footprints and new paths. Tap a trail to check its speed. Quiet routes fade back to grass."}},
     {"Supply","tool_stores","Read a production chain",{
         "Choose a good in Stores, then Supply. Each row shows how much is free for work and how much the next batch needs. Tap a material to trace it back to its source.",
         "Compare recipes with the arrows above the diagram. Tap a workshop’s green switch to change what it makes. A field already sown waits until the next sowing.",
@@ -102,7 +102,7 @@ local topics={
     {"Hamlets","hamlet","Make a second home",{
         "Learn Heavy haulage. Open Map and choose Hamlets. Each kind of site attracts two patrons. Tap the arrows to compare locations. Build a bridge to develop the far bank.",
         "Choose a site at least 32 tiles from town and place a hall within four tiles of it. Leave more than 14 tiles between halls. A finished hall takes deliveries like a depot.",
-        "The local hall button appears when you visit. Open the hamlet book to order a path, add homes and build the two workshops your patron wants."}},
+        "The local hall button appears when you visit. Open the hamlet book to add homes and build the two workshops your patron wants."}},
     {"Neighbours","rowhouse","Settle the outlying land",{
         "Tap the beds in a hamlet book. Build homes on the same bank within seven tiles of the hall. Four residents can keep a trade agreement going.",
         "Only households with no pinned address are invited. Tap Move here to keep a family together and pin their new home. You can also visit a resident’s record to choose a home yourself.",
@@ -112,8 +112,8 @@ local topics={
         "An agreement takes new local goods above stock targets. Workers still respect reserves and keep twelve days of food. Only what stays in town can count for a guild order.",
         "Pay attention to the weather. A sun pan needs warmth and dry skies. Use the second recipe to make salt with firewood through winter."}},
     {"Carts","cart","Bring the load home",{
-        "In the hamlet book choose Survey path. Link the two halls with paths, bridges and finished yards. Let the crews finish clearing obstacles along the route.",
-        "A loaded wagon covers four tiles a day. Follow cart keeps it in sight. Drag away to leave. If the cart stops, use Check route to find unfinished work or plan a repair.",
+        "Carts find their own way to town. Leave the halls and bridge landings accessible. Repeated journeys wear in faster paths.",
+        "A loaded wagon covers four tiles of open ground a day. Follow cart keeps it in sight. Drag away to leave. If the cart stops, check for blocked entrances.",
         "Payment arrives when the cart reaches town. The next order opens a year after departure. End an agreement between trips to reclaim any goods already packed."}},
     {"Lessons","gearworks","Trade secrets",{
         "After three loads for one patron, workshops in this valley receive extra goods every fourth batch. Twelve loads improve that to every second batch. See the bonus on the Supply page.",

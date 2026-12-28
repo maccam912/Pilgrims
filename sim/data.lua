@@ -105,7 +105,7 @@ def("watch","Watchtower",10,6,5,7,0,"","Spot fires early and protect buildings w
 def("trade","Trading post",15,8,5,9,0,"","Better prices, all goods and larger caravans. Opens foreign commissions.",{unique=true})
 def("camp","Trail camp",9,3,4,6,0,"","Send two settlers over the passes to seek rare skills and relics.",{unique=true,tech="trails"})
 def("beacon","Great beacon",40,95,55,38,0,"","Raise a beacon on the far bank with three relics. Complete your charter and continue.",{tech="beacons",unique=true,terrain="far"})
-def("hamlet","Hamlet hall",0,0,0,19,0,"","Start a depot beside a distant site. House four people nearby and connect a path to town to trade with a patron.",{tech="freight",store=true,radius=7})
+def("hamlet","Hamlet hall",0,0,0,19,0,"","Start a depot beside a distant site. House four people nearby to trade with a patron. Carts find their own way to town.",{tech="freight",store=true,radius=7})
 D.building.hamlet.cost={plank=25,brick=24,cart=2,coin=135}
 D.roles={cutter="Wood",gather="Wild",forester="Wood",quarry="Stone",mine="Stone",fish="Wild",hunt="Wild",field="Soil",fold="Soil",orchard="Soil",hives="Soil",healer="Care",tailor="Craft",weave="Craft",smith="Craft",kiln="Craft",sawyer="Wood",mill="Food",brewery="Food",smoke="Food",bakery="Food",clinic="Care",bath="Care",school="Care",tavern="Food"}
 D.skills={"Wood","Soil","Stone","Care","Craft","Wild","Food"}
@@ -145,7 +145,7 @@ branch("Craft",{
 branch("Society",{
     {"trails","Trail maps",4,nil,"Build a trail camp for expeditions.","camp"},
     {"medicine","Medicine",5,nil,"Staff infirmaries and bathhouses.","clinic"},
-    {"roads","Cobbled paths",6,"trails","Work trips form paths sooner. Paths are 35% faster. Cut ridge steps.","bridge"},
+    {"roads","Cobbled paths",6,"trails","Work trips wear paths sooner. Busy trails are up to 60% faster than grass.","bridge"},
     {"midwives","Midwives",7,"medicine","More frequent births. Children need less food.","healer"},
     {"guilds","Trade guilds",10,"roads","Workers learn twice as fast. Improve export prices and commission a production chain.","trade"},
     {"beacons","Signal fires",14,"guilds","Raise a great beacon across the river.","beacon"}

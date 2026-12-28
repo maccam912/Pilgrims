@@ -9,7 +9,6 @@ local Regions=require("sim.regions")
 local Realm=require("sim.realm")
 local G={data=D,core=C,world=W,work=E,life=L,story=S,regions=Regions,realm=Realm,version=1}
 Realm.engine(G)
-G.paths=require("sim.paths")
 G.prosperity=require("sim.prosperity")
 G.homes=require("sim.households")
 G.keepsakes=require("sim.keepsakes")
@@ -33,7 +32,7 @@ function G.new(seed,region,mode,province)
     region=region or 1
     mode=mode or 2
     local s={schema=G.version,terrain_version=2,seed=seed,name=G.name(seed),region=region,mode=mode,rng=seed+21373,province=province or 1,
-        roads={},buildings={},orders={},changes={},people={},next_person=1,stock={},limits={},made={},used={},spoiled=0,wear=0,
+        roads={},traffic={},buildings={},orders={},changes={},people={},next_person=1,stock={},limits={},made={},used={},spoiled=0,wear=0,
         day=0,tick=0,tick_count=0,history={},journal={},memorial={},notice=0,totals={},high=0,
         chapter=1,ideas=1,study=0,tech={},buff={tavern=0,bath=0,clinic=0},boons={},requests=0,
         winters=0,relics=0,ruins=0,deaths=0,births=0,built=0,harvested=0,mood=64,cheer=0,grief=0,despair=0,
@@ -49,9 +48,6 @@ function G.new(seed,region,mode,province)
     E.place(s,"shed",W.key(0,-2),true)
     E.place(s,"gather",W.key(-3,1),true)
     E.place(s,"well",W.key(1,1),true)
-    for x=-3,2 do s.roads[W.key(x,-1)]=true end
-    for y=-2,2 do s.roads[W.key(-1,y)]=true end
-    W.index(s)
     for i,age in ipairs({31,28,25,24,36,43,23,21,19,17,10,7}) do
         local p=C.add_person(s,age,i>10 and s.people[i-10].kin or nil)
         p.k=W.key((i%4)-2,math.floor((i-1)/4)-1)
@@ -86,9 +82,10 @@ function G.restore(s)
     if not s.snowpack then s.snowpack=C.snowcover(s) end
     -- Rebuilding an existing season's effects is not a change in weather.
     -- Keep a pending reassignment, but never create one just by loading.
-    local pending=s.reassign
     s.moodtarget=nil -- Calculated alongside the list of morale factors.
-    W.restore(s);G.almanac.init(s)
+    W.restore(s)
+    local pending=s.reassign
+    G.almanac.init(s)
     s.reassign=pending
     C.house(s);G.keepsakes.reconcile(s);E.resume(s);L.morale(s,true)
     G.training.reconcile(s)

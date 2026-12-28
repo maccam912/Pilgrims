@@ -118,7 +118,7 @@ do
         end
         error(key)
     end
-    for _,key in ipairs({"build","mark","road","work","stores","council","trade","map","pause"}) do
+    for _,key in ipairs({"build","mark","pathbook","work","stores","council","trade","map","pause"}) do
         finger(key,true)
         a.time=a.time+.51;draw()
         assert(a.touch.hinted,key)
@@ -136,7 +136,7 @@ for _,h in ipairs(a.hulls) do if h.building then
     end
 end end
 -- A status symbol is above its roof. The terrain below the icon is
--- still available to the road brush and to footprint mode.
+-- still available to the building preview and to footprint mode.
 do
     local hut=s.map.bytype.gather[1]
     assert(E.staff(s,hut,-1));a:changed()
@@ -149,7 +149,7 @@ do
         local x,y=marker[1],marker[2]
         assert(F.pick(a,x,y)==hut.k)
         local k=F.tile(a,x,y)
-        a.tool="road";assert(F.pick(a,x,y)==k);a.tool=nil
+        a.tool="cabin";assert(F.pick(a,x,y)==k);a.tool=nil
         a.cutaway=true;assert(F.pick(a,x,y)==k);a.cutaway=false
     end
     a.camera.z=z
@@ -169,19 +169,14 @@ pinch(1);assert(not a.camera.goal and a.camera.dx==0 and a.camera.dy==0)
 pinch(1.5);pinch(2,true);assert(a.camera.z>1.6 and not a.pinch)
 tap("map")
 -- Minimap UVs start on the bottom row in Defold. A river tile must be in
--- the same place as the corresponding terrain, site and survey hit targets.
+-- the same place as the corresponding terrain and site hit targets.
 for _,t in ipairs(s.map.tiles) do
     local i=(W.key(t.x,-t.y)-1)*4+1
     assert((mapdata:sub(i,i+2)==string.char(59,150,177))==t.wet)
 end
 tap("jump");assert(not a.page and math.abs(a.camera.x)<1)
-tap("road");tap("survey");tap("survey_map");tap("survey_start");tap("jump")
-assert(a.origin==W.center and a.page=="survey_map")
-a:plan_path(W.key(-4,0));draw()
-assert(a.survey and a.survey.clear>=1)
-tap("survey_zoom");tap("survey_lay")
-assert(a.tool=="road" and s.map.queue[W.key(-4,0)].pave)
-tap("survey_undo");tap("confirm");assert(#s.orders==0);tap("finish")
+tap("pathbook");assert(a.page=="pathbook" and not a.tool and #s.orders==0)
+tap("tab:2");tap("tab:3");tap("back")
 a.camera.goal=nil
 tap("build");tap("plan:cabin");tap("prepare");a.sel=W.key(2,1);draw()
 tap("place");assert(s.map.build[W.key(2,1)])
@@ -460,7 +455,7 @@ do
 end
 -- The actual cost and coverage change with the ration. A new job
 -- must stay available immediately after a confirmed food purchase.
-for _,r in ipairs({{27033,3,20,"buy_meal",7,28},{13562,2,44,"extra_meal",10,30}}) do
+for _,r in ipairs({{27033,3,20,"buy_meal",7,28},{13562,2,33,"extra_meal",10,30}}) do
     local P=require("tests.play")
     local v=G.new(r[1],1,r[2])
     assert(P.place(v,"cabin"))
@@ -510,7 +505,9 @@ do
     local P=require("tests.play")
     local v=G.new(14,2,2)
     assert(S.trade(v,"herbs",v.stock.herbs,false))
-    P.run(v,103,P.basic)
+    P.run(v,12,P.basic)
+    if v.event then assert(S.choose(v,0)) end
+    v.people[12].sick=1;v.people[1].sick=5
     local money=v.stock.coin
     local price=S.market(v,"herbs")
     a:start(v,1,nil,20);draw()
@@ -521,8 +518,10 @@ do
     tap("buy_herbs");tap("confirm")
     assert(a.page=="care" and v.stock.herbs==1 and v.stock.coin==money-price)
     tap("supply:herbs");tap("back");assert(a.page=="care")
-    v=G.new(2,1,1)
-    P.run(v,17,P.basic)
+    v=G.new(3,1,1)
+    P.run(v,16,P.basic)
+    v.people[3].sick=9
+    P.run(v,1,P.basic)
     v.tech.medicine=true
     assert(E.place(v,"clinic",P.site(v,"clinic"),true));E.assign(v)
     a:start(v,1,nil,20);draw()
@@ -1225,9 +1224,7 @@ for _,size in ipairs({{2400,1080},{1024,768},{1648,720},{1365,768}}) do
     tap("place")
     local b=v.map.claimed[k]
     assert(b and b.k==site and a.page=="hamlet" and a.focus==k)
-    tap("local_road")
-    assert(a.page=="survey_map")
-    tap("survey_lay");tap("finish")
+    assert(v.map.roadsHome[site] and #v.orders==0)
     b.done=true
     W.index(v);E.assign(v)
     a:inspect(site);draw()
@@ -1247,12 +1244,7 @@ for _,size in ipairs({{2400,1080},{1024,768},{1648,720},{1365,768}}) do
     tap("members:"..h1.k);tap("back");tap("back")
     tap("hamlet_map");tap("hamlet:"..k)
     tap("local_make:1");assert(a.tool=="claypit" and a.sel==k)
-    -- Complete the earlier survey and follow an in-flight order using
-    -- only the inspector. Street view must not hide the selected wagon.
-    for _,o in ipairs(v.orders) do
-        if o.pave then W.change(v,o.k,0);W.set_road(v,o.k,true) end
-    end
-    v.orders={};W.index(v);E.assign(v)
+    -- The first wagon follows open ground without any clearing orders.
     assert(v.map.roadsHome[site])
     b.journey=.35;b.patron=1
     a:start(v,1,nil,20);a.cutaway=true;a:inspect(site);draw()
@@ -1261,11 +1253,9 @@ for _,size in ipairs({{2400,1080},{1024,768},{1648,720},{1365,768}}) do
     tap("hamlet:"..k);tap("cart_view");tap("unwatch")
     assert(not a.tracking and not a.camera.goal)
 end
--- Same horizontal swipe in both directions. Crossing four diamond corners
--- must connect the endpoints on foot. A second finger cancels the preview.
+-- Brush resources in both directions. A second finger cancels the preview.
 do
     local v=G.new(7355)
-    local left,right=W.key(-10,1),W.key(-6,-3)
     local function point(k,pressed,released,offset)
         local x,y=F.view(a,W.xy(k))
         x=x+(offset or 0)
@@ -1274,32 +1264,12 @@ do
     local function slow(k)
         -- Move off the marked tile while still inside tap tolerance.
         for step=0,16,2 do point(k,step==0,false,72*a.camera.z-5+step) end
-        local t=a.touch.stroke or a.touch.harvest
+        local t=a.touch.harvest
         assert(t.cells[k]==-1 and t.count==1)
         pinch(1);pinch(1,true);draw()
     end
-    local function count()
-        local n=0
-        for x=-10,-6 do for y=-3,1 do if v.roads[W.key(x,y)] then n=n+1 end end end
-        return n
-    end
     for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
         ww,hh=unpack(size)
-        a:start(v,1,{x=-7*72,y=-9*36,z=1.25,dx=0,dy=0},20);draw();tap("road")
-        point(left,true);point(right);draw()
-        assert(a.touch.stroke.count==9 and count()==0)
-        pinch(1);pinch(1,true);draw()
-        assert(count()==0 and not a.touch and not a.strokes)
-        point(left,true);point(right,false,true);draw()
-        local _,cost=W.path(v,left,right)
-        assert(count()==9 and math.abs(cost-8*W.road_cost(v))<1e-6)
-        point(right,true);point(left,false,true);draw()
-        assert(count()==0)
-        tap("brush_undo");assert(count()==9)
-        tap("brush_undo");assert(count()==0 and not next(v.tracks))
-        point(left,true);point(left,false,true);draw()
-        assert(count()==1);slow(left);tap("brush_undo");assert(count()==0)
-        tap("finish")
         local first,last=W.key(-11,-8),W.key(-6,-8)
         a:start(v,1,{x=-.5*72,y=-16.5*36,z=1.25,dx=0,dy=0},20);draw();tap("mark")
         point(first,true);point(last);draw()
@@ -1375,22 +1345,6 @@ do
     tap("look:"..k);assert(a.sel==k)
     tap("mark_one");assert(#v.orders==3 and not v.map.queue[k])
 end
--- Revisiting a route while crews are clearing its last tree should
--- lead to that order on both the map and the ground.
-do
-    local v=G.new(873281,1)
-    local k=W.key(-4,0)
-    assert(G.paths.lay(v,assert(G.paths.plan(v,W.center,k))))
-    E.assign(v)
-    for _,chart in ipairs({true,false}) do
-        a:start(v,1,nil,20);a:inspect(k);a:action("survey_to");draw()
-        if chart then tap("survey_map") end
-        local ok,why,waiting=G.paths.ready(v,a.survey)
-        assert(not ok and why:find("unfinished") and waiting==k)
-        tap("look:"..k)
-        assert(a.sel==k and not a.tool and not a.page and v.map.queue[k].pave)
-    end
-end
 -- Inspect a prior year's missed targets and keep the selected season
 -- through the food, heating, morale, arrivals and housing pages.
 for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
@@ -1437,76 +1391,53 @@ for _,size in ipairs({{2400,1080},{1024,768},{1365,768}}) do
     tap("ratify");assert(a.confirm.positive);tap("confirm")
     assert(v.chapterwork.stage==1 and a.tab==2 and v.stock.coin==0)
 end
--- Survey from the path objective as well as from the freehand brush.
+-- A chapter, the toolbar and the ground inspector all open the same
+-- read-only report. No path tool or clearing order is available.
 for _,size in ipairs({{2400,1080},{1024,768},{1365,768}}) do
     ww,hh=unpack(size)
     local v=G.new(7346,1,2,7)
     v.chapterwork.stage=3
     a:start(v,1,nil,20)
     page("projects",4);tap("objective:5");tap("pathbook")
-    assert(a.topic.goal==166 and a.topic.need==156)
-    tap("survey_route:1");assert(a.page=="survey_map" and a.survey.add>0)
-    local p=a.survey
-    tap("back");assert(a.page=="pathbook" and #v.orders==0)
-    tap("survey_route:1");tap("survey_zoom")
-    assert(a.tool=="survey" and not a.page and a.survey.to==p.to)
-    tap("survey_lay");tap("pathbook")
-    assert(a.topic.laid+a.topic.queued==10+p.add)
-    tap("tab:2");tap("back");tap("survey_undo");tap("confirm")
-    local k=W.key(1,0)
-    v.tracks[k]=W.path_marks/2
-    tap("pathbook");tap("survey_route");assert(not a.survey and a.origin==W.center)
-    tap("back");tap("tab:2");tap("look:"..k);assert(not a.page and a.sel==k)
-    tap("toggle_track");assert(v.tracks[k]==-1)
-    -- Once paths are the first outstanding condition, open the book
-    -- directly from the chapter. Keep the other chapters separate.
+    assert(a.topic.goal==166 and a.topic.laid==0)
+    tap("tab:3");tap("back")
     v.chapterwork.years=130;v.chapterwork.sent.canvas=200
     for i=1,5 do
         assert(E.place(v,i==1 and D.monuments[7] or "market",W.key(-i,-7),true))
     end
     page("projects",4);tap("pathbook")
-    assert(a.topic.need==156)
-    tap("back")
-    W.set_road(v,k,true,1);W.index(v)
-    tap("pathbook");tap("tab:2")
-    assert(#a.topic.formed==1 and #a.topic.tracks==0)
-    tap("survey_route:1");assert(a.page=="survey_map" and a.survey.add>0)
-    tap("back");assert(a.page=="pathbook" and a.tab==2)
+    assert(a.topic.goal==166 and #v.orders==0)
     tap("back");assert(a.page=="projects" and a.tab==4)
     tap("tab:5")
     for _,hit in ipairs(a.ui.hits) do assert(hit.key~="pathbook") end
 end
--- Tap the same lane as it develops, then lift it and allow it again.
-do
-    local v=G.new()
-    local k=W.key(1,0)
-    v.tracks[k]=W.path_marks/2
-    a:start(v,1,nil,20);draw()
-    a:inspect(k);draw();tap("toggle_track");assert(v.tracks[k]==-1)
-    tap("toggle_track");assert(not v.tracks[k])
-    v.tracks[k]=W.path_marks
-    W.paths_at_dawn(v);draw();assert(v.roads[k])
-    a:clear();draw();tap("road");tap("pathbook");tap("tab:3")
-    assert(a.topic.formed[1].k==k)
-    tap("look:"..k);assert(a.sel==k)
-    tap("lift_path");assert(not v.roads[k] and v.tracks[k]==-1)
-    tap("build_here");assert(a.anchor==k)
+local function readOnly()
+    for _,h in ipairs(a.ui.hits) do
+        assert(h.key~="road" and h.key~="lift_path" and h.key~="toggle_track"
+            and not h.key:match("^survey"),h.key)
+    end
 end
--- Pick individual tiles at both scales. The chart must keep the two
--- banks in the same orientation as the valley map and respect railings.
+-- Check a diagonal, an unconnected neighbouring track, both map scales
+-- and the two banks. In particular there is no line through a railing.
 for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
     ww,hh=unpack(size)
     local v=G.new(32935,3,2,5)
     assert(E.place(v,"bridge",W.key(6,0),true))
     local deck,side=W.key(7,0),W.key(7,1)
-    assert(W.railing(v.map,deck,side) and E.road(v,side,true))
-    local worn,clear,formed=W.key(1,0),W.key(2,0),W.key(0,2)
-    v.tracks[worn]=W.path_marks+6;v.tracks[clear]=-1
-    W.set_road(v,formed,true,0);W.index(v)
-    a:start(v,1,nil,20);draw();tap("road");tap("pathbook");tap("tab:4")
+    assert(W.railing(v.map,deck,side))
+    local worn,formed,target=W.key(1,0),W.key(-1,1),W.key(-2,2)
+    for i=1,24 do
+        W.tread(v,formed,target)
+        W.tread(v,side,side+W.N)
+    end
+    for i=1,6 do W.tread(v,W.center,worn) end
+    W.paths_at_dawn(v)
+    assert(v.roads[formed] and v.roads[target] and v.roads[side])
+    a:start(v,1,nil,20);draw();readOnly();tap("pathbook")
+    assert(#a.topic.tracks==1 and #a.topic.formed==4)
+    readOnly();tap("tab:2");readOnly();tap("tab:3");readOnly()
     local p=a.topic.network
-    assert(#p.groups[1]+#p.groups[2]==a.topic.laid)
-    assert(p.cells[formed]==1 and p.cells[side]==2 and p.cells[worn]==3 and p.cells[clear]==4)
+    assert(p.cells[formed]==1 and p.cells[side]==1 and p.cells[worn]==2)
     local step=384/p.width
     local function pixel(x,y)
         local pos=(y*384+x)*4+1
@@ -1515,16 +1446,19 @@ for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
     local px=(7-p.left+.5)*step
     local py=384-(1-p.top)*step
     assert(pixel(px,py)~=pixel(px,py+step/2) and pixel(px,py-1)~=pixel(px,py-step/2))
+    assert(pixel((-1-p.left)*step,384-(2-p.top)*step)==string.char(255,203,71))
     local function pick(k)
         local x,y=W.xy(k)
         a:action("path_pick",nil,p.mx+(x-p.left+.5)*p.step,p.my+(y-p.top+.5)*p.step)
         draw();assert(p.selected==k)
     end
-    pick(side);tap("path_group:3");assert(p.selected==worn)
+    pick(side);tap("path_group:2");assert(p.selected==worn)
     tap("path_zoom");assert(p.width==12)
-    pick(clear);tap("look:"..clear);assert(a.sel==clear)
-    tap("path_map");assert(a.tab==4 and a.topic.network.selected==clear)
-    tap("back");tap("toggle_track");assert(not v.tracks[clear])
+    pick(formed);tap("look:"..formed);assert(a.sel==formed)
+    readOnly();tap("path_map");assert(a.tab==3 and a.topic.network.selected==formed)
+    tap("back");tap("build_here");assert(a.anchor==formed)
+    a:inspect(worn);draw();readOnly();tap("path_map");assert(a.topic.network.selected==worn)
+    assert(#v.orders==0 and not a.tool)
 end
 -- A shortage can pause payment without losing the chosen crossing.
 do
@@ -1603,9 +1537,9 @@ do
     a:update(.01);assert(a.speed==8 and v.blueprint.pause)
     v.blueprint.k=assert(P.site(v,"cabin"))
     local touch={dragged=true}
-    a.tool="road";a.touch=touch
+    a.tool="cabin";a.touch=touch
     a:update(.125)
-    assert(a.speed==0 and a.touch==touch and not a.page and a.tool=="road" and not v.blueprint.pause)
+    assert(a.speed==0 and a.touch==touch and not a.page and a.tool=="cabin" and not v.blueprint.pause)
     a.touch=nil;a:clear()
     a:timeAction("pause");a:update(.125)
     assert(a.speed==8 and not a.page)
@@ -1706,55 +1640,10 @@ do
     touch(span.tiles[4]);draw();assert(a.sel==span.center)
     tap("look:"..span.far);assert(a.sel==span.far)
     tap("build_here");assert(a.plan=="cabin");tap("back")
-    a:inspect(span.center);draw();tap("survey_to")
-    assert(a.tool=="survey" and a.survey.to==span.far and a.survey.from==W.center)
-    assert(a.survey.crossing==span.center)
-    for _,key in ipairs(span.tiles) do assert(a.survey.marks[key]=="reuse") end
+    a:inspect(span.center);draw();readOnly()
+    tap("look:"..span.near);assert(a.sel==span.near and not a.tool)
 end
--- A connection worn in entirely by walkers is inspectable without a
--- redundant construction action. Lifting a tile must refresh that report.
-do
-    local v=G.new(607844,3,2)
-    local span=W.span(v,S.charter.first_span(v))
-    assert(E.place(v,"bridge",span.center,true))
-    a:start(v,1,nil,20);draw();a:inspect(span.center);draw()
-    local p=a.bridgePath.plan
-    assert(p.add==4 and p.new==4)
-    for k,mark in pairs(p.marks) do if mark=="new" then v.tracks[k]=W.path_marks end end
-    assert(W.paths_at_dawn(v));draw()
-    assert(a.bridgePath.plan.add==0)
-    tap("survey_to")
-    local walked,paths,deck,yards=G.paths.existing(v,a.survey)
-    assert(walked==4 and paths==4 and deck==2 and yards==1)
-    tap("survey_map");tap("finish")
-    assert(not a.tool and not a.page)
-    a:inspect(span.center);draw()
-    local k=span.near
-    assert(E.road(v,k,false));draw();tap("look:"..k);tap("toggle_track")
-    a:inspect(span.center);draw();assert(a.bridgePath.plan.add==1)
-end
--- A protected landing offers a way to allow paths again. A protected
--- meadow along the approach must be bypassed even after confirmation.
-do
-    local v=G.new(27033,2,2)
-    local span=W.span(v,S.charter.first_span(v))
-    local k=W.key(2,-2)
-    assert(E.place(v,"bridge",span.center,true))
-    assert(E.road(v,k,true) and E.road(v,k,false))
-    assert(E.road(v,span.near,true) and E.road(v,span.near,false))
-    a:start(v,1,nil,20);draw();a:inspect(span.center);draw()
-    tap("look:"..span.near);tap("toggle_track")
-    assert(not v.tracks[span.near] and v.tracks[k]==-1)
-    a:inspect(span.center);draw();tap("survey_to")
-    assert(a.survey.avoidClear and not a.survey.marks[k])
-    tap("survey_lay")
-    assert(not v.roads[k] and v.tracks[k]==-1)
-    tap("finish");tap("road")
-    a:paint(require("sim.brush").visit(v,nil,k));draw()
-    assert(v.roads[k] and not v.tracks[k])
-    tap("brush_undo");assert(v.tracks[k]==-1 and not v.roads[k])
-end
--- A ruin can block either landing. Find the obstruction before surveying.
+-- A ruin can block either landing. Find the obstruction from the bridge.
 for _,layout in ipairs({{1,1,-28,"near"},{12,4,31,"far"}}) do
     local v=G.new(layout[1],layout[2])
     local span=W.span(v,W.key(0,layout[3]),true)
@@ -1828,9 +1717,9 @@ for _,t in ipairs(s.map.tiles) do
 end
 for i=1,350 do C.add_person(s,19) end
 for _,id in ipairs({"roads","cabin","hunt","site"}) do
-    s.buildings={};s.roads={}
+    s.buildings={};s.roads={};s.tracks={};s.traffic={}
     for _,b in ipairs(buildings) do
-        if id=="roads" then s.roads[b.k]=true
+        if id=="roads" then s.roads[b.k]=true;s.tracks[b.k]=W.full_marks
         else
             b.type=id=="site" and "hunt" or id
             b.done=id~="site";b.work=5;b.remaining=2

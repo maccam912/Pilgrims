@@ -253,14 +253,15 @@ local function target(s,p)
     for n=1,#list do
         local b=list[1+(first+n)%#list]
         local d=D.building[b.type]
-        if b.done and b.type~="bridge" and (i==1 or i==3 and d.jobs>0 or (i==2 or i==4) and d.beds) then return b.k end
+        if b.done and b.type~="bridge" and (i==1 or i==3 and d.jobs>0 or (i==2 or i==4) and d.beds)
+            and W.access(s,p.k,b.k) then return b.k end
     end
     return W.center
 end
 function Q.work(s,p)
     local shift=s.commons[p.duty].running
     if not shift or shift.done>=shift.goal then reset(p);s.reassign=true;return end
-    if not p.visit or not s.map.build[p.visit] then p.visit=target(s,p);p.attend=0 end
+    if not p.visit or not s.map.build[p.visit] or not W.access(s,p.k,p.visit) then p.visit=target(s,p);p.attend=0 end
     if W.walk(s,p,p.visit) then
         shift.done=shift.done+1
         p.attend=p.attend+1

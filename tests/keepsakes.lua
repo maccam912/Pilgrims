@@ -117,9 +117,8 @@ do
     local food=C.needs(s,p)
     local speed=E.rate(s,{type="cabin",done=false},p)
     local function pace()
-        -- Take the first step through the hall. Its 2.9 cost keeps
-        -- fractional progress on one tile even at the higher speed.
-        p.k=W.key(0,-1);p.to=W.key(0,1);p.path={W.center,p.to};p.at=1;p.pace=0
+        -- Both speeds leave fractional progress on the first step.
+        p.k=W.key(0,-1);p.to=W.center;p.path=nil;p.pace=0
         W.walk(s,p,p.to)
         return p.pace
     end

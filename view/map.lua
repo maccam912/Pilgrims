@@ -4,7 +4,6 @@ local B=require("view.widgets")
 local F=require("view.valley")
 local Districts=require("view.wards")
 local Hamlets=require("view.hamlets")
-local Survey=require("view.survey")
 local M={}
 local floor,max,min=math.floor,math.max,math.min
 local palette={
@@ -129,18 +128,10 @@ end
 function M.pathbook(a)
     require("view.pathbook").draw(a)
 end
-function M.survey_map(a)
-    paint(a)
-    Survey.chart(a)
-end
 function M.jump(a,x,y)
     local m=a.mini
     local i=C.clamp(floor((x-m.x)*W.N/m.d)-W.R,-W.R+1,W.R-1)
     local j=C.clamp(floor((y-m.y)*W.N/m.d)-W.R,-W.R+1,W.R-1)
-    if a.page=="survey_map" then
-        a:plan_path(W.key(i,j))
-        return
-    end
     a:clear()
     a.camera.x=(i-j)*72;a.camera.y=(i+j)*36
     a.camera.goal=nil

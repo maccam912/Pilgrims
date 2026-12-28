@@ -42,40 +42,28 @@ function L.anchor(s,k,W)
     end
     return best,L.name(s,best,W).."  ·  "..W.land.sites[m.tiles[best].site].name
 end
--- Finished yards join adjacent streets. A river only conducts traffic
--- across complete bridge decks. Never treat a queued path as paved.
-local function route(s,W,b)
-    local m=s.map
-    local k=b.k
-    local function cost(key,t,bend)
-        -- Prefer roads to crossing yards, even around a block of workshops.
-        if s.roads[key] or m.bridges[key] or W.site_landing(s,key) then return bend and .65 or .48 end
-        if m.build[key] and m.build[key].done then return key==W.center and 1 or 7 end
-        if b.approach and b.approach[key] then return 8 end
-    end
-    local path=W.survey_path(s,k,W.center,cost)
-    if b.approach==nil then
-        -- A pre-1.28 cart route could join a bridge through a railing.
-        -- Preserve that hall's access around the corner to the landing.
-        -- No terrain is changed and lifting a road still breaks the link.
-        b.approach=false
-        local old=not path and W.survey_path(s,k,W.center,cost,true)
-        if old then
-            local prev=k
-            b.approach={}
-            for _,q in ipairs(old) do
-                if W.railing(m,prev,q) then
-                    local around=W.survey_path(s,prev,q,function() return 1 end)
-                    for _,v in ipairs(around or {}) do
-                        if v~=k and not cost(v) then b.approach[v]=true end
-                    end
-                end
-                prev=q
-            end
-            path=W.survey_path(s,k,W.center,cost)
+-- The first cart can follow the same ground as a walker. Keep its route
+-- and travel times for the trip, even if a faster trail forms along the way.
+function L.route(s,W,b)
+    local path=b.cartPath
+    if path then
+        for i=2,#path do
+            if not W.can_step(s.map,path[i-1],path[i],W.center) then path=nil;break end
         end
     end
-    if path then table.insert(path,1,k) end
+    if not path then
+        local steps=W.path(s,b.k,W.center)
+        if steps then
+            path={b.k,times={0}}
+            for i,k in ipairs(steps) do
+                path[i+1]=k
+                path.times[i+1]=path.times[i]+W.step_cost(s,path[i],k)
+            end
+            path.cost=path.times[#path]
+        end
+    end
+    if b.journey then b.cartPath=path end
+    s.map.roadsHome[b.k]=path
     return path
 end
 function L.index(s,W)
@@ -90,7 +78,7 @@ function L.index(s,W)
     end
     if #m.hamlets==0 then return end
     for _,b in ipairs(m.hamlets) do
-        m.roadsHome[b.k]=route(s,W,b)
+        L.route(s,W,b)
         for _,q in ipairs(s.buildings) do
             if W.within(q.k,b.k,L.radius) and m.tiles[q.k].far==m.tiles[b.k].far then
                 m.outlying[q.k]=b

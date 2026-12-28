@@ -32,7 +32,7 @@ end
 a.speed=0;a.camera.skytime=109
 M.advance(a,26);assert(a.camera.skytime==109)
 a.speed=8;a.page="guide";M.advance(a,34);assert(a.camera.skytime==109)
-a.page=nil;a.tool="road";assert(M.sky(a).shade<.5)
+a.page=nil;a.tool="mark";assert(M.sky(a).shade<.5)
 a.tool=nil;a.settings.still=true
 M.advance(a,1);assert(M.sky(a).shade==0 and a.camera.skytime==109)
 a.settings.light=3;assert(M.sky(a).shade==1)
@@ -58,12 +58,15 @@ smith.wait="Stock target met";assert(M.strength(s,smith)==0)
 local k=W.key(2,0)
 local _,_,lamp=E.place(s,"lamp",k,true)
 local t=s.map.tiles[W.key(2,-1)]
+for _=1,30 do W.tread(s,t.k-1,t.k) end
+W.paths_at_dawn(s)
 assert(s.roads[t.k])
 assert(M.strength(s,lamp)==0 and M.onroad(s,t)==false)
 lamp.until_day=24
 s.day=23;assert(M.strength(s,lamp)==1 and M.onroad(s,t))
 s.day=24;assert(M.strength(s,lamp)==0 and M.onroad(s,t)==false)
-s.roads[t.k]=nil;assert(M.onroad(s,t)==nil)
+for _=1,45 do W.paths_at_dawn(s) end
+assert(M.onroad(s,t)==nil)
 assert(s.rng==rng)
 -- Walk the same route as a tap on Visit. Each town should keep its own
 -- lighting clock, including when a fixed lighting mode is selected abroad.

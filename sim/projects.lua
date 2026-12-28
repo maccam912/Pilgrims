@@ -59,7 +59,7 @@ local metrics={
     mastersCare={"Care masters","healer",function(s) return T.count(s,"Care") end,"Reach 67 practice in Care. Enrol workers for lessons or keep them teaching, healing or binding books."},
     mastersCraft={"Craft masters","tools",function(s) return T.count(s,"Craft") end,"Reach 67 practice in Craft. Enrol workers for lessons or employ tailors, weavers, smiths and glassmakers."},
     mastersFood={"Food masters","bread",function(s) return T.count(s,"Food") end,"Reach 67 practice in Food. Enrol workers for lessons or keep mills, bakeries, breweries and smokehouses busy."},
-    roads={"Path tiles","path",function(s) return count(s.roads) end,"Busy ground becomes a path on its own. To reach more of the valley, preview a route from the hall. Only finished tiles count."},
+    roads={"Path tiles formed","path",function(s) return count(s.pathHistory) end,"Leave open ground for regular deliveries. Each tile counts once, even after its path grows over."},
     trees={"Protected trees","fir1",trees,"Count each mature tree within the radius of a rangers’ lodge once. Establish new woodland districts for more space."},
     sites={"Site workshops","crystal",function(s) return buildings(s,function(_,d) return d.site end) end,"Build on named deposits using the Sites tab of the map."},
     far={"Far bank buildings","bridge",function(s) return buildings(s,function(b) return s.map.tiles[b.k].far and b.type~="bridge" end) end,"Connect a bridge and build on the opposite shore."},

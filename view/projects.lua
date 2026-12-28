@@ -75,8 +75,7 @@ function M.projects(a)
     B.button(a,"roads",left+wide*.741,by,wide*.497,69,"Lantern Roads","chart")
     if goal and rows[goal].kind=="roads" then
         local row=rows[goal]
-        local leftToPlan=row.need-row.n-require("sim.pathbook").queued(s)
-        local status=leftToPlan>0 and C.units(leftToPlan,"tile").." to plan" or "Work ordered"
+        local status=C.units(row.need-row.n,"more tile")
         B.button(a,"pathbook",right+rw*.5,by,rw,70,"Path book  ·  "..status,"tool_road","gold")
     elseif goal then
         B.button(a,"objective:"..goal,right+rw*.5,by,rw,70,why,"next","green")

@@ -23,7 +23,7 @@ do
     p.stepFrom=W.center;p.px=0;p.py=.5
     p.k=p.path[3];p.at=4;p.pace=.5
     local last=p.path[4]
-    s.roads[last]=nil;W.change(s,last,0)
+    W.change(s,last,0)
     sample(s,p,0,0,.5)
     sample(s,p,1/6,0,1)
     sample(s,p,.5,1,1)
@@ -57,26 +57,13 @@ do
     assert(span.far==W.key(8,0) and W.railing(s.map,last,entry))
     assert(E.place(s,"hamlet",k,true))
     local hall=s.map.build[k]
-    local function lay(x,y)
-        local key=W.key(x,y)
-        if not s.map.build[key] then W.change(s,key,0);W.set_road(s,key,true) end
-    end
-    for x=1,5 do lay(x,0) end
-    lay(7,1)
-    local lane=assert(W.survey_path(s,entry,k,function(_,t)
-        if t.y>0 and not t.wet and t.x~=8 then return 1 end
-        if t.y>2 and not t.wet then return 1 end
-    end))
-    for _,v in ipairs(lane) do lay(W.xy(v)) end
     W.index(s)
-    assert(not s.map.roadsHome[k])
     local function aligned(path,prev)
         for _,q in ipairs(path) do assert(not W.railing(s.map,prev,q));prev=q end
     end
     aligned(assert(W.path(s,W.center,entry)),W.center)
-    local route=assert(G.paths.plan(s,W.center,entry))
-    aligned(route.steps,W.center)
-    assert(route.marks[span.far])
+    assert(not W.can_step(s.map,last,entry,entry))
+    assert(not W.can_step(s.map,last,entry+1,entry+1))
     hall.approach=nil;hall.journey=.5
     local p=s.people[1]
     p.k=last;p.path={entry};p.to=entry;p.at=1;p.pace=.1
@@ -86,8 +73,7 @@ do
     aligned(assert(s.map.roadsHome[k]),k)
     s=G.restore(G.pack(s))
     aligned(assert(s.map.roadsHome[k]),k)
-    W.set_road(s,entry,false);W.index(s)
-    assert(not s.map.roadsHome[k] and not H.ready(s,s.map.build[k]))
+    assert(H.ready(s,s.map.build[k]))
 end
 
 local a={}
@@ -101,7 +87,12 @@ for i=1,tonumber(arg[1]) or 26 do
     while s.map.tiles[from].wet do from=from-1 end
     while s.map.tiles[to].wet do to=to+1 end
     local p={id=i,k=from,sick=0,trait=1,freight=true}
-    for _,k in ipairs({from,to,r.near,r.far}) do W.set_road(s,k,true) end
+    local last=from
+    for _,k in ipairs(assert(W.path(s,from,to))) do
+        for _=1,24 do W.tread(s,last,k) end
+        last=k
+    end
+    W.paths_at_dawn(s)
     W.index(s)
     for _,goal in ipairs({to,from}) do
         local lastX,lastY

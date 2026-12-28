@@ -156,10 +156,9 @@ local function works(a,f,x,y,w)
             end
         else
             local b=sites[first]
-            local _,cost=W.depot(s,b.k)
             local total=b.produced and b.produced[f.id] or 0
             u:icon("cart",mid,y+378,73)
-            u:text(string.format("%.1f days to storage",cost/D.ticks),mid,y+441,22,B.gold,"bold")
+            u:text(B.depot_walk(s,b.k),mid,y+441,22,B.gold,"bold")
             u:text(total.." produced here",mid,y+481,20,B.sub)
         end
     elseif target and last-first==1 then

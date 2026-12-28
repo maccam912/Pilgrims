@@ -6,8 +6,8 @@ local B=require("view.widgets")
 local M={}
 local min,max,floor=math.min,math.max,math.floor
 local size=384
-local colors={"FFCB47","FFF3D4","97F58D","F58675"}
-local names={"Walked paths","Other paths","Worn grass","Kept clear"}
+local colors={"FFCB47","97F58D"}
+local names={"Paths","Footprints"}
 local function rgba(c)
     return string.char(tonumber(c:sub(1,2),16),tonumber(c:sub(3,4),16),tonumber(c:sub(5,6),16),255)
 end
@@ -18,7 +18,7 @@ for k,c in pairs({water="236F85",ford="72D5ED",wood="243E31",rock="636964",land=
     ink[k]=rgba(c)
 end
 local function collect(s,r)
-    local p={groups={{},{},{},{}},cells={}}
+    local p={groups={{},{}},cells={}}
     local x1,x2,y1,y2=0,0,0,0
     local function add(k,i)
         local x,y=W.xy(k)
@@ -29,10 +29,7 @@ local function collect(s,r)
         p.selected=p.selected or k
     end
     for _,v in ipairs(r.formed) do add(v.k,1) end
-    for _,v in ipairs(r.tracks) do add(v.k,v.n<0 and 4 or 3) end
-    for k in pairs(s.roads) do if not p.cells[k] then add(k,2) end end
-    table.sort(p.groups[2])
-    if not p.selected or p.cells[p.selected]==2 then p.selected=p.groups[2][1] end
+    for _,v in ipairs(r.tracks) do add(v.k,2) end
     if p.cells[r.highlight] then p.selected=r.highlight end
     local need=max(x2-x1,y2-y1)+5
     for _,n in ipairs({16,24,32,48,64,96,128}) do
@@ -46,17 +43,18 @@ end
 local function offset(center,n)
     return C.clamp(center-floor(n/2),-W.R,W.R+1-n)
 end
--- Each tile has a dark verge and four short joins to its neighbours.
+-- Draw the same actual links as the valley. Half of each diagonal lives
+-- in either tile. Plain terrain is still filled a whole run at a time.
 local function texture(s,p)
     local n=p.zoom and 12 or p.n
     local x,y=p.x,p.y
     if p.zoom then x,y=W.xy(p.zoom) end
     local x0,y0=offset(x,n),offset(y,n)
     local step=size/n
-    local inset=max(1,floor(step*.22))
     local rows={}
     for j=y0+n-1,y0,-1 do
-        local lo,mid,hi={},{},{}
+        local row={}
+        for py=1,step do row[py]={} end
         for i=x0,x0+n-1 do
             local k=W.key(i,j)
             local t,b=s.map.tiles[k],s.map.build[k]
@@ -65,21 +63,33 @@ local function texture(s,p)
                 t.kind=="ridge" and ink.rock or t.flavor>.5 and ink.grass or ink.land
             local fill=col or b and (k==W.center and ink.hall or G.data.building[b.type].beds and ink.house or ink.roof)
             local plain=base:rep(step)
-            local upper,line,lower=plain,plain,plain
-            if fill then
-                local function join(q)
-                    return col and (s.roads[q] or s.map.bridges[q]) and (s.roads[k] or s.map.bridges[k])
-                        and not W.railing(s.map,k,q)
+            if not fill then
+                for py=1,step do table.insert(row[py],plain) end
+            else
+                local links={}
+                if col then
+                    for _,d in ipairs(W.directions) do
+                        links[d]=W.link(s,k,k+d)>0 or s.map.bridges[k] and s.map.bridges[k+d] and math.abs(d)==1
+                    end
                 end
-                local band=fill:rep(step-2*inset)
-                local edge=base:rep(inset)
-                line=(join(k-1) and fill:rep(inset) or edge)..band..(join(k+1) and fill:rep(inset) or edge)
-                if join(k-W.N) then upper=edge..band..edge end
-                if join(k+W.N) then lower=edge..band..edge end
+                local radius=max(.6,step*(p.cells[k]==2 and .14 or .22))
+                for py=1,step do
+                    local line={}
+                    local v=(step+1)/2-py
+                    local dy=v>0 and W.N or -W.N
+                    for px=1,step do
+                        local u=px-(step+1)/2
+                        local dx=u>0 and 1 or -1
+                        local ax,ay=math.abs(u),math.abs(v)
+                        local painted=ax<=radius and ay<=radius or links[dx] and ay<=radius or
+                            links[dy] and ax<=radius or links[dx+dy] and math.abs(ax-ay)<=radius
+                        line[px]=painted and fill or base
+                    end
+                    table.insert(row[py],table.concat(line))
+                end
             end
-            lo[#lo+1]=lower;mid[#mid+1]=line;hi[#hi+1]=upper
         end
-        rows[#rows+1]=table.concat(lo):rep(inset)..table.concat(mid):rep(step-2*inset)..table.concat(hi):rep(inset)
+        for py=1,step do rows[#rows+1]=table.concat(row[py]) end
     end
     p.left=x0;p.top=y0;p.width=n;p.dirty=false
     return table.concat(rows)
@@ -164,9 +174,8 @@ function M.draw(a,x,y,w,h)
             end
         end
         local date=W.formed(s,key)
-        local label=date and "Formed "..C.date({day=date}) or p.cells[key]==2 and "No formation date"
-            or p.cells[key]==3 and (s.tracks[key]>=W.path_marks and "Forms at dawn"
-                or "Path forming   ·   "..floor(100*s.tracks[key]/W.path_marks).."%") or "Kept clear"
+        local label=date and "Formed "..C.date({day=date}) or p.cells[key]==1 and "Old path" or "Worn grass"
+        u:text(floor(W.bonus(s,s.tracks[key])*100+.5).."% faster",mid,by-211,28,B.green,"bold",nil,width)
         u:text((s.map.tiles[key].far and "Far bank" or "Home bank").."   ·   "..tx..", "..ty,mid,by-164,25,B.text,"bold",nil,width)
         u:text(label,mid,by-129,21,B.sub,"regular",nil,width)
         u:text("Tap a path or browse by colour.",mid,by-72,20,B.sub,"regular",nil,width)
@@ -174,7 +183,6 @@ function M.draw(a,x,y,w,h)
         B.button(a,"look:"..key,l+width*.74,by,width*.52,65,"Find","target","green")
     else
         u:wrap("Busy routes become paths as people walk them. Come back after a few days to see the first tracks.",mid,by-157,width-28,23,B.sub,"regular","center",4,29)
-        B.button(a,"road",mid,by,width-20,65,"Draw paths","path","green")
     end
 end
 return M

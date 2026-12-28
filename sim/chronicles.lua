@@ -120,7 +120,7 @@ book[6]={
         "The ringing above the work yard has stopped. Renew the tool chest with tempered edges and open another seam.",
         {B("mine",2),M("tools",110),A("tempering",1)},{tools=24,coal=25}),
     tale("The ore stairs","mine",
-        "The path out of the pit is too steep for a loaded wagon. Cut gentle steps and carry the stone to the new guild.",
+        "The path out of the pit is too steep for a loaded wagon. Keep the approaches clear and carry the stone to the new guild.",
         {H("artificers"),A("roads",80),M("ore",500)},{stone=102,plank=40,steel=25}),
     tale("Red shift","steelworks",
         "Two furnaces take turns heating the great crucible. A lesson in restraint keeps their thirst for ore from emptying the smithy.",

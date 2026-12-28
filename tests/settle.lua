@@ -1,7 +1,7 @@
 -- Develop an existing town using only player actions. Supply a late-game
 -- export with Heavy haulage and enough building stock for the chosen branch.
 local G=require("sim.game")
-local H,C,E,P,W,S=G.hamlets,G.core,G.work,G.paths,G.world,G.story
+local H,C,E,W,S=G.hamlets,G.core,G.work,G.world,G.story
 local L=H.land
 local s=require("tests.import")(assert(arg[1],"Supply a campaign from tests/progress.lua"))
 local kind=arg[2] or "claybank"
@@ -25,10 +25,9 @@ local mine=build(source.works,site)
 local needs=q.needs[2]
 local workshop=build(needs.maker,H.spot(s,b,needs.maker))
 local home=build("rowhouse",H.spot(s,b,"rowhouse"))
-local path=assert(P.plan(s,W.center,spot))
-assert(P.lay(s,path))
+local path=assert(W.path(s,W.center,spot))
 local first=s.day
-print(s.name,H.name(s,b),q.title,#path.steps.." steps",path.clear.." clearances",path.stairs.." passes")
+print(s.name,H.name(s,b),q.title,#path.." steps")
 local function export(suffix,camera)
     if output then
         local k=camera or b.k

@@ -1,15 +1,8 @@
 local G=require("sim.game")
-local W,E,P=G.world,G.work,G.paths
-local Play=require("tests.play")
+local W,E=G.world,G.work
 local count=tonumber(arg[1]) or 24
-local total,traced,far,clear,tiles,slowest=0,0,0,0,0,0
 local function bridge(s,y)
     return E.place(s,"bridge",W.key(math.floor(W.river(s,y)+.5),y),true)
-end
-local function npaths(s)
-    local n=0
-    for _ in pairs(s.roads) do n=n+1 end
-    return n
 end
 -- A store close by in a straight line can be a long walk. Compare
 -- against every actual route, including ties and a new crossing.
@@ -41,125 +34,138 @@ do
     W.index(s)
     check()
 end
-for i=1,count do
-    local s=G.new(i*6229,1+(i-1)%4,2,1+(i-1)%13)
-    for _,k in ipairs(s.map.sites) do
-        if s.map.tiles[k].far then assert(not P.plan(s,W.center,k));far=far+1 end
-    end
-    assert(bridge(s,0))
-    local same=npaths(s)
-    s.tech.roads=true;s.stock.tools=100
-    for _,k in ipairs(s.map.sites) do
-        total=total+1
-        local time=os.clock()
-        local p,why=P.plan(s,W.center,k)
-        slowest=math.max(slowest,os.clock()-time)
-        if p then
-            traced=traced+1
-            local last
-            for j,v in ipairs(p.steps) do
-                local t=s.map.tiles[v]
-                assert(t.kind~="ruin" and (t.kind~="ridge" or p.marks[v]=="steps"))
-                assert(not t.wet or s.map.bridges[v])
-                assert(not t.site or v==k or W.site_landing(s,v) and p.marks[v]=="reuse")
-                assert(not last or W.distance(v,last)==1)
-                last=v
+-- Independent Dijkstra search to check the A* cost on short trips.
+local function reference(s,a,b)
+    local frontier,seen={[a]=0},{}
+    while next(frontier) do
+        local k,cost=nil,math.huge
+        for q,d in pairs(frontier) do
+            if d<cost then k,cost=q,d end
+        end
+        if k==b then return cost end
+        frontier[k]=nil;seen[k]=true
+        for _,d in ipairs(W.directions) do
+            local q=k+d
+            if not seen[q] and W.can_step(s.map,k,q,b) then
+                local price=cost+W.step_cost(s,k,q)
+                if not frontier[q] or price<frontier[q] then frontier[q]=price end
             end
-            assert(last==k and p.marks[k]=="site")
-            assert(P.lay(s,p))
-            assert(npaths(s)==same+p.new and #s.orders==p.clear+p.stairs)
-            assert(not s.roads[k] and W.allowed(s,W.land.sites[s.map.tiles[k].site].works,k))
-            for _,o in ipairs(s.orders) do assert(o.pave) end
-            clear=clear+p.clear;tiles=tiles+p.add
-            assert(P.undo(s))
-            assert(npaths(s)==same and #s.orders==0 and s.stock.tools==100)
         end
     end
 end
-print(("Surveys %d/%d (%d blocked at first by water). %d new tiles, %d clearances, %.1f ms slowest"):format(traced,total,far,tiles,clear,1000*slowest))
-assert(traced==total)
-do
-    local s=G.new(6229)
-    local k=W.key(6,-11)
-    local p=assert(P.plan(s,W.center,k))
-    assert(p.stairs>0 and not P.lay(s,p))
-    s.tech.roads=true;s.stock.tools=0
-    p=assert(P.plan(s,W.center,k))
-    assert(not P.lay(s,p))
-    s.stock.tools=8
-    local q=W.key(5,-11)
-    assert(s.map.tiles[q].kind=="ridge")
-    p=assert(P.plan(s,k,q))
-    assert(p.stairs==1 and P.lay(s,p))
-    assert(s.stock.tools==7 and s.map.queue[q].pave)
-    Play.run(s,12)
-    assert(s.roads[q])
-    s=G.restore(G.pack(s))
-    assert(s.map.tiles[q].kind=="ridge" and not W.allowed(s,"cabin",q))
-    local tools=s.stock.tools
-    assert(P.undo(s) and s.stock.tools==tools)
-    assert(s.map.tiles[q].kind=="ridge" and not s.roads[q])
+local function close(a,b) assert(math.abs(a-b)<1e-7,a.." differs from "..b) end
+local function route(s,a,b)
+    local path,cost=W.path(s,a,b)
+    local back,other=W.path(s,b,a)
+    assert(path and back and #path==#back)
+    close(cost,other)
+    local prev,sum=a,0
+    for i,k in ipairs(path) do
+        assert(prev==back[#path-i+1] and W.can_step(s.map,prev,k,b))
+        assert(not s.map.build[k] or s.map.bridges[k] or k==b)
+        sum=sum+W.step_cost(s,prev,k)
+        prev=k
+    end
+    assert(prev==b)
+    close(sum,cost)
+    return path,cost
 end
-do
-    -- Plan over an existing gather order. Restoring then undoing should keep
-    -- both original work and unrelated walkways. Manual edits supersede undo.
+local function clearing()
     local s=G.new()
-    local tree=W.key(-4,0)
-    assert(E.mark(s,tree))
-    local p=assert(P.plan(s,W.center,tree))
-    assert(p.clear>0 and P.lay(s,p))
-    assert(s.map.queue[tree].pave)
-    s=G.restore(G.pack(s))
-    assert(s.map.queue[tree].pave)
-    local again=assert(P.plan(s,W.center,tree))
-    local ok,note,waiting=P.ready(s,again)
-    assert(not ok and note:find("unfinished") and waiting==tree and not P.lay(s,again))
-    assert(P.undo(s) and not s.map.queue[tree].pave)
-    assert(#s.orders==1)
-    assert(E.mark(s,tree,false))
-    local dest=W.key(2,1)
-    assert(P.lay(s,assert(P.plan(s,W.center,dest))))
-    assert(E.road(s,dest,false) and E.road(s,dest,true))
-    P.undo(s)
-    assert(s.roads[dest])
-    local land=W.key(0,2)
-    p=assert(P.plan(s,W.center,land))
-    W.change(s,land,-1)
-    assert(not P.lay(s,p) and #s.orders==0 and not s.roads[land])
-    -- Gather a tree by walking to it. The path must appear upon clearance.
-    local logs=s.stock.log
-    assert(P.lay(s,assert(P.plan(s,W.center,tree))))
-    assert(not s.roads[tree] and s.map.queue[tree].pave)
-    Play.run(s,5)
-    assert(s.roads[tree] and not s.map.queue[tree] and s.stock.log>=logs+7)
-    assert(P.undo(s) and not s.roads[tree] and not s.map.tiles[tree].kind)
+    for y=2,9 do for x=-14,-4 do W.change(s,W.key(x,y),0) end end
+    return s
 end
 do
-    local s=G.new()
-    local k=W.key(1,0)
-    E.place(s,"mine",k,true)
-    local first,second=W.key(2,0),W.key(2,1)
-    W.near(s,k,G.data.building.mine.radius,function(t)
-        if t.kind=="ore" then W.change(s,t.k,0) end
-    end)
-    for _,key in ipairs({first,second}) do s.map.tiles[key].kind="ore" end
-    assert(not P.plan(s,first,second))
-    assert(P.lay(s,assert(P.plan(s,W.center,first))))
-    assert(W.protected(s,second))
-    assert(not P.plan(s,W.center,second))
-    assert(not E.mark(s,second))
+    local s=clearing()
+    local a=W.key(-13,4)
+    for _,d in ipairs({1,-1,W.N,-W.N,W.N+1,W.N-1,-W.N-1,1-W.N}) do
+        local path,cost=route(s,a,a+d)
+        assert(#path==1)
+        close(cost,(math.abs(d)==1 or math.abs(d)==W.N) and 1 or math.sqrt(2))
+    end
+    local b=a+W.N+1
+    for _,side in ipairs({a+1,a+W.N}) do
+        assert(E.place(s,"cabin",side,true))
+        assert(not W.can_step(s.map,a,b,b))
+        local path,cost=route(s,a,b)
+        assert(#path==2 and cost==2)
+        assert(#route(s,a,side)==1)
+        assert(E.remove(s,side))
+        assert(#route(s,a,b)==1)
+        W.change(s,side,-1)
+        assert(#route(s,a,b)==2)
+        W.change(s,side,0)
+    end
+    -- With equal alternatives the return trip has to take the same side.
+    assert(E.place(s,"cabin",a+3,true))
+    local _,cost=route(s,a,a+7)
+    close(cost,reference(s,a,a+7))
+    local p=s.people[1]
+    p.k=a;p.trait=0
+    assert(not W.walk(s,p,b) and p.path[1]==b)
+    assert(E.place(s,"cabin",a+1,true))
+    assert(not W.walk(s,p,b) and p.path[1]==a+W.N)
+    while not W.walk(s,p,b) do assert(p.k==a+W.N) end
+    assert(W.wear(s,a,b)==0)
 end
 do
-    local s=G.new()
-    local k=W.key(2,-1)
-    assert(s.roads[k] and E.place(s,"cabin",k))
-    local p=assert(P.plan(s,W.center,k))
-    assert(p.add==0 and select(3,P.ready(s,p))==k)
-    assert(E.remove(s,k))
-    assert(s.roads[k] and select(2,P.ready(s,p))=="Already connected")
+    -- A longer, busier detour wins on time. Even a tiny new imprint
+    -- breaks an exact tie, including after both routes were cached.
+    local s=clearing()
+    local a=W.key(-13,5)
+    local b=a+8
+    local path,cost=route(s,a,b)
+    close(cost,8)
+    assert(path[1]==a+1)
+    local tie=a+W.N+2
+    local first=route(s,a,tie)[1]
+    local alternate=first==a+1 and a+W.N+1 or a+1
+    W.tread(s,a,alternate,true)
+    assert(route(s,a,tie)[1]==alternate)
+    for i=1,30 do
+        W.tread(s,a,a+W.N+1)
+        for k=a+1,b-2 do W.tread(s,k+W.N,k+W.N+1) end
+        W.tread(s,b,b+W.N-1)
+    end
+    path,cost=route(s,a,b)
+    assert(path[1]==a+W.N+1 and path[7]==b+W.N-1)
+    close(cost,(6+2*math.sqrt(2))/1.45)
+    close(cost,reference(s,a,b))
+    for i=1,120 do W.paths_at_dawn(s) end
+    close(select(2,route(s,a,b)),8)
 end
--- A pin is not a work order. Keep the only nearby rock out of suggested
--- harvests and automatic surveys, but allow an explicit manual harvest.
+do
+    -- A completely enclosed post needs an opening before crews can haul.
+    local s=clearing()
+    local k=W.key(-10,5)
+    local _,_,b=E.place(s,"cutter",k,true)
+    assert(not W.access_warning(s,"cabin",k+1))
+    for _,d in ipairs({1,-1,W.N,-W.N}) do assert(E.place(s,"cabin",k+d,true)) end
+    E.assign(s)
+    assert(not W.path(s,k,W.center) and b.wait=="No route to storage" and b.staff==0)
+    assert(E.remove(s,k-1))
+    assert(W.access_warning(s,"cabin",k-1):find("last open side"))
+    E.assign(s)
+    assert(W.path(s,k,W.center) and not b.wait and b.staff>0)
+end
+local total,far=0,0
+for i=1,count do
+    local s=G.new(i*6229,1+(i-1)%4,2,1+(i-1)%13)
+    for _,k in ipairs(s.map.sites) do
+        if s.map.tiles[k].far then assert(not W.path(s,W.center,k));far=far+1 end
+    end
+    assert(bridge(s,0))
+    local goal=W.key(-6,i%9-4)
+    for j=1,i%20 do W.tread(s,W.center,W.center-1) end
+    local _,cost=route(s,W.center,goal)
+    close(cost,reference(s,W.center,goal))
+    for _,k in ipairs(s.map.sites) do
+        route(s,W.center,k)
+        total=total+1
+    end
+end
+print(count,"maps matched Dijkstra.",total,"reversible site routes including",far,"across the river")
+-- Pins still protect the last local deposit from suggested harvests.
 for _,spec in ipairs({{3,"mine","ore"},{23,"quarry","stone"}}) do
     local seed,id,kind=unpack(spec)
     local s=G.new(seed,1,2)
@@ -169,29 +175,7 @@ for _,spec in ipairs({{3,"mine","ore"},{23,"quarry","stone"}}) do
     assert(W.pinned_outcrop(s)==first)
     local other=assert(G.outlook.nearest(s,kind))
     assert(other~=first)
-    local path,why=P.plan(s,W.center,first)
-    assert(not path and why:find("pinned"))
     assert(E.mark(s,other,true) and W.allowed(s,id,k))
     assert(E.mark(s,first,true) and not W.allowed(s,id,k))
     assert(E.mark(s,first,false) and W.allowed(s,id,k))
-    s.blueprint=nil
-    assert(P.plan(s,W.center,first))
 end
-if arg[2] then
-    local s=require("tests.import")(arg[2])
-    local k=W.key(47,-46)
-    local _,before=W.path(s,W.center,k)
-    local p=assert(P.plan(s,W.center,k))
-    assert(P.lay(s,p))
-    local days=0
-    local start=s.day
-    while #s.orders>0 and days<100 and not s.over do
-        Play.run(s,1)
-        days=days+1
-    end
-    local _,after=W.path(s,W.center,k)
-    print(("From the hall to (47, -46), %d path tiles, %d clearances, %d days, walking cost %.1f -> %.1f"):format(p.add,p.clear,s.day-start,before,after))
-    assert(not s.over and #s.orders==0 and after<before*.75)
-    for _,v in ipairs(p.steps) do assert(s.roads[v] or s.map.build[v]) end
-end
-print("Path work, undo, old orders, manual changes, save, harvest and mine protection passed")

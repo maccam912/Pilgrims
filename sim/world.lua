@@ -7,6 +7,7 @@ local R=64
 local N=2*R+1
 local W={R=R,N=N,center=R*N+R+1,land=Land}
 local floor,abs,min,max,sin,cos=math.floor,math.abs,math.min,math.max,math.sin,math.cos
+require("sim.paths").init(W)
 function W.key(x,y)
     if x < -R or x>R or y < -R or y>R then return 0 end
     return (y+R)*N+x+R+1
@@ -106,7 +107,6 @@ local function rebuild(s,t)
         elseif change>s.day then t.kind="sapling"; t.grows=change
         else t.kind="tree" end
     end
-    if s.roads[t.k] and t.base~="ridge" then t.kind=nil; t.grows=nil end
 end
 function W.reset_paths(s)
     local m=s.map
@@ -115,7 +115,7 @@ end
 -- Bridge decks run along X. Even at a bend, a dry tile beside the
 -- railing is not a landing. This also keeps parallel crossings separate.
 function W.railing(m,k,q)
-    return abs(k-q)==N and (m.bridges[k] or m.bridges[q])
+    return abs(k-q)~=1 and (m.bridges[k] or m.bridges[q])
 end
 -- A bridge apron can cross a reserved river site without paving over it.
 -- Once construction starts the yard takes over and must be finished first.
@@ -129,13 +129,15 @@ function W.change(s,k,new)
     local t=m.tiles[k]
     local old=t.kind
     s.changes[k]=new
-    if s.tracks and (s.tracks[k] or 0)>0 then s.tracks[k]=nil end
     rebuild(s,t)
     m.revision=m.revision+1
-    -- A sapling is as easy to cross as grass. A mature tree or an ore
-    -- outcrop changes both the route and the cost to the nearest store.
-    if old~=t.kind and (old=="tree" or t.kind=="tree" or old=="ore" or t.kind=="ore") then
+    -- Planting also closes diagonals whose *side* square changed.
+    if old~=t.kind then
+        W.clear_traffic(s,k)
         m.terrainChanges[#m.terrainChanges+1]=k
+        for _,p in ipairs(s.people) do
+            if p.path and p.path[p.at] then p.replan=true end
+        end
     end
 end
 function W.index(s)
@@ -162,11 +164,14 @@ function W.index(s)
             if d.store then m.stores[#m.stores+1]=b.k end
         end
     end
+    W.restore_traffic(s)
     for _,v in ipairs(s.orders) do m.queue[v.k]=v end
+    W.prune_traffic(s)
+    m.areas=nil
+    W.reset_paths(s)
     V.index(s,W)
     Outlands.index(s,W)
     m.revision=m.revision+1
-    W.reset_paths(s)
     -- Only live changes invalidate a journey. Restoring an unchanged
     -- map mid-shift must leave the saved route and progress alone.
     if live then
@@ -174,7 +179,7 @@ function W.index(s)
             local nextKey=p.path and p.path[p.at]
             if nextKey then p.replan=true end
             if p.drop then
-                local from=nextKey and (p.pace or 0)>0 and nextKey or p.k
+                local from=nextKey and (p.pace or 0)>0 and W.can_step(m,p.k,nextKey,p.to) and nextKey or p.k
                 p.drop=W.depot(s,from)
             end
         end
@@ -197,15 +202,19 @@ function W.restore(s)
         if t.kind=="ruin" then s.map.ruins[#s.map.ruins+1]=t.k end
     end
     W.index(s)
-    -- Replan only saved journeys that used a side entrance. Keep the
+    -- Replan saved journeys that now cross a blocked step. Keep the
     -- destination, cargo and job. The worker can resume from this tile.
     for _,p in ipairs(s.people or {}) do
+        if p.drop and not W.access(s,p.k,p.drop) and W.can_deliver(s,p.k) then
+            p.drop=W.depot(s,p.k)
+            p.replan=true
+        end
         if p.path and p.at then
             local k=p.k
             for i=p.at,#p.path do
                 local q=p.path[i]
-                if W.railing(s.map,k,q) then
-                    p.path=nil;p.at=nil;p.pace=0;p.stepFrom=nil
+                if not W.can_step(s.map,k,q,p.to) then
+                    p.path=nil;p.at=nil;p.pace=0;p.stepFrom=nil;p.edgeCost=nil
                     p.px,p.py=W.xy(p.k)
                     break
                 end
@@ -254,9 +263,9 @@ function W.tree_options(s,k,method)
             if (m.landings[q.k] or q.k==pinned) and not (clearcut and q.kind=="tree") then return end
             if q.kind=="tree" then trees[#trees+1]=q.k
             elseif not q.kind then
-                -- Leave worn lanes and ground marked Keep clear open.
+                -- Keep worn routes open until the grass grows back.
                 local marks=s.tracks[q.k] or 0
-                if marks>=0 and marks<W.faint_marks then empty[#empty+1]=q.k end
+                if marks<W.faint_marks then empty[#empty+1]=q.k end
             end
         end
     end)
@@ -402,6 +411,7 @@ end
 function W.allowed(s,id,k,method)
     local t=s.map.tiles[k]
     local b=D.building[id]
+    if not b then return false,"Choose a building" end
     if not t or abs(t.x)>=R or abs(t.y)>=R then return false,"Beyond the valley" end
     if s.map.build[k] then return false,"Already occupied" end
     if s.map.queue[k] then return false,"Work already ordered" end
@@ -412,80 +422,43 @@ function W.allowed(s,id,k,method)
     if t.wet then return false,"Choose dry land" end
     if t.far and not s.map.far then return false,"Build a bridge to cross" end
     if b and b.site and t.site~=b.site then return false,"Find a "..Land.sites[b.site].name:lower() end
-    if t.site and (not b or b.site~=t.site) and not (id=="road" and s.roads[k]) then
+    if t.site and b.site~=t.site then
         return false,"Reserved for a "..Land.sites[t.site].name:lower()
     end
-    if t.kind=="ridge" then
-        if id=="road" and s.roads[k] then return true,"Lift the steps" end
-        return false,id=="road" and "Use Connect to carve steps" or "Steep ridge"
-    end
+    if t.kind=="ridge" then return false,"Steep ridge" end
     if t.kind=="ruin" then return false,"Search the ruin first" end
     if t.kind=="stone" or t.kind=="ore" then return false,"Gather the rocks first" end
     if b and b.terrain=="bank" and not t.bank then return false,"Choose the riverbank" end
     if b and b.terrain=="far" and not t.far then return false,"Choose the far bank" end
-    if id=="road" then
-        if t.kind then return false,"Clear this tile first" end
-        return true,s.roads[k] and "Lift the path" or "Lay a path"
-    end
     local quality,note,trees,space=W.survey(s,k,id,nil,method)
     if quality==0 then return false,note end
     if t.kind=="tree" then note=(note~="" and note.." · " or "").."Clear tree" end
     return true,note~="" and note or "Open ground",quality,trees,space
 end
 
--- One daily work trip forms a path in 32 days, or 13 with Cobbled paths.
--- After discovery, wear lasts between less frequent deliveries too.
--- Two daily strolls still fade completely by the next dawn.
-W.path_marks=192
-W.faint_marks=32
-local cobbled=.409
-function W.road_cost(s) return s.tech.roads and cobbled or .55 end
--- Older paths and hand-laid tiles carry true. Paths worn into the ground
--- record the local day they formed. Both are traversable immediately.
-function W.formed(s,k)
-    local value=s.roads[k]
-    return type(value)=="number" and value or nil
+-- Travel weights are measured in open-ground tiles. Time estimates and
+-- movement both use half a tile per tick before personal modifiers.
+W.walk_speed=.5
+local delta=W.directions
+local diagonal=math.sqrt(2)
+local function octile(dx,dy)
+    return max(dx,dy)+(diagonal-1)*min(dx,dy)
 end
-function W.set_road(s,k,lay,day)
-    if lay then s.roads[k]=day or true; s.tracks[k]=nil
-    else s.roads[k]=nil; s.tracks[k]=-1 end
+local function lower_bound(a,b)
+    local x,y=W.xy(a)
+    local u,v=W.xy(b)
+    return octile(abs(x-u),abs(y-v))
 end
-local function tread(s,k,stroll)
-    if s.roads[k] or s.map.build[k] then return end
-    local t=s.map.tiles[k]
-    if t.kind or t.wet or t.site or s.map.queue[k] then return end
-    local n=s.tracks[k] or 0
-    if n<0 then return end
-    local wear=stroll and 1 or 8
-    if s.tech.roads then wear=stroll and .25 or 16 end
-    s.tracks[k]=n+wear
-end
-function W.paths_at_dawn(s)
-    local first
-    local fade=s.tech.roads and .5 or 2
-    for k,n in pairs(s.tracks) do
-        if n>=W.path_marks then
-            if W.allowed(s,"road",k) then
-                W.set_road(s,k,true,s.day)
-                if not first or k<first then first=k end
-            else s.tracks[k]=nil end
-        elseif n>0 then
-            s.tracks[k]=n>fade and n-fade or nil
-        end
-    end
-    -- Reprice all routes once, even when a whole lane opens together.
-    if first then W.index(s);s.reassign=true end
-    return first
-end
-
--- Cardinal movement uses a weighted A* search. Roads change actual travel time.
-local delta={1,-1,N,-N}
-local function stepcost(s,k,target)
+local rough={tree=1.44,ridge=4.4,ore=1.6,stone=1.6,ruin=1.6}
+function W.step_cost(s,a,b)
     local m=s.map
-    if s.roads[k] or m.bridges[k] then return W.road_cost(s) end
-    if m.build[k] and k~=target then return 2.9 end
-    local kind=m.tiles[k].kind
-    return kind=="tree" and 1.44 or kind=="ridge" and 4.4 or kind=="ore" and 1.6 or 1
+    if m.bridges[a] or m.bridges[b] then return W.road_cost(s) end
+    local n=W.wear(s,a,b)
+    local length=(abs(a-b)==1 or abs(a-b)==N) and 1 or diagonal
+    if n>0 then return length/(1+W.bonus(s,n)) end
+    -- Wilderness can be crossed on foot but never paved by walking.
+    -- Split the time between the two surfaces to keep costs symmetric.
+    return length*((rough[m.tiles[a].kind] or 1)+(rough[m.tiles[b].kind] or 1))*.5
 end
 -- Each search is synchronous. Reuse one scratch arena across all villagers
 -- and calendars. Positive marks belong to the open set, negative to closed.
@@ -519,12 +492,106 @@ local function pop(size)
     end
     return size
 end
-local function search(s,from,to,survey,legacy)
+-- Buildings are destinations, never shortcuts. A diagonal with two open
+-- sides cannot connect different four-way components. Label those once per
+-- layout to avoid searching the entire valley for every sealed-off job.
+local function areas(m)
+    local labels,queue={},{}
+    for k,t in ipairs(m.tiles) do
+        if abs(t.x)<R and abs(t.y)<R and (m.bridges[k] or not t.wet and not m.build[k]) then
+            labels[k]=0
+        end
+    end
+    for k=1,N*N do
+        if labels[k]==0 then
+            local at,last=1,1
+            labels[k]=k;queue[1]=k
+            while at<=last do
+                local a=queue[at]
+                at=at+1
+                for i=1,4 do
+                    local b=a+delta[i]
+                    if labels[b]==0 and not W.railing(m,a,b) then
+                        labels[b]=k
+                        last=last+1;queue[last]=b
+                    end
+                end
+            end
+        end
+    end
+    -- A front door may touch multiple areas, but doesn't join them.
+    local doors={}
+    for k in pairs(m.build) do
+        if not m.tiles[k].wet then
+            local near={}
+            for i=1,4 do
+                local q=k+delta[i]
+                if labels[q] and not W.railing(m,k,q) then near[labels[q]]=true end
+            end
+            doors[k]=near
+        end
+    end
+    m.areas,m.doors=labels,doors
+end
+function W.access(s,a,b)
     local m=s.map
-    local tiles,bridges,build,roads=m.tiles,m.bridges,m.build,s.roads
-    if not tiles[to] or tiles[to].wet and not bridges[to] then return nil,1e6 end
+    if a==b then return true end
+    if not m.areas then areas(m) end
+    local x,y=m.areas[a],m.areas[b]
+    if x and y then return x==y end
+    if x then return m.doors[b] and m.doors[b][x] end
+    if y then return m.doors[a] and m.doors[a][y] end
+    if m.doors[a] and m.doors[b] then
+        if W.distance(a,b)==1 then return true end
+        for region in pairs(m.doors[a]) do if m.doors[b][region] then return true end end
+    end
+    return false
+end
+function W.can_deliver(s,k)
+    for _,store in ipairs(s.map.stores) do
+        if W.access(s,k,store) then return true end
+    end
+    return false
+end
+-- Warn while previewing a site. A player can still choose to build,
+-- for example when replacing another building beside the same door.
+function W.access_warning(s,id,k)
+    local m=s.map
+    if id=="bridge" then
+        local span=W.span(s,k)
+        if m.build[span.near] or m.build[span.far] then return "Building on a landing" end
+        return
+    end
+    if m.landings[k] then return "Blocks a bridge landing" end
+    if not m.areas then areas(m) end
+    local exit=false
+    for i=1,4 do
+        local q=k+delta[i]
+        if m.areas[q] then exit=true end
+        if m.doors[q] then
+            local other=false
+            for j=1,4 do
+                local side=q+delta[j]
+                if side~=k and m.areas[side] and not W.railing(m,q,side) then other=true;break end
+            end
+            if not other then return "Blocks the last open side of the "..D.building[m.build[q].type].name:lower() end
+        end
+    end
+    if not exit then return "No open ground beside this site" end
+end
+-- A* with an admissible octile heuristic. Always search from the lower
+-- key, so a tied return journey follows the same bends in reverse.
+local function search(s,from,to)
+    local m=s.map
+    local tiles=m.tiles
+    local reverse=from>to
+    if reverse then from,to=to,from end
+    local a,b=tiles[from],tiles[to]
+    if not a or not b or a.wet and not m.bridges[from] or b.wet and not m.bridges[to]
+        or not m.far and a.far~=b.far then return nil,1e6 end
     if from==to then return {},0 end
-    local tx,ty=W.xy(to)
+    if not W.access(s,from,to) then return nil,1e6 end
+    local tx,ty=b.x,b.y
     local pace=W.road_cost(s)
     epoch=epoch+1
     local pass=epoch
@@ -535,38 +602,31 @@ local function search(s,from,to,survey,legacy)
         local k=heap[1]
         if k==to then
             local result={}
-            local n=0
-            while k~=from do n=n+1;k=prior[k] end
-            k=to
-            for i=n,1,-1 do result[i]=k;k=prior[k] end
+            while k~=from do
+                result[#result+1]=reverse and prior[k] or k
+                k=prior[k]
+            end
+            if not reverse then
+                for i=1,floor(#result/2) do
+                    local j=#result-i+1
+                    result[i],result[j]=result[j],result[i]
+                end
+            end
             return result,dist[to]
         end
         size=pop(size)
         if marks[k]~=-pass then
             marks[k]=-pass
             local cost=dist[k]
-            for i=1,4 do
+            for i=1,8 do
                 local q=k+delta[i]
                 local mark=marks[q]
-                if mark~=-pass then
-                    local t=tiles[q]
-                    if t and abs(t.x)<R and abs(t.y)<R and (not t.wet or bridges[q])
-                        and (legacy or not W.railing(m,k,q)) then
-                        local kind=t.kind
-                        local step
-                        if survey then
-                            step=survey(q,t,k~=from and k-prior[k]~=delta[i])
-                        else
-                            step=(roads[q] or bridges[q]) and pace or
-                                build[q] and q~=to and 2.9 or kind=="tree" and 1.44 or
-                                kind=="ridge" and 4.4 or kind=="ore" and 1.6 or 1
-                        end
-                        local nextcost=step and cost+step
-                        if nextcost and (mark~=pass or nextcost<dist[q]) then
-                            marks[q]=pass;dist[q]=nextcost;prior[q]=k
-                            local d=nextcost+(abs(t.x-tx)+abs(t.y-ty))*cobbled
-                            size=push(size,q,d)
-                        end
+                if mark~=-pass and W.can_step(m,k,q,to) then
+                    local nextcost=cost+W.step_cost(s,k,q)
+                    if mark~=pass or nextcost<dist[q]-1e-10 then
+                        marks[q]=pass;dist[q]=nextcost;prior[q]=k
+                        local t=tiles[q]
+                        size=push(size,q,nextcost+octile(abs(t.x-tx),abs(t.y-ty))*pace)
                     end
                 end
             end
@@ -613,7 +673,7 @@ local function find_workshop(s,id,wood,method)
             local cost,t=dist[k],m.tiles[k]
             local pin=s.blueprint
             local wear=s.tracks[k] or 0
-            local lane=s.roads[k] or wear>=W.faint_marks or wear<0
+            local lane=s.roads[k] or wear>=W.faint_marks
             if not (pin and pin.k==k and pin.id~=id) and not (wood and lane) then
                 local ok,_,quality,trees,space=W.allowed(s,id,k,method)
                 if ok and planting then
@@ -637,16 +697,14 @@ local function find_workshop(s,id,wood,method)
                     end
                 end
             end
-            -- The return trip enters k, not its predecessor. Walking
-            -- into the destination store has no through-building cost.
-            local nextcost=cost+stepcost(s,k,cost==0 and k or nil)
-            for i=1,4 do
+            for i=1,8 do
                 local q=k+delta[i]
-                local v=m.tiles[q]
-                if marks[q]~=-pass and (marks[q]~=pass or nextcost<dist[q]) and v and
-                    abs(v.x)<R and abs(v.y)<R and (not v.wet or m.bridges[q]) and not W.railing(m,k,q) then
-                    marks[q]=pass;dist[q]=nextcost
-                    size=push(size,q,nextcost)
+                if marks[q]~=-pass and W.can_step(m,k,q) then
+                    local nextcost=cost+W.step_cost(s,k,q)/W.walk_speed
+                    if marks[q]~=pass or nextcost<dist[q] then
+                        marks[q]=pass;dist[q]=nextcost
+                        size=push(size,q,nextcost)
+                    end
                 end
             end
         end
@@ -664,21 +722,15 @@ function W.find_wood(s,id,method)
     assert(D.building[id].terrain=="wood")
     return find_workshop(s,id,true,method)
 end
--- Survey costs must be at least .409, the lower bound in the heuristic.
--- Surveys never populate the walking cache.
-function W.survey_path(s,from,to,weight,legacy)
-    return search(s,from,to,weight,legacy)
-end
--- Only an expanded square or one of its four neighbours could have
--- affected the search. The cheapest step is .409, so even a perfectly
--- straight road via a distant change cannot reach that part of the map
--- within the old cost. Include one step on each side for the neighbours.
+-- Only changes within the old cost bound can improve a route. Include
+-- extra room for an affected diagonal or a change beside a corner.
+local fastest=1/1.6
 local function affected(changes,cache,from,to,cost)
     if cache.checked==#changes then return false end
-    local radius=cost/cobbled+2.000001
+    local radius=cost/fastest+3
     for i=cache.checked+1,#changes do
         local tile=changes[i]
-        if W.distance(from,tile)+(to and W.distance(tile,to) or 0)<=radius then return true end
+        if lower_bound(from,tile)+(to and lower_bound(tile,to) or 0)<=radius then return true end
     end
     cache.checked=#changes
 end
@@ -701,7 +753,7 @@ function W.depot(s,k)
     -- be across the valley. Still resolve exact ties in building order.
     local nearest,distance=nil,1e6
     for _,a in ipairs(m.stores) do
-        local d=W.distance(k,a)
+        local d=lower_bound(k,a)
         if d<distance then nearest,distance=a,d end
     end
     local bound=1e6
@@ -712,7 +764,7 @@ function W.depot(s,k)
     local goal,cost=W.center,1e6
     local pace=W.road_cost(s)
     for _,a in ipairs(m.stores) do
-        local lower=W.distance(k,a)*pace
+        local lower=lower_bound(k,a)*pace
         if lower<=math.min(cost,bound)+1e-7 then
             local length=bound
             if a~=nearest then
@@ -735,31 +787,33 @@ function W.walk(s,p,goal,stroll)
         -- corners until then. Never splice into a shared cached path.
         p.replan=nil
         local edge=p.path and p.path[p.at]
-        if edge and (p.pace or 0)>0 and (goal==p.to or goal==p.drop) then
+        if edge and (p.pace or 0)>0 and (goal==p.to or goal==p.drop) and W.can_step(s.map,p.k,edge,goal) then
             local tail=W.path(s,edge,goal)
             if tail then
                 local route={edge}
                 for i,k in ipairs(tail) do route[i+1]=k end
                 p.path=route;p.to=goal;p.at=1
-            end
+            else p.path=nil end
         else
             p.path=nil
         end
     end
-    if p.k==goal then p.path=nil; p.to=nil; p.pace=0; return true end
+    if p.k==goal then p.path=nil; p.to=nil; p.pace=0; p.edgeCost=nil; return true end
     if p.to~=goal or not p.path then
         p.path=W.path(s,p.k,goal)
-        p.at=1; p.to=goal; p.pace=0
+        p.at=1; p.to=goal; p.pace=0; p.edgeCost=nil
     end
     if not p.path then return false end
-    p.pace=(p.pace or 0)+(s.map.era and s.map.era.pace or 1)*(p.trait==1 and 1.2 or 1)*(p.sick>0 and .71 or 1)*(p.freight and 1.95 or 1)*(1+.16*(s.benefits and s.benefits.pace or 0))
+    p.pace=(p.pace or 0)+W.walk_speed*(s.map.era and s.map.era.pace or 1)*(p.trait==1 and 1.2 or 1)*(p.sick>0 and .71 or 1)*(p.freight and 1.95 or 1)*(1+.16*(s.benefits and s.benefits.pace or 0))
         *(W.neighbour(s,p,"Wild") and 1.18 or 1)
     while p.path[p.at] do
         local k=p.path[p.at]
-        local cost=stepcost(s,k,goal)
-        if p.pace<cost then break end
-        p.pace=p.pace-cost; p.k=k; p.at=p.at+1
-        tread(s,k,stroll)
+        -- A second walker can improve this edge mid-stride. Keep the
+        -- first walker's fraction steady until they reach the next tile.
+        local cost=p.edgeCost or W.step_cost(s,p.k,k)
+        if p.pace<cost then p.edgeCost=cost;break end
+        W.tread(s,p.k,k,stroll)
+        p.pace=p.pace-cost; p.k=k; p.at=p.at+1; p.edgeCost=nil
     end
     return p.k==goal
 end
@@ -768,7 +822,7 @@ function W.position(s,p)
     if p.path and p.path[p.at] then
         local k=p.path[p.at]
         local dx,dy=W.xy(k)
-        local f=min(1,p.pace/stepcost(s,k,p.to))
+        local f=min(1,p.pace/(p.edgeCost or W.step_cost(s,p.k,k)))
         x=x+(dx-x)*f; y=y+(dy-y)*f
     end
     return x,y

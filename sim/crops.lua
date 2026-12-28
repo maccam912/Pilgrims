@@ -133,7 +133,7 @@ function F.risk(s,b)
     if b.want==0 then return true end
     local _,walk=W.depot(s,b.k)
     local trips=max(0,4-floor(b.harvest*5+.0001))
-    local labour=(1-b.harvest)*7.2+trips*walk*2/12
+    local labour=(1-b.harvest)*7.2+trips*walk*2/(D.ticks*W.walk_speed)
     local growth=b.type=="field" and (1-b.growth)*F.days[b.crop] or 0
     return ceil(growth+labour/b.want)>=left or b.staff==0 and growth<.01 and left<=7
 end

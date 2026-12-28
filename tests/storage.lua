@@ -201,7 +201,10 @@ do
         assert(G.work.place(town,order[1],G.world.key(order[2],order[3])))
         G.work.assign(town)
     end
-    run(town,92)
+    -- The longer walk delays both the first fish and the last ore.
+    run(town,60)
+    assert(G.work.staff(town,town.map.bytype.fish[1],1))
+    run(town,40)
     local smith=town.map.bytype.smith[1]
     assert(not town.reassign and smith.staff==1 and G.work.block(town,smith))
     town.archives[2]=G.localstate(G.new(6001,2,2,2))
@@ -211,10 +214,10 @@ do
     local visited=assert(M.load(2))
     assert(R.visit(visited,2));assert(R.visit(visited,1))
     for _,v in ipairs({loaded,visited}) do same(G.localstate(town),G.localstate(v)) end
-    run(town,832)
+    run(town,824)
     assert(#town.people==12 and town.deaths==0)
     for _,v in ipairs({loaded,visited}) do
-        run(v,832)
+        run(v,824)
         same(G.localstate(town),G.localstate(v))
     end
 end

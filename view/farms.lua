@@ -58,8 +58,7 @@ local function land(a,x,y,w,k)
     local last=b.past and C.amount(b.past_crop,b.past) or "No record"
     B.choices(u,x+6,y+374,"Last year",last,w-12)
     B.line(u,mid,y+411,w)
-    local _,walk=W.depot(s,b.k)
-    local note=string.format("%.1f days to storage",walk/12)
+    local note=B.depot_walk(s,b.k)
     local rem=72-s.day%96
     if sow and sow>0 then note=sowing_note(s,b,sow,r)
     elseif sow==0 then note="Next spring   ·   "..D.item[b.next_crop].name

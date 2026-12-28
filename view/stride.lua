@@ -4,6 +4,9 @@ local W=require("sim.world")
 local abs,floor,min,max=math.abs,math.floor,math.min,math.max
 local M={}
 
+local function length(dx,dy)
+    return math.sqrt(dx*dx+dy*dy)
+end
 function M.sample(s,p,f)
     local x,y=W.position(s,p)
     local px,py=p.px or x,p.py or y
@@ -20,25 +23,36 @@ function M.sample(s,p,f)
     while first>1 and path[first-1]~=from do first=first-1 end
     local ox,oy=W.xy(from)
     local kx,ky=W.xy(p.k)
-    local finish=p.at-first+abs(x-kx)+abs(y-ky)
-    local start=abs(px-ox)+abs(py-oy)
+    local finish=length(x-kx,y-ky)
+    local start=length(px-ox,py-oy)
     if start>0 and path[first] then
         local nx,ny=W.xy(path[first])
-        -- On reassignment, finish retracing the abandoned edge before
-        -- starting down the new one.
-        if (nx-ox)*(px-ox)+(ny-oy)*(py-oy)<=0 then start=-start end
+        -- On reassignment retrace the old edge to the turn, including
+        -- changes from a diagonal to one of its two neighbouring axes.
+        if (nx-ox)*(px-ox)+(ny-oy)*(py-oy)<=0 or
+            abs((nx-ox)*(py-oy)-(ny-oy)*(px-ox))>1e-6 then start=-start end
+    end
+    local ax,ay=ox,oy
+    for i=first,p.at-1 do
+        local nx,ny=W.xy(path[i])
+        finish=finish+length(nx-ax,ny-ay)
+        ax,ay=nx,ny
     end
     local pos=start+(finish-start)*f
     if pos<0 then
         return ox+(ox-px)*pos/(-start),oy+(oy-py)*pos/(-start),ox-px,oy-py,first
     end
-    local i=first+floor(pos)
-    if i>=p.at and not path[i] then i=i-1 end
-    if i<first or not path[i] then return x,y,dx,dy,p.at end
-    if i>first then ox,oy=W.xy(path[i-1]) end
-    local nx,ny=W.xy(path[i])
-    local t=pos-(i-first)
-    return ox+(nx-ox)*t,oy+(ny-oy)*t,nx-ox,ny-oy,i
+    for i=first,min(p.at,#path) do
+        local nx,ny=W.xy(path[i])
+        local d=length(nx-ox,ny-oy)
+        if pos<d or i==#path or i==p.at then
+            local t=min(1,pos/d)
+            return ox+(nx-ox)*t,oy+(ny-oy)*t,nx-ox,ny-oy,i
+        end
+        pos=pos-d
+        ox,oy=nx,ny
+    end
+    return x,y,dx,dy,p.at
 end
 
 -- Interpolate the same stance at either end of a step. Stop outside
@@ -65,12 +79,13 @@ local function stance(s,x,y,lane)
 end
 function M.view(a,s,p)
     local x,y,dx,dy=M.sample(s,p,min(1,a.part or 1))
-    local ix,iy=floor(x),floor(y)
+    -- Use the actual two corners on the rising diagonal.
+    local ix,iy=floor(x),dy*dx<0 and math.ceil(y) or floor(y)
     local lane=((p.id*147)%19-9)*.015
     local u,v=stance(s,ix,iy,lane)
     if ix~=x or iy~=y then
-        local nx,ny=stance(s,math.ceil(x),math.ceil(y),lane)
-        local f=max(x-ix,y-iy)
+        local nx,ny=stance(s,math.ceil(x),dy*dx<0 and floor(y) or math.ceil(y),lane)
+        local f=max(x-ix,abs(y-iy))
         u=u+(nx-u)*f
         v=v+(ny-v)*f
     end
@@ -85,7 +100,7 @@ function M.trail(a,p,project)
     local x,y,_,_,i=M.sample(s,p,min(1,a.part or 1))
     if not i or not path[i] then return end
     local first=i
-    local rest=abs(x-s.map.tiles[path[i]].x)+abs(y-s.map.tiles[path[i]].y)
+    local rest=max(abs(x-s.map.tiles[path[i]].x),abs(y-s.map.tiles[path[i]].y))
     if rest<.001 then first=first+1 end
     if first>#path then return end
     local lane=((p.id*147)%19-9)*.015
