@@ -8,6 +8,9 @@ local function opening(s,event)
     end
     local pier=s.map.bytype.fish and s.map.bytype.fish[1]
     if pier and pier.want==1 then assert(E.staff(s,pier,1)) end
+    -- Keep the same households for all 48 readings even on maps where
+    -- winter deliveries fall short. Fill the last fishing post if needed.
+    if s.day>=48 and pier and pier.want==2 and C.days(s)<1 then assert(E.staff(s,pier,1)) end
 end
 local maps=tonumber(arg[1]) or 4
 for i=1,maps do

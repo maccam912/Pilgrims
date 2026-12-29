@@ -29,17 +29,20 @@ function P.init(W)
         local t=s.map.tiles[k]
         return open(s.map,k) and abs(t.x)<W.R and abs(t.y)<W.R and (not t.far or s.map.far)
     end
+    -- Every plot has a narrow walkable edge, even during construction.
+    function W.walkable(m,k)
+        local t=m.tiles[k]
+        return t and abs(t.x)<W.R and abs(t.y)<W.R and (not t.wet or m.bridges[k])
+    end
     -- Open both sides of the corner, even for a diagonal into a door.
     -- A deck can only be entered and left at its two landings.
-    function W.can_step(m,a,b,goal)
-        local t=m.tiles[b]
-        if not t or abs(t.x)>=W.R or abs(t.y)>=W.R or t.wet and not m.bridges[b] then return false end
-        if m.build[b] and not m.bridges[b] and b~=goal then return false end
+    function W.can_step(m,a,b)
+        if not W.walkable(m,a) or not W.walkable(m,b) then return false end
         local d=b-a
         if abs(d)==1 then return true end
         if abs(d)==N then return not W.railing(m,a,b) end
         if abs(d)~=N-1 and abs(d)~=N+1 then return false end
-        local u=m.tiles[a]
+        local u,t=m.tiles[a],m.tiles[b]
         if u.wet or t.wet or u.kind or t.kind or u.site or t.site then return false end
         local side=d>0 and N or -N
         return open(m,a+side) and open(m,b-side)
@@ -57,7 +60,7 @@ function P.init(W)
     local function markable(s,a,b)
         local m=s.map
         local left,right=open(m,a),open(m,b)
-        return (left and (right or m.build[b]) or right and m.build[a]) and W.can_step(m,a,b,b)
+        return (left and (right or m.build[b]) or right and m.build[a]) and W.can_step(m,a,b)
     end
     function W.tread(s,a,b,stroll)
         if not markable(s,a,b) then return end

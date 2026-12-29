@@ -269,12 +269,16 @@ for i=1,count do
     for j,t in ipairs(s.map.tiles) do
         if math.max(math.abs(t.x),math.abs(t.y))<W.R and not t.wet then
             assert(not not front[j]==not t.far,("map %s at %d,%d"):format(s.seed,t.x,t.y))
+            assert(W.access(s,W.center,j)==not t.far)
         end
     end
     local y=i%63-31
     local k=W.key(math.floor(W.river(s,y)+.5),y)
     E.place(s,"bridge",k,true)
     local all,n=reachable(s,W.center)
+    for j in ipairs(s.map.tiles) do
+        assert(not not W.access(s,W.center,j)==not not all[j])
+    end
     dry=dry+n
     local initial=table.concat(s.map.sites,",")
     for _,kind in ipairs(W.land.types) do

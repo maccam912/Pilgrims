@@ -103,6 +103,12 @@ end
 for i=1,24 do
     if s.event then assert(S.choose(s,0)) end
     local topup=O.meal(s)
+    -- A later delivery can exhaust the silver from selling herbs. Trade
+    -- spare timber only when the next meal cannot be covered.
+    if topup.after<100 then
+        assert(S.trade(s,"log",10,false))
+        topup=O.meal(s)
+    end
     if topup.id then assert(S.trade(s,topup.id,topup.count,true)) end
     P.run(s,1)
     assert(s.fed==1 and s.deaths==0)

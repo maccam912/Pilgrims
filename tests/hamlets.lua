@@ -90,16 +90,21 @@ for _,kind in ipairs(W.land.types) do
         day(s);day(s)
         assert(b.journey and not H.sign(s,b,0) and not E.remove(s,b.k))
         local phase=b.journey
-        -- Close the four hall entrances, then reopen one. Even if
-        -- diagonal ground is clear beyond the ring the cart must wait.
+        -- Build around the hall mid-trip. Reprice the route, keep the
+        -- cart moving, then finish delivery without opening a gap.
+        local open=b.cartPath.cost
         for i=1,4 do assert(E.place(s,"cabin",W.center+W.directions[i],true)) end
+        local crowded=b.cartPath.cost
+        assert(crowded>open and b.journey==phase)
+        assert(math.abs(crowded-select(2,W.path(s,b.k,W.center)))<1e-6)
         day(s)
-        assert(not s.map.roadsHome[b.k] and b.journey==phase and s.stock.coin==sign)
+        assert(math.abs(b.journey-phase-4/crowded)<1e-6 and s.stock.coin==sign)
+        phase=b.journey
         s=G.restore(G.pack(s));b=s.map.build[b.k]
-        assert(b.journey==phase and not s.map.roadsHome[b.k])
-        assert(E.remove(s,gap) and s.map.roadsHome[b.k])
+        assert(b.journey==phase and s.map.roadsHome[b.k].cost==crowded)
         for i=1,40 do day(s) end
         assert(not b.journey and b.sales[index]==1 and s.stock.coin==sign+q.gift.coin)
+        assert(E.remove(s,gap) and s.map.roadsHome[b.k])
         assert(not H.demand(s,src.k,q.needs[1].id))
         assert(H.sign(s,b,3-index))
         assert(H.delay(s,b)>0)
@@ -138,4 +143,4 @@ E.assign(s)
 assert(H.demand(s,src.k,"roots"))
 local left=H.collect(s,src.k,{roots=5})
 assert(left.roots==3 and s.stock.roots==498 and b.bundles.roots==2)
-print(total.." patrons, 144 loads. Checked local output, blocked halls, restarts, reserves, tiers and changes of patron.")
+print(total.." patrons, 144 loads. Checked local output, enclosed halls, restarts, reserves, tiers and changes of patron.")

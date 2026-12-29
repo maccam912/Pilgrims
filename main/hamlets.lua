@@ -82,7 +82,7 @@ function M.act(a,action,n)
                 if not a.bulletin and not a.bad then a.flash=0 end
             else
                 a:inspect(b.k)
-                a:toast("Leave a way out of both halls and keep the bridge landings open.",true)
+                a:toast("The cart needs a bridge to reach town.",true)
             end
         elseif action=="patron" then sign(a,b,n) end
     end

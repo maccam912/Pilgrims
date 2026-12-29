@@ -32,7 +32,7 @@ local topics={
         "Visitors need spare beds. Healthy households can raise children when morale and supplies allow. At twelve, children can join the workforce.",
         "Tap the heart to see what affects morale. Despair drives people away. Adjust meals, warmth and shifts or invest in baths, markets and a tavern."}},
     {"Beyond","camp","Beyond the river",{
-        "Make planks at a sawmill. Choose a bridge and tap the river to see both landings. One order spans the channel. Leave the landings open for travellers.",
+        "Make planks at a sawmill. Choose a bridge and tap the river to see both landings. One order spans the channel. Open landings make crossings quicker.",
         "A trail camp sends two healthy adults out of the valley. Take care not to send the last farmers at harvest. Returning parties bring silver, goods and discoveries.",
         "Follow the charter to raise a beacon on the far bank. The valley continues after the beacon is lit. Keep a balance of homes, food and newcomers."}},
     {"Deposits","crystal","Find the right ground",{
@@ -84,7 +84,7 @@ local topics={
         "An automatic production target rises for an order. Manual limits and stored reserves still apply. Keep inputs flowing. Make room in a full storehouse by trading or sending cargo.",
         "The town keeps 18 days of food and a small supply of firewood, tools, coats and herbs. When the season ends you get paid for a full order. Incomplete orders return their stock."}},
     {"Paths","path","Across the valley",{
-        "People choose the quickest walk. They can cross open ground diagonally, but need room on both sides of a corner. Leave a way out of each building.",
+        "People take the quickest route. They can squeeze past fields and buildings to reach a surrounded plot. Diagonal steps need space on both sides of the corner.",
         "Each crossing makes the next a little quicker. A busy dirt path is up to 45% faster than grass. Cobbled paths form sooner and reach 60%.",
         "Open the Path book to see footprints and new paths. Tap a trail to check its speed. Quiet routes fade back to grass."}},
     {"Supply","tool_stores","Read a production chain",{
@@ -112,8 +112,8 @@ local topics={
         "An agreement takes new local goods above stock targets. Workers still respect reserves and keep twelve days of food. Only what stays in town can count for a guild order.",
         "Pay attention to the weather. A sun pan needs warmth and dry skies. Use the second recipe to make salt with firewood through winter."}},
     {"Carts","cart","Bring the load home",{
-        "Carts find their own way to town. Leave the halls and bridge landings accessible. Repeated journeys wear in faster paths.",
-        "A loaded wagon covers four tiles of open ground a day. Follow cart keeps it in sight. Drag away to leave. If the cart stops, check for blocked entrances.",
+        "Carts find their own way to town. They slow down as they pass between buildings. Repeated journeys on open ground wear in faster paths.",
+        "A loaded wagon covers four tiles of open ground a day. Follow cart keeps it in sight. Drag away to leave.",
         "Payment arrives when the cart reaches town. The next order opens a year after departure. End an agreement between trips to reclaim any goods already packed."}},
     {"Lessons","gearworks","Trade secrets",{
         "After three loads for one patron, workshops in this valley receive extra goods every fourth batch. Twelve loads improve that to every second batch. See the bonus on the Supply page.",

@@ -285,7 +285,9 @@ local function tools(a)
                     if item and text~="Open ground" then shortfall=why else text=why end
                 else
                     warning=W.access_warning(s,id,a.sel)
-                    if warning then text=warning end
+                    if warning then
+                        text=id=="field" and text.."\n"..warning or warning
+                    end
                 end
             end
         end
@@ -304,7 +306,7 @@ local function tools(a)
         u:text(title,x+166,y-20,29,B.light,"serif","left",costWidth)
         B.cost(u,d.cost,x+166,y+19,costWidth,31,s)
         u:rect(left-20,y,1.5,70,B.edge,.81)
-        local color=warning and B.red or ok and B.green or shortfall and B.text or a.sel and B.red or B.sub
+        local color=warning and B.brass or ok and B.green or shortfall and B.text or a.sel and B.red or B.sub
         u:wrap(text,left,y-(shortfall and 25 or 12),width,22,color,"bold","left",2,25)
         if shortfall then u:text(shortfall,left,y+25,20,B.red,"bold","left",width) end
         if id=="hamlet" then B.button(a,"hamlet_map",x+w-236,y,60,66,false,"tool_map","select")
@@ -473,10 +475,10 @@ local function inspector(a)
             floor(s.stock[reserved]-need).." to free "..C.amount(reserved,need).."."
     end
     if wait=="No route to storage" then
-        desc="Leave a gap beside the workplace and a way through to a store. Check both landings if workers cross a bridge."
+        desc="Build a store on this bank or finish a bridge to storage across the river."
     end
     if delivery then
-        desc=stopped and "The cart will resume when the way reopens. Check both halls and the bridge landings."
+        desc=stopped and "The cart will resume when a bridge connects the two banks."
             or "Carts cover four tiles a day on grass and travel faster on busy trails. Payment arrives at the settlers' hall."
     end
     if not b.done and d.beds and b.staff==0 then
@@ -503,7 +505,7 @@ local function inspector(a)
                     break
                 elseif s.map.build[k] then
                     obstacle,visit=k,"View landing"
-                    desc="A building occupies the "..side.." landing. Travellers need an open way through."
+                    desc="A building occupies the "..side.." landing. People and carts can still pass, but they slow down here."
                     break
                 elseif W.site_landing(s,k) then
                     desc="Travellers can cross the "..W.land.sites[s.map.tiles[k].site].name:lower().." on this bank without disturbing it."

@@ -118,7 +118,7 @@ function W.railing(m,k,q)
     return abs(k-q)~=1 and (m.bridges[k] or m.bridges[q])
 end
 -- A bridge apron can cross a reserved river site without paving over it.
--- Once construction starts the yard takes over and must be finished first.
+-- Once construction starts, travellers skirt the yard at the usual extra cost.
 function W.site_landing(s,k)
     local m=s.map
     local t=m.tiles[k]
@@ -142,7 +142,7 @@ function W.change(s,k,new)
 end
 function W.index(s)
     local m=s.map
-    local live=m.paths~=nil
+    local previous=m.paths and m.build
     m.build={}; m.stores={}; m.bytype={}; m.bridges={}; m.landings={}; m.queue={}
     m.count={}; m.far=false
     for _,b in ipairs(s.buildings) do
@@ -167,19 +167,18 @@ function W.index(s)
     W.restore_traffic(s)
     for _,v in ipairs(s.orders) do m.queue[v.k]=v end
     W.prune_traffic(s)
-    m.areas=nil
     W.reset_paths(s)
     V.index(s,W)
-    Outlands.index(s,W)
+    Outlands.index(s,W,previous)
     m.revision=m.revision+1
     -- Only live changes invalidate a journey. Restoring an unchanged
     -- map mid-shift must leave the saved route and progress alone.
-    if live then
+    if previous then
         for _,p in ipairs(s.people) do
             local nextKey=p.path and p.path[p.at]
             if nextKey then p.replan=true end
             if p.drop then
-                local from=nextKey and (p.pace or 0)>0 and W.can_step(m,p.k,nextKey,p.to) and nextKey or p.k
+                local from=nextKey and (p.pace or 0)>0 and W.can_step(m,p.k,nextKey) and nextKey or p.k
                 p.drop=W.depot(s,from)
             end
         end
@@ -213,7 +212,7 @@ function W.restore(s)
             local k=p.k
             for i=p.at,#p.path do
                 local q=p.path[i]
-                if not W.can_step(s.map,k,q,p.to) then
+                if not W.can_step(s.map,k,q) then
                     p.path=nil;p.at=nil;p.pace=0;p.stepFrom=nil;p.edgeCost=nil
                     p.px,p.py=W.xy(p.k)
                     break
@@ -450,7 +449,7 @@ local function lower_bound(a,b)
     return octile(abs(x-u),abs(y-v))
 end
 local rough={tree=1.44,ridge=4.4,ore=1.6,stone=1.6,ruin=1.6}
-function W.step_cost(s,a,b)
+local function surface_cost(s,a,b)
     local m=s.map
     if m.bridges[a] or m.bridges[b] then return W.road_cost(s) end
     local n=W.wear(s,a,b)
@@ -459,6 +458,16 @@ function W.step_cost(s,a,b)
     -- Wilderness can be crossed on foot but never paved by walking.
     -- Split the time between the two surfaces to keep costs symmetric.
     return length*((rough[m.tiles[a].kind] or 1)+(rough[m.tiles[b].kind] or 1))*.5
+end
+-- Charge once on entry to each plot along the way. Starting out and
+-- arriving at a door stay fast. Reversing the route visits the same set
+-- of intermediate plots, so the total is identical in either direction.
+local skirt_cost=3
+function W.step_cost(s,a,b,goal)
+    local cost=surface_cost(s,a,b)
+    local m=s.map
+    if b~=goal and m.build[b] and not m.bridges[b] then return cost+skirt_cost end
+    return cost
 end
 -- Each search is synchronous. Reuse one scratch arena across all villagers
 -- and calendars. Positive marks belong to the open set, negative to closed.
@@ -492,60 +501,11 @@ local function pop(size)
     end
     return size
 end
--- Buildings are destinations, never shortcuts. A diagonal with two open
--- sides cannot connect different four-way components. Label those once per
--- layout to avoid searching the entire valley for every sealed-off job.
-local function areas(m)
-    local labels,queue={},{}
-    for k,t in ipairs(m.tiles) do
-        if abs(t.x)<R and abs(t.y)<R and (m.bridges[k] or not t.wet and not m.build[k]) then
-            labels[k]=0
-        end
-    end
-    for k=1,N*N do
-        if labels[k]==0 then
-            local at,last=1,1
-            labels[k]=k;queue[1]=k
-            while at<=last do
-                local a=queue[at]
-                at=at+1
-                for i=1,4 do
-                    local b=a+delta[i]
-                    if labels[b]==0 and not W.railing(m,a,b) then
-                        labels[b]=k
-                        last=last+1;queue[last]=b
-                    end
-                end
-            end
-        end
-    end
-    -- A front door may touch multiple areas, but doesn't join them.
-    local doors={}
-    for k in pairs(m.build) do
-        if not m.tiles[k].wet then
-            local near={}
-            for i=1,4 do
-                local q=k+delta[i]
-                if labels[q] and not W.railing(m,k,q) then near[labels[q]]=true end
-            end
-            doors[k]=near
-        end
-    end
-    m.areas,m.doors=labels,doors
-end
+-- Each bank is continuous dry land. A finished span connects the two.
+-- Buildings affect journey time, so enclosing a site cannot split a bank.
 function W.access(s,a,b)
     local m=s.map
-    if a==b then return true end
-    if not m.areas then areas(m) end
-    local x,y=m.areas[a],m.areas[b]
-    if x and y then return x==y end
-    if x then return m.doors[b] and m.doors[b][x] end
-    if y then return m.doors[a] and m.doors[a][y] end
-    if m.doors[a] and m.doors[b] then
-        if W.distance(a,b)==1 then return true end
-        for region in pairs(m.doors[a]) do if m.doors[b][region] then return true end end
-    end
-    return false
+    return W.walkable(m,a) and W.walkable(m,b) and (m.far or m.tiles[a].far==m.tiles[b].far)
 end
 function W.can_deliver(s,k)
     for _,store in ipairs(s.map.stores) do
@@ -553,31 +513,20 @@ function W.can_deliver(s,k)
     end
     return false
 end
--- Warn while previewing a site. A player can still choose to build,
--- for example when replacing another building beside the same door.
+-- Warn about slower approaches while leaving the site available.
 function W.access_warning(s,id,k)
     local m=s.map
     if id=="bridge" then
         local span=W.span(s,k)
-        if m.build[span.near] or m.build[span.far] then return "Building on a landing" end
+        if m.build[span.near] or m.build[span.far] then return "Slower crossing past a building" end
         return
     end
-    if m.landings[k] then return "Blocks a bridge landing" end
-    if not m.areas then areas(m) end
-    local exit=false
+    if m.landings[k] then return "Slows bridge traffic" end
     for i=1,4 do
         local q=k+delta[i]
-        if m.areas[q] then exit=true end
-        if m.doors[q] then
-            local other=false
-            for j=1,4 do
-                local side=q+delta[j]
-                if side~=k and m.areas[side] and not W.railing(m,q,side) then other=true;break end
-            end
-            if not other then return "Blocks the last open side of the "..D.building[m.build[q].type].name:lower() end
-        end
+        if not m.build[q] and W.walkable(m,q) then return end
     end
-    if not exit then return "No open ground beside this site" end
+    return "Surrounded · Slower access"
 end
 -- A* with an admissible octile heuristic. Always search from the lower
 -- key, so a tied return journey follows the same bends in reverse.
@@ -586,12 +535,9 @@ local function search(s,from,to)
     local tiles=m.tiles
     local reverse=from>to
     if reverse then from,to=to,from end
-    local a,b=tiles[from],tiles[to]
-    if not a or not b or a.wet and not m.bridges[from] or b.wet and not m.bridges[to]
-        or not m.far and a.far~=b.far then return nil,1e6 end
-    if from==to then return {},0 end
     if not W.access(s,from,to) then return nil,1e6 end
-    local tx,ty=b.x,b.y
+    if from==to then return {},0 end
+    local tx,ty=tiles[to].x,tiles[to].y
     local pace=W.road_cost(s)
     epoch=epoch+1
     local pass=epoch
@@ -621,8 +567,8 @@ local function search(s,from,to)
             for i=1,8 do
                 local q=k+delta[i]
                 local mark=marks[q]
-                if mark~=-pass and W.can_step(m,k,q,to) then
-                    local nextcost=cost+W.step_cost(s,k,q)
+                if mark~=-pass and W.can_step(m,k,q) then
+                    local nextcost=cost+W.step_cost(s,k,q,to)
                     if mark~=pass or nextcost<dist[q]-1e-10 then
                         marks[q]=pass;dist[q]=nextcost;prior[q]=k
                         local t=tiles[q]
@@ -787,7 +733,7 @@ function W.walk(s,p,goal,stroll)
         -- corners until then. Never splice into a shared cached path.
         p.replan=nil
         local edge=p.path and p.path[p.at]
-        if edge and (p.pace or 0)>0 and (goal==p.to or goal==p.drop) and W.can_step(s.map,p.k,edge,goal) then
+        if edge and (p.pace or 0)>0 and (goal==p.to or goal==p.drop) and W.can_step(s.map,p.k,edge) then
             local tail=W.path(s,edge,goal)
             if tail then
                 local route={edge}
@@ -810,7 +756,7 @@ function W.walk(s,p,goal,stroll)
         local k=p.path[p.at]
         -- A second walker can improve this edge mid-stride. Keep the
         -- first walker's fraction steady until they reach the next tile.
-        local cost=p.edgeCost or W.step_cost(s,p.k,k)
+        local cost=p.edgeCost or W.step_cost(s,p.k,k,p.to)
         if p.pace<cost then p.edgeCost=cost;break end
         W.tread(s,p.k,k,stroll)
         p.pace=p.pace-cost; p.k=k; p.at=p.at+1; p.edgeCost=nil
@@ -822,7 +768,7 @@ function W.position(s,p)
     if p.path and p.path[p.at] then
         local k=p.path[p.at]
         local dx,dy=W.xy(k)
-        local f=min(1,p.pace/(p.edgeCost or W.step_cost(s,p.k,k)))
+        local f=min(1,p.pace/(p.edgeCost or W.step_cost(s,p.k,k,p.to)))
         x=x+(dx-x)*f; y=y+(dy-y)*f
     end
     return x,y

@@ -46,8 +46,8 @@ local function reference(s,a,b)
         frontier[k]=nil;seen[k]=true
         for _,d in ipairs(W.directions) do
             local q=k+d
-            if not seen[q] and W.can_step(s.map,k,q,b) then
-                local price=cost+W.step_cost(s,k,q)
+            if not seen[q] and W.can_step(s.map,k,q) then
+                local price=cost+W.step_cost(s,k,q,b)
                 if not frontier[q] or price<frontier[q] then frontier[q]=price end
             end
         end
@@ -61,9 +61,8 @@ local function route(s,a,b)
     close(cost,other)
     local prev,sum=a,0
     for i,k in ipairs(path) do
-        assert(prev==back[#path-i+1] and W.can_step(s.map,prev,k,b))
-        assert(not s.map.build[k] or s.map.bridges[k] or k==b)
-        sum=sum+W.step_cost(s,prev,k)
+        assert(prev==back[#path-i+1] and W.can_step(s.map,prev,k))
+        sum=sum+W.step_cost(s,prev,k,b)
         prev=k
     end
     assert(prev==b)
@@ -86,7 +85,7 @@ do
     local b=a+W.N+1
     for _,side in ipairs({a+1,a+W.N}) do
         assert(E.place(s,"cabin",side,true))
-        assert(not W.can_step(s.map,a,b,b))
+        assert(not W.can_step(s.map,a,b))
         local path,cost=route(s,a,b)
         assert(#path==2 and cost==2)
         assert(#route(s,a,side)==1)
@@ -98,6 +97,9 @@ do
     end
     -- With equal alternatives the return trip has to take the same side.
     assert(E.place(s,"cabin",a+3,true))
+    local detour,time=route(s,a+2,a+4)
+    assert(#detour==4 and time==4) -- Walking around beats squeezing past.
+    assert(select(2,route(s,a+2,a+3))==1) -- A visit to the cabin stays quick.
     local _,cost=route(s,a,a+7)
     close(cost,reference(s,a,a+7))
     local p=s.people[1]
@@ -135,18 +137,65 @@ do
     close(select(2,route(s,a,b)),8)
 end
 do
-    -- A completely enclosed post needs an opening before crews can haul.
+    -- Load an old shift in which the middle of a 3x3 farm was skipped.
+    local s=G.new()
+    local k=W.key(-6,0)
+    for y=-1,1 do for x=-1,1 do
+        local q=k+x+y*W.N
+        W.change(s,q,0)
+        assert(E.place(s,"field",q,true,q==k and "flax" or "roots"))
+    end end
+    local field=s.map.build[k]
+    field.priority=true
+    field.wait="No route to storage"
+    s.reassign=false
+    s=G.restore(G.pack(s))
+    field=s.map.build[k]
+    assert(field.staff>0 and not field.wait)
+    local play=require("tests.play")
+    play.run(s,15)
+    for _,b in ipairs(s.map.bytype.field) do assert(b.sown==1) end
+    play.run(s,56)
+    assert(field.harvest==1 and field.delivered==5 and s.stock.flax==field.yield)
+end
+do
+    -- Two solid rings. No diagonal cuts, even when all exits are busy.
     local s=clearing()
     local k=W.key(-10,5)
-    local _,_,b=E.place(s,"cutter",k,true)
-    assert(not W.access_warning(s,"cabin",k+1))
-    for _,d in ipairs({1,-1,W.N,-W.N}) do assert(E.place(s,"cabin",k+d,true)) end
-    E.assign(s)
-    assert(not W.path(s,k,W.center) and b.wait=="No route to storage" and b.staff==0)
-    assert(E.remove(s,k-1))
-    assert(W.access_warning(s,"cabin",k-1):find("last open side"))
-    E.assign(s)
-    assert(W.path(s,k,W.center) and not b.wait and b.staff>0)
+    for y=-2,2 do for x=-2,2 do
+        local q=k+x+y*W.N
+        if q~=k then assert(E.place(s,"cabin",q,true)) end
+    end end
+    assert(W.access_warning(s,"cutter",k):find("Slower"))
+    local path,cost=route(s,k+3,k)
+    assert(#path==3 and path[1]==k+2 and path[2]==k+1 and cost==9)
+    close(cost,reference(s,k+3,k))
+    local p=s.people[1]
+    p.k=k+3;p.trait=0
+    assert(not W.walk(s,p,k))
+    close(W.position(s,p),-7.125)
+    s=G.restore(G.pack(s));p=s.people[1]
+    for i=2,18 do assert(W.walk(s,p,k)==(i==18)) end
+    assert(not s.tracks[k+2] and not s.tracks[k+1])
+    assert(W.wear(s,k+1,k+2)==0 and W.can_deliver(s,k))
+    assert(E.remove(s,k+1) and E.remove(s,k+2))
+    -- The two approaches retain the imprint of the first crossing.
+    close(select(2,route(s,k+3,k)),1+2/(1+W.bonus(s,8)))
+end
+do
+    -- Gather, build on the cleared tile, then carry the first load out.
+    local s=clearing()
+    local k=W.key(-10,5)
+    for _,d in ipairs(W.directions) do assert(E.place(s,"cabin",k+d,true)) end
+    W.change(s,k,-1)
+    assert(E.mark(s,k,true))
+    local play=require("tests.play")
+    play.run(s,8)
+    assert(s.harvested==1 and not s.map.queue[k])
+    assert(E.place(s,"cutter",k))
+    play.run(s,15)
+    local b=s.map.build[k]
+    assert(b.done and b.delivered>0)
 end
 local total,far=0,0
 for i=1,count do

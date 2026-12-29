@@ -55,8 +55,8 @@ function M.sample(s,p,f)
     return x,y,dx,dy,p.at
 end
 
--- Interpolate the same stance at either end of a step. Stop outside
--- doors, but stay between the rails across the entire bridge and apron.
+-- Use the front corner of each occupied plot. Consecutive plots then
+-- form a narrow lane along either axis. Stay between the bridge rails.
 local function stance(s,x,y,lane)
     local m=s.map
     local k=W.key(x,y)
@@ -64,7 +64,7 @@ local function stance(s,x,y,lane)
     if not t then return x,y end
     if m.bridges[k] then return x,y+lane end
     local u,v=x+lane+.07,y-lane+.101
-    if m.build[k] then u=u+.18;v=v+.52 end
+    if m.build[k] then u=x+.45+lane;v=y+.45-lane end
     if t.shore<1.75 then
         if t.bank and (m.bridges[k+1] or m.bridges[k-1]) then
             u=x;v=y+lane

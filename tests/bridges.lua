@@ -93,7 +93,7 @@ for id,n in pairs(before) do assert(s.stock[id]==n) end
 assert(not s.map.build[span.center] and not s.map.far)
 s=reload(build(s,span,true,true))
 assert(s.map.bridges[span.tiles[1]] and s.map.bridges[span.tiles[2]])
-assert(W.access_warning(s,"cabin",span.far)=="Blocks a bridge landing")
+assert(W.access_warning(s,"cabin",span.far)=="Slows bridge traffic")
 local ok,why,cabin=E.place(s,"cabin",span.far)
 assert(ok,why)
 local crossed={}
@@ -132,12 +132,20 @@ do
     for _,q in ipairs(v.map.roadsHome[k]) do if q==p.near then found=true end end
     assert(found)
     v.tech.earth=true;v.stock.plank=4
+    local open=v.map.roadsHome[k].cost
     assert(E.place(v,"claypit",p.near))
-    assert(not v.map.roadsHome[k] and not W.site_landing(v,p.near))
+    local crowded=v.map.roadsHome[k].cost
+    assert(crowded>open and not W.site_landing(v,p.near))
     assert(E.remove(v,p.near) and v.map.roadsHome[k])
-    assert(E.place(v,"claypit",p.near,true) and not v.map.roadsHome[k])
+    assert(v.map.roadsHome[k].cost==open)
+    assert(E.place(v,"claypit",p.near,true) and v.map.roadsHome[k].cost==crowded)
     assert(not W.site_landing(v,p.near) and not v.roads[p.near])
-    -- A second crossing gives the cart a way round a blocked landing.
+    -- Occupy both landings. The decking still gives its usual speed.
+    assert(E.place(v,"cabin",p.far,true))
+    W.change(v,p.near-1,0);W.change(v,p.far+1,0)
+    local path,cost=W.path(v,p.near-1,p.far+1)
+    assert(path and #path==#p.tiles+3)
+    assert(math.abs(cost-(2+6+(#p.tiles+1)*W.road_cost(v)))<1e-6)
     assert(E.place(v,"bridge",check(v,0).center,true) and v.map.roadsHome[k])
 end
 local count=tonumber(arg[1]) or 26

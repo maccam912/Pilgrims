@@ -329,6 +329,10 @@ function E.resume(s)
     for _,p in ipairs(s.people) do
         if (p.progress or 0)>0 then return E.assign(s) end
     end
+    -- Older saves left enclosed workplaces unstaffed until a gap opened.
+    for _,b in ipairs(s.buildings) do
+        if b.wait=="No route to storage" and W.can_deliver(s,b.k) then return E.assign(s) end
+    end
     index_shift(s,true)
     Guild.prepare(s,true)
     -- Older saves cached "Paused" for paid terms and "Needs" for protected

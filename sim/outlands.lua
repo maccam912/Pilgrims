@@ -44,11 +44,16 @@ function L.anchor(s,k,W)
 end
 -- The first cart can follow the same ground as a walker. Keep its route
 -- and travel times for the trip, even if a faster trail forms along the way.
-function L.route(s,W,b)
+function L.route(s,W,b,previous)
     local path=b.cartPath
     if path then
         for i=2,#path do
-            if not W.can_step(s.map,path[i-1],path[i],W.center) then path=nil;break end
+            local k=path[i]
+            -- A new building on the route changes the journey time even
+            -- when the step remains legal. Recalculate on removal too.
+            if previous and previous[k]~=s.map.build[k] or not W.can_step(s.map,path[i-1],k) then
+                path=nil;break
+            end
         end
     end
     if not path then
@@ -57,7 +62,7 @@ function L.route(s,W,b)
             path={b.k,times={0}}
             for i,k in ipairs(steps) do
                 path[i+1]=k
-                path.times[i+1]=path.times[i]+W.step_cost(s,path[i],k)
+                path.times[i+1]=path.times[i]+W.step_cost(s,path[i],k,W.center)
             end
             path.cost=path.times[#path]
         end
@@ -66,7 +71,7 @@ function L.route(s,W,b)
     s.map.roadsHome[b.k]=path
     return path
 end
-function L.index(s,W)
+function L.index(s,W,previous)
     local m=s.map
     m.hamlets={};m.outlying={};m.roadsHome={};m.claimed={}
     m.patrons=nil;m.ordersDue=nil
@@ -78,7 +83,7 @@ function L.index(s,W)
     end
     if #m.hamlets==0 then return end
     for _,b in ipairs(m.hamlets) do
-        L.route(s,W,b)
+        L.route(s,W,b,previous)
         for _,q in ipairs(s.buildings) do
             if W.within(q.k,b.k,L.radius) and m.tiles[q.k].far==m.tiles[b.k].far then
                 m.outlying[q.k]=b

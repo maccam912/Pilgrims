@@ -62,8 +62,8 @@ do
         for _,q in ipairs(path) do assert(not W.railing(s.map,prev,q));prev=q end
     end
     aligned(assert(W.path(s,W.center,entry)),W.center)
-    assert(not W.can_step(s.map,last,entry,entry))
-    assert(not W.can_step(s.map,last,entry+1,entry+1))
+    assert(not W.can_step(s.map,last,entry))
+    assert(not W.can_step(s.map,last,entry+1))
     hall.approach=nil;hall.journey=.5
     local p=s.people[1]
     p.k=last;p.path={entry};p.to=entry;p.at=1;p.pace=.1
