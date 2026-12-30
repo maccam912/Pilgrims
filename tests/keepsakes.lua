@@ -113,7 +113,11 @@ do
     local s=G.new(7346)
     local p=s.people[1]
     local b=s.map.bytype.gather[1]
+    -- Hold the neighbourhood fixed while measuring the Wood keepsake.
+    local alone=C.heat(s,p,-12)
+    assert(E.place(s,"house",W.key(0,1),true));C.house(s)
     local heat=C.heat(s,p,-12)
+    nearby(heat/alone,.95)
     local food=C.needs(s,p)
     local speed=E.rate(s,{type="cabin",done=false},p)
     local function pace()
@@ -133,7 +137,6 @@ do
     end
     local base,wear=shift()
     assert(base>0 and heat>0 and walk>0 and wear==1)
-    assert(E.place(s,"house",W.key(0,1),true));C.house(s)
     -- The original worker and immediate neighbours hold each object.
     for i,skill in ipairs(K.order) do make(s,skill,i,1) end
     assert(K.count(s)==7)

@@ -11,6 +11,7 @@ local Wildlife=require("view.wildlife")
 local Light=require("view.light")
 local Air=require("view.air")
 local G=require("sim.game")
+local Neighbours=require("view.neighbourhoods")
 local C,W,E,D=G.core,G.world,G.work,G.data
 local F={}
 local ceil,sin,cos,floor,pi,min,max,abs=math.ceil,math.sin,math.cos,math.floor,math.pi,math.min,math.max,math.abs
@@ -29,7 +30,8 @@ function F.site_visible(a)
     local u=a.ui
     local function visible(k)
         local x,y=F.view(a,W.xy(k))
-        return x>=u.pad+24 and x<=u.w-u.pad-24 and y>=u.top+94 and y<=u.h-u.bottom-106
+        local top=Neighbours.applies(a.tool) and 142 or 94
+        return x>=u.pad+24 and x<=u.w-u.pad-24 and y>=u.top+top and y<=u.h-u.bottom-106
     end
     if a.tool=="bridge" then
         local span=W.span(a.s,a.sel)
@@ -376,8 +378,9 @@ local function live(a,s,u,c)
                 u.daylight=nil
                 if mode and mode~="mark" and sy>0 and sy<u.h+36*z and sx>0 and sx<u.w+72*z then
                     local ok=valid(s,mode,t)
-                    local clr=ok and "FFF5C7" or "A35638"
-                    if ok and (mode=="bridge" or mode=="fish" or mode=="sawyer" or mode=="mine" or mode=="quarry" or mode=="hamlet" or t.site) then
+                    local bonus=ok and Neighbours.tile(u,s,mode,k,sx,sy,z)
+                    local clr=bonus and "FFDB72" or ok and "FFF5C7" or "A35638"
+                    if ok and not bonus and (mode=="bridge" or mode=="fish" or mode=="sawyer" or mode=="mine" or mode=="quarry" or mode=="hamlet" or t.site) then
                         u:box("lozenge",sx,sy,141*z,70*z,"5AFFBC",.47)
                     end
                     u:box("tileline",sx,sy,144*z,72*z,clr,ok and .64 or .145)

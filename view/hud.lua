@@ -6,6 +6,7 @@ local W,C,D,E,S=G.world,G.core,G.data,G.work,G.story
 local H={}
 local Jobs=require("view.occupations")
 local Draw=require("view.draw")
+local Neighbours=require("view.neighbourhoods")
 local min,max,floor,ceil=math.min,math.max,math.floor,math.ceil
 local function inspector_width(u) return min(432,u.w*.37) end
 
@@ -279,6 +280,7 @@ local function tools(a)
                 text=text.."\n"..B.depot_walk(s,a.sel)
             end
             if ok then
+                Neighbours.preview(u,s,id,a.sel)
                 local can,why,item=E.available(s,id)
                 if not can then
                     ok=false;missing=item
@@ -291,6 +293,7 @@ local function tools(a)
                 end
             end
         end
+        if not a.sel then Neighbours.preview(u,s,id) end
         -- Leave room for both the site forecast and a material shortage.
         local costWidth=min(236,max(154,w-794))
         local left,width=x+202+costWidth,w-497-costWidth
@@ -354,7 +357,8 @@ local function inspector(a)
     local t=s.map.tiles[k]
     local w=inspector_width(u)
     local order=s.map.queue[k]
-    local h=b and min(u.h-119,555) or order and 431 or 318
+    local extra=b and Neighbours.applies(b.type) and 43 or 0
+    local h=b and min(u.h-119,555+extra) or order and 431 or 318
     local pathTile=not b and not order and (s.roads[k] or (s.tracks[k] or 0)>=W.faint_marks)
     if pathTile then h=h+73 end
     local x=u.w-u.pad-w
@@ -542,7 +546,8 @@ local function inspector(a)
     end
     B.line(u,cx,y+128,w-39)
     u:wrap(desc,x+23,y+158,w-46,21,B.sub,"regular","left",3,25)
-    local base=y+245
+    if extra>0 then Neighbours.inspector(u,s,b,cx,y+246,w-42) end
+    local base=y+245+extra
     if not b.done then
         u:text(b.staff>0 and C.units(b.staff,"builder").." assigned" or "Waiting for builders",cx,base+12,24,b.staff>0 and B.text or B.gold,"bold")
         B.progress(u,cx,base+52,w-70,18,1-b.remaining/b.work)

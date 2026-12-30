@@ -820,6 +820,40 @@ do
     b.done=true;b.remaining=0;W.index(v);C.house(v,b)
     tap("cancel");tap("charter");tap("goal:2");assert(a.page=="policy")
 end
+-- Compare sites in the same Build session. Unfinished neighbours appear
+-- in the preview but cannot speed a finished workshop until they open.
+for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
+    ww,hh=unpack(size)
+    local v=G.new()
+    local mill,field=W.key(0,-1),W.key(-2,-2)
+    v.tech.milling=true;v.stock.plank=10
+    assert(E.place(v,"mill",mill,true))
+    assert(E.place(v,"field",field))
+    local u=a.ui
+    local function shown(fragment)
+        for i=1,u.n-u.groundPrev do
+            local node=u.slots[i].last
+            if node.label and node.label:find(fragment,1,true) then return true end
+        end
+    end
+    a:start(v,1,nil,1);draw()
+    tap("build");tap("group:3");tap("plan:bakery")
+    assert(shown("Field or Windmill within 3 tiles"))
+    tap("prepare")
+    a.sel=W.key(-1,-2);draw();assert(shown("Field + Windmill") and shown("12% faster"))
+    a.sel=W.key(2,0);draw();assert(shown("6% faster") and not shown("12% faster"))
+    a.sel=W.key(2,2);draw();assert(shown("Normal pace") and not shown("faster"))
+    a.sel=mill;draw();assert(shown("Already occupied") and not shown("faster"))
+    a.sel=W.key(-1,-2);draw();tap("place")
+    a:inspect(mill);draw();assert(not shown("12% faster"))
+    for _=1,240 do
+        if v.map.build[field].done and v.map.build[W.key(-1,-2)].done then break end
+        E.tick(v)
+    end
+    draw();assert(shown("Field + Bakery") and shown("12% faster"))
+    tap("less");tap("more");tap("supply:flour")
+    assert(a.item=="flour")
+end
 -- Choose a first crop before builders leave, even when the site is
 -- pinned through a shortage and revisited after a save.
 for _,size in ipairs({{2400,1080},{1024,768},{1280,720}}) do
@@ -1716,10 +1750,16 @@ for _,t in ipairs(s.map.tiles) do
     end
 end
 for i=1,350 do C.add_person(s,19) end
-for _,id in ipairs({"roads","cabin","hunt","site"}) do
+for _,id in ipairs({"roads","cabin","neighbourhood","hunt","site"}) do
     s.buildings={};s.roads={};s.tracks={};s.traffic={}
     for _,b in ipairs(buildings) do
-        if id=="roads" then s.roads[b.k]=true;s.tracks[b.k]=W.full_marks
+        if id=="neighbourhood" then
+            local x,y=W.xy(b.k)
+            if x%3==0 and y%3==0 then
+                b.type="cabin";b.done=true
+                s.buildings[#s.buildings+1]=b
+            end
+        elseif id=="roads" then s.roads[b.k]=true;s.tracks[b.k]=W.full_marks
         else
             b.type=id=="site" and "hunt" or id
             b.done=id~="site";b.work=5;b.remaining=2

@@ -3,6 +3,7 @@ local C=require("sim.core")
 local W=require("sim.world")
 local Regions=require("sim.regions")
 local V=require("sim.wards")
+local Neighbourhoods=require("sim.neighbourhoods")
 local Almanac=require("sim.almanac")
 local Commons=require("sim.commons")
 local T=require("sim.training")
@@ -288,6 +289,7 @@ function E.rate(s,b,p)
         end
     end
     if b.done then
+        speed=speed*Neighbourhoods.speed(s,b)
         if s.map.heirjobs then speed=speed*(s.map.heirjobs[b.k] or 1) end
         if s.province and s.province~=1 then speed=speed*Regions.rate(s,b) end
         if b.district then speed=speed*b.district end

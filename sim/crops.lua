@@ -3,6 +3,7 @@
 local D=require("sim.data")
 local C=require("sim.core")
 local W=require("sim.world")
+local Neighbourhoods=require("sim.neighbourhoods")
 local F={ids={"roots","grain","flax"},days={roots=28,grain=35,flax=31},base={roots=111,grain=65,flax=39,apple=145}}
 local floor,ceil,min,max=math.floor,math.ceil,math.min,math.max
 local sowing_end,sowing_warning=36,7
@@ -125,7 +126,7 @@ function F.risk(s,b)
         -- Estimate the crew's remaining worker-days, allowing a little
         -- time for walking. More hands can still save a late sowing.
         local days=sow-s.tick/D.ticks
-        local rate=s.stock.tools<1 and .61 or 1
+        local rate=(s.stock.tools<1 and .61 or 1)*Neighbourhoods.speed(s,b)
         return (1-b.sown)*6.5>=days*b.staff*rate*.9
     end
     local left=72-s.day%96
@@ -133,7 +134,7 @@ function F.risk(s,b)
     if b.want==0 then return true end
     local _,walk=W.depot(s,b.k)
     local trips=max(0,4-floor(b.harvest*5+.0001))
-    local labour=(1-b.harvest)*7.2+trips*walk*2/(D.ticks*W.walk_speed)
+    local labour=(1-b.harvest)*7.2/Neighbourhoods.speed(s,b)+trips*walk*2/(D.ticks*W.walk_speed)
     local growth=b.type=="field" and (1-b.growth)*F.days[b.crop] or 0
     return ceil(growth+labour/b.want)>=left or b.staff==0 and growth<.01 and left<=7
 end

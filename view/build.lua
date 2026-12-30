@@ -2,6 +2,7 @@ local G=require("sim.game")
 local D,C,W,E=G.data,G.core,G.world,G.work
 local B=require("view.widgets")
 local Plans=require("main.blueprint")
+local Neighbours=require("view.neighbourhoods")
 local M={}
 local labels={{},{}}
 for i,g in ipairs(D.build_groups) do
@@ -23,7 +24,7 @@ function M.build(a)
     B.tabs(a,labels[shelf],"group",shelf==1 and a.group or a.group-6,cx,y+109,w-35,61,shelf==1 and 0 or 6)
     local across=#group.ids>6 and 4 or 3
     local step=(w-36)/across
-    local tall=(h-320)/2
+    local tall=(h-350)/2
     local icon=math.min(tall*.57,104)
     for i,id in ipairs(group.ids) do
         local d=D.building[id]
@@ -37,7 +38,7 @@ function M.build(a)
             u:box("glow",px,py-23,step*.876,tall*.8,"B6B475",.25)
             u:icon("check",px+step/2-34,py-tall*.5+33,24,B.light)
         end
-        u:figure(B.source(id,a.methods.field or "roots"),px,py-29,icon,locked and "A99076" or "FFFFFF")
+        u:figure(B.source(id,a.methods.field or "roots"),px,py-25,icon,locked and "A99076" or "FFFFFF")
         u:text(d.name,px,py+tall*.181,24,chosen and B.light or B.text,"bold",nil,step-31)
         if locked then
             u:text(D.tech[d.tech].name,px,py+tall*.35,19,B.dull,"regular",nil,step-45)
@@ -51,10 +52,13 @@ function M.build(a)
     local ok,reason,missing=E.available(s,selected)
     local lock=d.tech and not s.tech[d.tech]
     local yy=y+h-84
-    B.line(u,cx,yy-76,w-46)
-    u:text(d.name,x+31,yy-43,28,B.gold,"serif","left",310)
+    local hint=Neighbours.hint(selected)
+    local title=yy-(hint and 76 or 55)
+    B.line(u,cx,yy-106,w-46)
+    u:text(d.name,x+31,title,28,B.gold,"serif","left",310)
     local meta=C.units(d.labor,"worker-day")..(d.jobs==1 and "   ·   1 worker" or d.jobs>1 and "   ·   Up to "..d.jobs.." workers" or "")
-    u:text(meta,x+w-303,yy-39,19,B.dull,"bold","right",w-610)
+    u:text(meta,x+w-303,title+4,19,B.dull,"bold","right",w-610)
+    if hint then u:text(hint,x+31,yy-41,21,B.green,"bold","left",w-337) end
     if selected=="field" then
         local crop=a.methods.field or "roots"
         local days=G.crops.sowing_days(s,{type="field",sown=0})

@@ -24,10 +24,12 @@ local topics={
         "Farmers take other work during growth. Keep a hand free as ripening nears. Winter kills standing crops. Hives, fertile ground and crop rotation improve yields.",
         "Grain goes to a windmill, then flour and firewood go to a bakery. A granary protects a large harvest. Sheep yield wool and meat but eat grain in winter."}},
     {"Production","smith","Interlocking workshops",{
+        "Gold diamonds mark sites where neighbours help. A windmill works 6% faster with a field or bakery within three tiles on the same bank, 12% with both. See Build for other pairings.",
         "Leave one grey outcrop near a quarry and an iron outcrop near a mine. Smiths turn ore and logs into tools. Steel uses charcoal and gives twice the tools.",
         "Hunters bring hides for coats. You can also weave wool or flax into cloth. Switch a tailor to woven coats to use cloth.",
         "Use the exchange if a resource runs out. Caravan stocks and requests refresh each season. A trading post improves prices and opens more goods."}},
     {"Growth","school","A place to call home",{
+        "Group cabins, stone houses or brick terraces on one bank. Each other home within three tiles saves 5% of the fuel for heating, up to 10%.",
         "Choose Knowledge in Council. Each town studies one discovery at a time. Watch the bar in the village. Earn knowledge from seasons, teachers, requests, ruins and charter goals.",
         "Visitors need spare beds. Healthy households can raise children when morale and supplies allow. At twelve, children can join the workforce.",
         "Tap the heart to see what affects morale. Despair drives people away. Adjust meals, warmth and shifts or invest in baths, markets and a tavern."}},

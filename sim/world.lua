@@ -2,6 +2,7 @@
 local D=require("sim.data")
 local Land=require("sim.land")
 local V=require("sim.wards")
+local Neighbourhoods=require("sim.neighbourhoods")
 local Outlands=require("sim.outlands")
 local R=64
 local N=2*R+1
@@ -168,6 +169,7 @@ function W.index(s)
     for _,v in ipairs(s.orders) do m.queue[v.k]=v end
     W.prune_traffic(s)
     W.reset_paths(s)
+    Neighbourhoods.index(s,W)
     V.index(s,W)
     Outlands.index(s,W,previous)
     m.revision=m.revision+1

@@ -7,7 +7,12 @@ local _,_,b=E.place(s,"hives",W.key(2,0),true)
 s.temp=21
 b.priority=true
 E.assign(s)
-for i=1,12 do E.tick(s) end
+-- Walking to the bee yard takes part of the first day. Pause the crew
+-- during the batch, independently of walking speed and local bonuses.
+for i=1,36 do
+    E.tick(s)
+    if E.progress(s,b)>.2 then break end
+end
 local part=b.batch
 assert(part and E.progress(s,b)>.2 and E.progress(s,b)<1)
 local n=C.foodcap(s)-C.food(s)

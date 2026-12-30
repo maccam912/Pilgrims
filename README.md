@@ -27,6 +27,15 @@ Install the signed APK on an ARM Android device running Android 7 or newer. Play
 - Open the [field guide](docs/guide.png) with the book in the pause menu or from the first six charter chapters. Tap a picture on First spring to plan a building, check its worksite or visit the finished building. Follow the charter or set your own pace. A town can keep growing after the charter and the final journey.
 - Use the gear on the journal or in the pause menu to [adjust the sound and lighting](docs/mixer.png). Set the brass keys to change volume and use the switches to mute. The three lighting buttons select a slow cycle, daylight or [lamplight](docs/lamplight.png). Reduce motion freezes mill machinery and the automatic lighting and stops falling leaves and precipitation.
 
+## Build a neighbourhood
+
+Look for [gold diamonds](docs/neighbourhood.png) while choosing a site. One diamond gives a small bonus and two give the maximum. Neighbours count within three tiles on the same bank. The preview includes construction orders. Bonuses start when the buildings are finished, including in towns you already have. An isolated building works at its usual rate.
+
+- Group cabins, stone houses and brick terraces. Each home needs 5% less heating fuel for each other home in reach, up to 10%.
+- Put a [windmill between a field and a bakery](docs/milling.png). The miller works 6% faster with either neighbour and 12% faster with both. A second field gives the miller no extra speed. The farmers and bakers get their own bonuses based on who is within reach. Crops still take the same time to grow.
+
+Select a design in Build to see its partners. Try a forester, woodcutter and sawmill, or a sheepfold, weaver and tailor. Tap a finished building to check the bonus. Leave room for paths so workers can still get their loads home quickly.
+
 ## Get through winter
 
 Tap the food basket and open [Store forecast](docs/forecast.png). Tap a bar to see that day. The chart shows recent stocks and an estimate for the next 24 days if nobody brings anything in. Watch the last tool. Without it everyone works 39% slower. The forecast can take you to a smithy plan, an available outcrop, or an offer of ore when an iron deposit is out of reach.
@@ -134,6 +143,8 @@ luajit tests/research.lua
 luajit tests/charter.lua
 luajit tests/arrivals.lua
 luajit tests/wards.lua
+luajit tests/neighbourhoods.lua
+luajit tests/batches.lua
 luajit tests/audio.lua
 luajit tests/light.lua
 luajit tests/storage.lua

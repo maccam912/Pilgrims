@@ -2,6 +2,7 @@ local D=require("sim.data")
 local W=require("sim.world")
 local Regions=require("sim.regions")
 local V=require("sim.wards")
+local Neighbourhoods=require("sim.neighbourhoods")
 local C={}
 local Accounts=require("sim.accounts")
 local Homes=require("sim.households")
@@ -323,6 +324,7 @@ function C.heat(s,p,temp,day,coat)
     local cold=C.clamp((9-temp)/17,0,1.75)
     local h=s.map.build[p.home]
     local home=not h and 1.67 or h.type=="rowhouse" and .38 or h.type=="house" and .54 or h.type=="hall" and 1.12 or 1
+    if h and h.done and Neighbourhoods.homes[h.type] then home=home*(1-Neighbourhoods.bonus(s,h.type,h.k)*.01) end
     local m=s.map.count
     local district=m.boiler and .68 or m.windwall and .82 or m.sundial and .6 or s.province==11 and 1.3 or 1
     local fuel=modifier(s,"heat",day)
